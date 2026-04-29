@@ -1,0 +1,2 @@
+-keep class com.messengerviewer.** { *; }
+-keep class com.google.gson.** { *; }

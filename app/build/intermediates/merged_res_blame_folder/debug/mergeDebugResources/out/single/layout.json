@@ -1,0 +1,94 @@
+[
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_stat_sender.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_stat_sender.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_voice.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/fragment_voice.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_conversation_list.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/activity_conversation_list.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_video.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_video.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_message_modern.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_message_modern.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_message.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_message.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_settings.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/activity_settings.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_link.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_link.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_image_group.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_image_group.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_video_player.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/activity_video_player.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_date_header.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_date_header.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_media_viewer.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_media_viewer.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_audio_player.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_audio_player.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_image_thumb.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_image_thumb.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_all_messages.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/fragment_all_messages.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_starred.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_starred.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_conversation.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_conversation.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_image_viewer.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/activity_image_viewer.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_images.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/fragment_images.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_stats.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/fragment_stats.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_voice.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_voice.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_video.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/fragment_video.xml"
+    },
+    {
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_main.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/activity_main.xml"
+    }
+]

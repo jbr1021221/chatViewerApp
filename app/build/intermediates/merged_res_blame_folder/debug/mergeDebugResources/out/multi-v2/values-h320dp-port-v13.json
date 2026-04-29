@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.messengerviewer.app-mergeDebugResources-39:/values-h320dp-port-v13/values-h320dp-port-v13.xml",
+            "map": [
+                {
+                    "source": "/home/jubayer/.gradle/caches/8.11.1/transforms/424b7d81911664f2db584400e0f829c9/transformed/material-1.11.0/res/values-h320dp-port-v13/values-h320dp-port-v13.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "63",
+                        "endOffsets": "114"
+                    }
+                }
+            ]
+        }
+    ]
+}

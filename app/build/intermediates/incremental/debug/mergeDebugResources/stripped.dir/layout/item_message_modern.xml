@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="3dp"
+    android:gravity="start">
+
+    <TextView
+        android:id="@+id/tvAvatar"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:gravity="center"
+        android:textSize="11sp"
+        android:textColor="#E0D7FF"
+        android:textStyle="bold"
+        android:background="@drawable/bg_avatar_small"
+        android:layout_marginEnd="6dp"
+        android:layout_marginTop="4dp"
+        android:layout_gravity="bottom" />
+
+    <LinearLayout
+        android:id="@+id/bubbleContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_weight="0"
+        android:maxWidth="270dp"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/tvSender"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textColor="#A78BFA"
+            android:textStyle="bold"
+            android:letterSpacing="0.04"
+            android:layout_marginBottom="3dp" />
+
+        <LinearLayout
+            android:id="@+id/repliedToContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:layout_marginBottom="6dp"
+            android:background="#1AFFFFFF"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvRepliedSender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#A78BFA" />
+
+            <TextView
+                android:id="@+id/tvRepliedContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="#CCFFFFFF" />
+        </LinearLayout>
+
+
+        <LinearLayout
+            android:id="@+id/mediaContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/tvContent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textColor="#F0EEFF"
+            android:lineSpacingMultiplier="1.35" />
+
+        <TextView
+            android:id="@+id/tvReactions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:layout_marginTop="3dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_gravity="end"
+            android:gravity="center_vertical"
+            android:layout_marginTop="3dp">
+
+            <ImageView
+                android:id="@+id/ivStar"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_star"
+                android:layout_marginEnd="4dp"
+                android:visibility="gone"
+                app:tint="#FFD700" />
+
+            <TextView
+                android:id="@+id/tvTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="9sp"
+                android:textColor="#6655AA" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Spacer pushes bubble to its natural width, not full row -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background_gradient_end">#880E4F</color>
+    <color name="background_gradient_start">#C2185B</color>
+    <color name="bubble_received">#FFF0F5</color>
+    <color name="bubble_sent">#880E4F</color>
+    <color name="primary">#C2185B</color>
+    <color name="primary_dark">#880E4F</color>
+    <color name="primary_light">#F48FB1</color>
+    <color name="uilily_bg">#FDF6F9</color>
+    <color name="uilily_surface">#FFFFFF</color>
+    <color name="uilily_surface2">#FFF0F5</color>
+    <color name="white">#FFFFFF</color>
+    <dimen name="media_image_size">240dp</dimen>
+    <string name="app_name">Messenger Viewer</string>
+    <style name="TabTextAppearance" parent="TextAppearance.Design.Tab">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Theme.MessengerViewer" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryVariant">@color/primary_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/primary_light</item>
+        <item name="colorSecondaryVariant">@color/primary</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="android:statusBarColor">@color/primary_dark</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+    <style name="Theme.MessengerViewer.ImageViewer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
