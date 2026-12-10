@@ -52,4 +52,102 @@
         <item name="backgroundTint">@color/fb_blue</item>
     </style>
 
+
+    <style name="TextAppearance.Stitch.HeadlineLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:lineHeight">34sp</item>
+        <item name="lineHeight">34sp</item>
+        <item name="android:letterSpacing">-0.008929</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:lineHeight">28sp</item>
+        <item name="lineHeight">28sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleWa" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:lineHeight">24sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineHeight">22sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:letterSpacing">0.006250</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodyWa" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineHeight">21sp</item>
+        <item name="lineHeight">21sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodyMsg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodyMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.010714</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodySm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineHeight">16sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0.016667</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.007143</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineHeight">16sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0.020833</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelSm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:lineHeight">14sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="android:letterSpacing">0.018182</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.MonoSm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:lineHeight">14sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
 </resources>

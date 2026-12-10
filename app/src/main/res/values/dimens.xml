@@ -20,4 +20,25 @@
     <dimen name="spacing_sm">8dp</dimen>
     <dimen name="spacing_md">16dp</dimen>
     <dimen name="spacing_lg">24dp</dimen>
+
+    <!-- Stitch spacing and shape tokens -->
+    <dimen name="stitch_space_gutter_2xs">2dp</dimen>
+    <dimen name="stitch_space_gutter_xs">4dp</dimen>
+    <dimen name="stitch_space_gutter_sm">8dp</dimen>
+    <dimen name="stitch_space_gutter_md">12dp</dimen>
+    <dimen name="stitch_space_gutter_lg">16dp</dimen>
+    <dimen name="stitch_space_gutter_xl">24dp</dimen>
+    <dimen name="stitch_space_section">32dp</dimen>
+    <dimen name="stitch_space_page_margin">16dp</dimen>
+    <dimen name="stitch_radius_xs">4dp</dimen>
+    <dimen name="stitch_radius_sm">8dp</dimen>
+    <dimen name="stitch_radius_wa">10dp</dimen>
+    <dimen name="stitch_radius_md">12dp</dimen>
+    <dimen name="stitch_radius_lg">16dp</dimen>
+    <dimen name="stitch_radius_msg">18dp</dimen>
+    <dimen name="stitch_radius_ig">22dp</dimen>
+    <dimen name="stitch_radius_xl">24dp</dimen>
+    <dimen name="stitch_radius_full">9999dp</dimen>
+    <dimen name="stitch_outline_width">1dp</dimen>
+    <dimen name="stitch_floating_elevation">6dp</dimen>
 </resources>

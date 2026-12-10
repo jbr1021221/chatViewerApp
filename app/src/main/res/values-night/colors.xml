@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Stitch design system -->
+    <color name="stitch_primary">#A9C7FF</color>
+    <color name="stitch_on_primary">#003063</color>
+    <color name="stitch_primary_container">#3C90FF</color>
+    <color name="stitch_on_primary_container">#001E43</color>
+    <color name="stitch_secondary">#A9C7FF</color>
+    <color name="stitch_on_secondary">#073060</color>
+    <color name="stitch_secondary_container">#264778</color>
+    <color name="stitch_on_secondary_container">#97B6EE</color>
+    <color name="stitch_tertiary">#FFB691</color>
+    <color name="stitch_on_tertiary">#552000</color>
+    <color name="stitch_tertiary_container">#EB6A12</color>
+    <color name="stitch_on_tertiary_container">#391300</color>
+    <color name="stitch_error">#FFB4AB</color>
+    <color name="stitch_on_error">#690005</color>
+    <color name="stitch_error_container">#93000A</color>
+    <color name="stitch_on_error_container">#FFDAD6</color>
+    <color name="stitch_background">#10131B</color>
+    <color name="stitch_on_background">#E0E2ED</color>
+    <color name="stitch_surface">#10131B</color>
+    <color name="stitch_surface_dim">#10131B</color>
+    <color name="stitch_surface_bright">#363941</color>
+    <color name="stitch_surface_container_lowest">#0B0E15</color>
+    <color name="stitch_surface_container_low">#181C23</color>
+    <color name="stitch_surface_container">#1C2027</color>
+    <color name="stitch_surface_container_high">#262A32</color>
+    <color name="stitch_surface_container_highest">#31353D</color>
+    <color name="stitch_on_surface">#E0E2ED</color>
+    <color name="stitch_surface_variant">#414754</color>
+    <color name="stitch_on_surface_variant">#C0C6D6</color>
+    <color name="stitch_outline">#8A91A0</color>
+    <color name="stitch_outline_variant">#414754</color>
+    <color name="stitch_inverse_surface">#E0E2ED</color>
+    <color name="stitch_inverse_on_surface">#2D3038</color>
+    <color name="stitch_inverse_primary">#005DB7</color>
+    <color name="stitch_wa_background">@color/stitch_wa_dark_bg</color>
+    <color name="stitch_wa_sent">@color/stitch_wa_dark_out</color>
+    <color name="stitch_wa_received">@color/stitch_wa_dark_in</color>
+    <color name="stitch_wa_text">@color/stitch_wa_text_dark</color>
+    <color name="stitch_wa_secondary">@color/stitch_wa_gray_dark</color>
+    <color name="stitch_wa_quote">@color/stitch_wa_quote_dark</color>
+    <color name="stitch_wa_wave_unplayed">@color/stitch_wa_wave_unplayed_dark</color>
+    <color name="stitch_wa_bar">@color/stitch_wa_dark_bar</color>
+    <color name="stitch_wa_pill">@color/stitch_wa_dark_pill</color>
+    <color name="stitch_msg_background">@color/stitch_pure_black</color>
+    <color name="stitch_msg_received">@color/stitch_msg_dark_in</color>
+    <color name="stitch_msg_text">@color/stitch_msg_text_dark</color>
+    <color name="stitch_msg_secondary">@color/stitch_msg_dark_gray</color>
+    <color name="stitch_ig_background">@color/stitch_pure_black</color>
+    <color name="stitch_ig_received">@color/stitch_ig_dark_in</color>
+    <color name="stitch_ig_text">@color/stitch_ig_text_dark</color>
+</resources>
