@@ -143,7 +143,9 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                             textContent = msg.textContent,
                             mediaType = mediaType,
                             mediaFileName = fileName,
-                            mediaUri = resolvedUri
+                            mediaUri = resolvedUri,
+                            reply = msg.repliedTo,
+                            reactions = msg.reactions.orEmpty().map { it.reaction }
                         ))
                     }
                 } catch (e: Exception) {

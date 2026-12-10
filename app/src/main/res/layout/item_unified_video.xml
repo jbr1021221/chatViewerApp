@@ -27,6 +27,8 @@
         android:orientation="vertical"
         android:padding="4dp">
 
+        <include layout="@layout/include_unified_reply" />
+
         <FrameLayout
             android:layout_width="220dp"
             android:layout_height="165dp">
@@ -86,6 +88,7 @@
 
         </LinearLayout>
 
+        <include layout="@layout/include_unified_reactions" />
     </LinearLayout>
 
 </LinearLayout>

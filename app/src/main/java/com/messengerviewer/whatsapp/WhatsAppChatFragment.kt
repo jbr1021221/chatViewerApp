@@ -11,6 +11,8 @@ import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.ChatStylePreference
+import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.databinding.FragmentWhatsappChatBinding
 
@@ -30,15 +32,16 @@ class WhatsAppChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val activity = requireActivity() as WhatsAppChatActivity
-        chatAdapter = WhatsAppChatAdapter(viewModel, requireContext())
+        val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.WHATSAPP)
+        val style = ChatBubbleStyle(requireContext(), platform)
+        chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform)
 
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
         binding.recyclerView.apply {
             adapter = chatAdapter
             this.layoutManager = layoutManager
-            setBackgroundColor(android.graphics.Color.parseColor("#ECE5DD"))
+            setBackgroundColor(style.backgroundColor)
         }
 
         // Scroll to bottom FAB

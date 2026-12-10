@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.messengerviewer.unified.ChatPlatform
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.databinding.FragmentAllMessagesBinding
 
@@ -33,6 +34,8 @@ class AllMessagesFragment : Fragment() {
         val prefs = requireContext().getSharedPreferences("settings", 0)
         val hideSenderName = prefs.getBoolean("hide_sender_name", false)
         val theme = ThemeHelper.getTheme(requireContext())
+        val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
+        val chatStyle = ChatBubbleStyle(requireContext(), platform)
 
         // Apply theme to fragment backgrounds and search bar
         binding.rootLayout.setBackgroundColor(ThemeHelper.bg(theme))
@@ -49,14 +52,14 @@ class AllMessagesFragment : Fragment() {
                 binding.recyclerView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             } else {
                 binding.ivWallpaper.visibility = View.GONE
-                binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+                binding.recyclerView.setBackgroundColor(chatStyle.backgroundColor)
             }
         } else {
             binding.ivWallpaper.visibility = View.GONE
-            binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+            binding.recyclerView.setBackgroundColor(chatStyle.backgroundColor)
         }
 
-        adapter = ChatAdapter(viewModel, hideSenderName, theme)
+        adapter = ChatAdapter(viewModel, hideSenderName, theme, platform)
         val layoutManager = LinearLayoutManager(requireContext())
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = adapter

@@ -3,4 +3,10 @@
     <string name="app_name">Messenger Viewer</string>
     <string name="missing_video">Video unavailable in the export folder</string>
     <string name="play_archived_video">Play archived video</string>
+    <string name="chat_style">Chat style</string>
+    <string name="chat_style_summary">Choose a style for individual chats</string>
+    <string name="chat_style_auto">Auto</string>
+    <string name="chat_style_whatsapp">WhatsApp</string>
+    <string name="chat_style_messenger">Messenger</string>
+    <string name="chat_style_instagram">Instagram</string>
 </resources>

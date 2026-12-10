@@ -1,6 +1,7 @@
 package com.messengerviewer.unified
 
 import java.util.UUID
+import com.messengerviewer.ReplyTo
 
 enum class ChatPlatform { WHATSAPP, MESSENGER, INSTAGRAM }
 
@@ -15,7 +16,9 @@ data class UnifiedMessage(
     val textContent: String?,
     val mediaType: UnifiedMediaType,
     val mediaFileName: String?,
-    val mediaUri: String?
+    val mediaUri: String?,
+    val reply: ReplyTo? = null,
+    val reactions: List<String> = emptyList()
 )
 
 data class PersonProfile(

@@ -31,6 +31,8 @@
         android:paddingHorizontal="12dp"
         android:paddingVertical="10dp">
 
+        <include layout="@layout/include_unified_reply" />
+
         <ImageView
             android:layout_width="32dp"
             android:layout_height="32dp"
@@ -81,6 +83,7 @@
 
         </LinearLayout>
 
+        <include layout="@layout/include_unified_reactions" />
     </LinearLayout>
 
 </LinearLayout>

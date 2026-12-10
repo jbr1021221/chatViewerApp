@@ -17,6 +17,7 @@ import java.util.Calendar
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var displayedChatStyle: ChatStylePreference
     private val viewModel: ConversationViewModel by viewModels()
 
     private val folderPickerLauncher = registerForActivityResult(
@@ -33,6 +34,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        displayedChatStyle = ChatStylePreference.read(this)
 
         setupViewPager()
         observeViewModel()
@@ -66,6 +68,11 @@ class MainActivity : AppCompatActivity() {
                 binding.jumpOverlay.visibility = View.GONE
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (ChatStylePreference.read(this) != displayedChatStyle) recreate()
     }
 
     private fun setupViewPager() {

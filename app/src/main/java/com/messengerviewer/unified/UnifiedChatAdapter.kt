@@ -111,6 +111,19 @@ class UnifiedChatAdapter(
                         if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
                     )
                 }
+                val reply = row.findViewById<View>(R.id.unifiedReply)
+                reply.visibility = if (message.reply == null) View.GONE else View.VISIBLE
+                message.reply?.let { source ->
+                    val sender = reply.findViewById<TextView>(R.id.unifiedReplySender)
+                    val quote = reply.findViewById<TextView>(R.id.unifiedReplyQuote)
+                    sender.text = source.senderName
+                    quote.text = source.content
+                    style.reply(reply, sender, quote, message.isSent)
+                }
+                val reactions = row.findViewById<TextView>(R.id.unifiedReactions)
+                reactions.text = message.reactions.joinToString(" ")
+                reactions.visibility = if (message.reactions.isEmpty()) View.GONE else View.VISIBLE
+                style.reaction(reactions)
                 row.findViewById<TextView>(R.id.tvFileName)?.let { style.body(it, message.isSent) }
                 row.findViewById<TextView>(R.id.tvDuration)?.let { style.body(it, message.isSent) }
                 row.findViewById<ImageView>(R.id.imgPhoto)?.let { style.mediaPreview(it, message.isSent) }

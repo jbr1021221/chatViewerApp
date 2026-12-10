@@ -30,6 +30,8 @@
         android:paddingHorizontal="12dp"
         android:paddingVertical="10dp">
 
+        <include layout="@layout/include_unified_reply" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -96,6 +98,7 @@
 
         </LinearLayout>
 
+        <include layout="@layout/include_unified_reactions" />
     </LinearLayout>
 
 </LinearLayout>

@@ -9,6 +9,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import java.io.File
@@ -23,7 +24,7 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         val prefs = getSharedPreferences("settings", 0)
-        val isAurora = prefs.getBoolean("use_modern_ui", false)
+        setupChatStyle()
 
         // Hide sender name in chat bubbles
         val switchHideSender = findViewById<Switch>(R.id.switchHideSenderName)
@@ -94,6 +95,27 @@ class SettingsActivity : AppCompatActivity() {
 
         // Apply theme to the Settings screen itself
         applyTheme(currentTheme)
+    }
+
+    private fun setupChatStyle() {
+        val label = findViewById<TextView>(R.id.tvChatStyle)
+        label.setText(ChatStylePreference.read(this).label)
+        findViewById<View>(R.id.layoutChatStyle).setOnClickListener {
+            val options = ChatStylePreference.entries
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.chat_style)
+                .setSingleChoiceItems(
+                    options.map { getString(it.label) }.toTypedArray(),
+                    ChatStylePreference.read(this).ordinal
+                ) { dialog, which ->
+                    val selection = options[which]
+                    selection.save(this)
+                    label.setText(selection.label)
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     private fun updateThemeLabel(theme: Int) {

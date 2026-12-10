@@ -48,6 +48,8 @@
             android:paddingTop="10dp"
             android:paddingBottom="8dp">
 
+            <include layout="@layout/include_unified_reply" />
+
             <TextView
                 android:id="@+id/tvText"
                 android:layout_width="wrap_content"
@@ -80,8 +82,9 @@
                     android:textColor="#999999" />
 
             </LinearLayout>
-        </LinearLayout>
 
+            <include layout="@layout/include_unified_reactions" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>
