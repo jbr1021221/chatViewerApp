@@ -2,7 +2,6 @@ package com.messengerviewer.whatsapp
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.LayoutInflater
@@ -14,15 +13,18 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
-import java.text.SimpleDateFormat
-import java.util.*
 
 class WhatsAppChatAdapter(
     private val viewModel: WhatsAppViewModel,
-    private val context: Context
+    private val context: Context,
+    chatPlatform: ChatPlatform = ChatPlatform.WHATSAPP
 ) : ListAdapter<WhatsAppChatItem, RecyclerView.ViewHolder>(DiffCB()) {
+
+    private val style = ChatBubbleStyle(context, chatPlatform)
 
     companion object {
         private const val TYPE_DATE_HEADER    = 0
@@ -87,15 +89,50 @@ class WhatsAppChatAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val row = holder.itemView
         when (val item = getItem(position)) {
-            is WhatsAppChatItem.DateHeader    -> (holder as DateHeaderVH).bind(item)
-            is WhatsAppChatItem.SystemMessage -> (holder as SystemMsgVH).bind(item)
-            is WhatsAppChatItem.MessageItem   -> when (holder) {
-                is TextMsgVH  -> holder.bind(item)
-                is AudioVH    -> holder.bind(item, viewModel, context)
-                is ImageVH    -> holder.bind(item, viewModel, context, isVideo = getItemViewType(position) in listOf(TYPE_VIDEO_SENT, TYPE_VIDEO_RECEIVED))
-                is DocVH      -> holder.bind(item)
-                else          -> {}
+            is WhatsAppChatItem.DateHeader -> {
+                (holder as DateHeaderVH).bind(item)
+                style.separator(row.findViewById(R.id.tvDate))
+            }
+            is WhatsAppChatItem.SystemMessage -> {
+                (holder as SystemMsgVH).bind(item)
+                val text = row.findViewById<TextView>(R.id.tvSystemText)
+                style.separator(text)
+                style.body(text, false, missedCall = ChatBubbleStyle.isMissedCall(item.text))
+            }
+            is WhatsAppChatItem.MessageItem -> {
+                val media = item.message.mediaType
+                when (holder) {
+                    is TextMsgVH -> holder.bind(item)
+                    is AudioVH -> holder.bind(item, viewModel, context)
+                    is ImageVH -> holder.bind(item, viewModel, context, isVideo = media == WhatsAppMediaType.VIDEO)
+                    is DocVH -> holder.bind(item)
+                }
+                fun stacksWith(index: Int): Boolean {
+                    val neighbor = currentList.getOrNull(index) as? WhatsAppChatItem.MessageItem ?: return false
+                    return neighbor.isSent == item.isSent && neighbor.message.senderName == item.message.senderName &&
+                        ChatBubbleStyle.sameGroup(neighbor.message.timestamp, item.message.timestamp)
+                }
+                val stackedAbove = stacksWith(position - 1)
+                style.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove, stacksWith(position + 1))
+                row.findViewById<TextView>(R.id.tvContent)?.let { text ->
+                    val missedCall = ChatBubbleStyle.isMissedCall(text.text)
+                    style.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
+                    text.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
+                    )
+                }
+                row.findViewById<TextView>(R.id.tvSender)?.let { sender ->
+                    if (stackedAbove) sender.visibility = View.GONE
+                    style.sender(sender, item.isSent)
+                }
+                val isVisual = media == WhatsAppMediaType.IMAGE || media == WhatsAppMediaType.VIDEO
+                style.time(row.findViewById(R.id.tvTime), item.message.timestamp, item.isSent, onMedia = isVisual)
+                row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
+                if (media == WhatsAppMediaType.AUDIO) {
+                    style.voice(row.findViewById(R.id.btnPlay), row.findViewById(R.id.waveformView), item.isSent)
+                }
             }
         }
     }
@@ -115,7 +152,6 @@ class WhatsAppChatAdapter(
     class TextMsgVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvSender: TextView? = view.findViewById(R.id.tvSender)
         private val tvContent: TextView = view.findViewById(R.id.tvContent)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
 
         fun bind(item: WhatsAppChatItem.MessageItem) {
             val msg = item.message
@@ -124,11 +160,6 @@ class WhatsAppChatAdapter(
                 visibility = if (!item.isSent && msg.senderName.isNotEmpty()) View.VISIBLE else View.GONE
             }
             tvContent.text = msg.textContent ?: ""
-            val timeStr = if (msg.timestamp > 0L)
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
-            else ""
-            tvTime.text = if (item.isSent) "$timeStr  ✓✓" else timeStr
-            tvTime.setTextColor(if (item.isSent) 0xFF8696A0.toInt() else 0xFF8696A0.toInt())
         }
     }
 
@@ -136,7 +167,6 @@ class WhatsAppChatAdapter(
         private val tvSender: TextView? = view.findViewById(R.id.tvSender)
         private val tvBubbleAvatar: TextView? = view.findViewById(R.id.tvBubbleAvatar)
         private val btnPlay: View = view.findViewById(R.id.btnPlay)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val waveform: WaveformView = view.findViewById(R.id.waveformView)
 
         fun bind(item: WhatsAppChatItem.MessageItem, viewModel: WhatsAppViewModel, context: Context) {
@@ -158,13 +188,7 @@ class WhatsAppChatAdapter(
             }
 
             waveform.setSeed(msg.mediaFileName?.hashCode() ?: msg.timestamp.toInt())
-            waveform.setWaveColor(if (item.isSent) Color.parseColor("#128C7E") else Color.parseColor("#AAAAAA"))
 
-            val timeStr = if (msg.timestamp > 0L)
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
-            else ""
-            tvTime.text = if (item.isSent) "$timeStr  ✓✓" else timeStr
-            tvTime.setTextColor(0xFF8696A0.toInt())
 
             val resolvedUri: Uri? = try {
                 msg.mediaFileName?.let { viewModel.resolveMediaFile(context, it) }
@@ -201,7 +225,6 @@ class WhatsAppChatAdapter(
     class ImageVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvSender: TextView? = view.findViewById(R.id.tvSender)
         private val ivMedia: ImageView = view.findViewById(R.id.ivMedia)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlayOverlay: ImageView? = view.findViewById(R.id.ivPlayOverlay)
 
         fun bind(item: WhatsAppChatItem.MessageItem, viewModel: WhatsAppViewModel, context: Context, isVideo: Boolean) {
@@ -211,11 +234,6 @@ class WhatsAppChatAdapter(
                 visibility = if (!item.isSent && msg.senderName.isNotEmpty()) View.VISIBLE else View.GONE
             }
 
-            val timeStr = if (msg.timestamp > 0L)
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
-            else ""
-            tvTime.text = if (item.isSent) "$timeStr  ✓✓" else timeStr
-            tvTime.setTextColor(0xFFFFFFFF.toInt())
 
             ivPlayOverlay?.visibility = if (isVideo) View.VISIBLE else View.GONE
 
@@ -226,8 +244,9 @@ class WhatsAppChatAdapter(
                 null
             }
             if (resolvedUri != null) {
-                Glide.with(context).load(resolvedUri).centerCrop().into(ivMedia)
+                Glide.with(ivMedia).load(resolvedUri).centerCrop().into(ivMedia)
             } else {
+                Glide.with(ivMedia).clear(ivMedia)
                 ivMedia.setImageResource(
                     if (isVideo) android.R.drawable.ic_media_play
                     else android.R.drawable.ic_menu_gallery
@@ -251,7 +270,6 @@ class WhatsAppChatAdapter(
     class DocVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvSender: TextView? = view.findViewById(R.id.tvSender)
         private val tvContent: TextView = view.findViewById(R.id.tvContent)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
 
         fun bind(item: WhatsAppChatItem.MessageItem) {
             val msg = item.message
@@ -260,11 +278,6 @@ class WhatsAppChatAdapter(
                 visibility = if (!item.isSent && msg.senderName.isNotEmpty()) View.VISIBLE else View.GONE
             }
             tvContent.text = "📄 ${msg.mediaFileName ?: "Document"}"
-            val timeStr = if (msg.timestamp > 0L)
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
-            else ""
-            tvTime.text = if (item.isSent) "$timeStr  ✓✓" else timeStr
-            tvTime.setTextColor(0xFF8696A0.toInt())
         }
     }
 

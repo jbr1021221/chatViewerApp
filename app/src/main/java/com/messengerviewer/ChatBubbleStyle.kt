@@ -1,0 +1,239 @@
+package com.messengerviewer
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.GradientDrawable
+import android.text.util.Linkify
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.widget.TextViewCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.messengerviewer.unified.ChatPlatform
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+internal class ChatBubbleStyle(private val context: Context, private val platform: ChatPlatform) {
+    private fun color(id: Int) = ContextCompat.getColor(context, id)
+    private fun dimension(id: Int) = context.resources.getDimension(id)
+
+    private val whatsApp = platform == ChatPlatform.WHATSAPP
+    private val messenger = platform == ChatPlatform.MESSENGER
+    private val radius = dimension(when (platform) {
+        ChatPlatform.WHATSAPP -> R.dimen.stitch_radius_wa
+        ChatPlatform.MESSENGER -> R.dimen.stitch_radius_msg
+        ChatPlatform.INSTAGRAM -> R.dimen.stitch_radius_ig
+    })
+    private val smallRadius = dimension(R.dimen.stitch_radius_xs)
+    private val tailWidth = dimension(R.dimen.stitch_space_gutter_sm)
+    private val tailHeight = dimension(R.dimen.stitch_space_gutter_md)
+    private val white = color(R.color.stitch_pure_white)
+    private val received = color(when (platform) {
+        ChatPlatform.WHATSAPP -> R.color.stitch_wa_received
+        ChatPlatform.MESSENGER -> R.color.stitch_msg_received
+        ChatPlatform.INSTAGRAM -> R.color.stitch_ig_received
+    })
+    private val receivedText = color(when (platform) {
+        ChatPlatform.WHATSAPP -> R.color.stitch_wa_text
+        ChatPlatform.MESSENGER -> R.color.stitch_msg_text
+        ChatPlatform.INSTAGRAM -> R.color.stitch_ig_text
+    })
+    private val secondary = color(if (whatsApp) R.color.stitch_wa_secondary else R.color.stitch_msg_secondary)
+    private val whatsappSent = color(R.color.stitch_wa_sent)
+    private val whatsappAccent = color(R.color.stitch_wa_green)
+    private val linkAccent = color(if (whatsApp) R.color.stitch_wa_green else R.color.stitch_msg_blue)
+    private val instagramGradient = intArrayOf(color(R.color.stitch_ig_purple), color(R.color.stitch_ig_blue))
+    private val messengerGradient = arrayOf(
+        intArrayOf(color(R.color.stitch_msg_blue), color(R.color.stitch_msg_gradient_upper)),
+        intArrayOf(color(R.color.stitch_msg_gradient_middle), color(R.color.stitch_msg_violet)),
+        intArrayOf(color(R.color.stitch_msg_gradient_lower), color(R.color.stitch_msg_pink))
+    )
+    private val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+
+    val backgroundColor = color(when (platform) {
+        ChatPlatform.WHATSAPP -> R.color.stitch_wa_background
+        ChatPlatform.MESSENGER -> R.color.stitch_msg_background
+        ChatPlatform.INSTAGRAM -> R.color.stitch_ig_background
+    })
+
+    fun bubble(row: View, view: View, sent: Boolean, stackedAbove: Boolean, stackedBelow: Boolean) {
+        val start = if (!whatsApp && stackedAbove) smallRadius else radius
+        val end = if (!whatsApp && stackedBelow) smallRadius else radius
+        val radii = if (sent) {
+            floatArrayOf(radius, radius, start, start, end, end, radius, radius)
+        } else {
+            floatArrayOf(start, start, radius, radius, radius, radius, end, end)
+        }
+        view.background = when {
+            messenger && sent -> ScrollGradient(row, messengerGradient).apply {
+                (row.parent as? RecyclerView)?.let(::update)
+            }
+            whatsApp && !stackedAbove -> BubbleTail(sent, if (sent) whatsappSent else received, tailWidth, tailHeight)
+            else -> GradientDrawable().apply {
+                if (sent && !whatsApp) {
+                    orientation = GradientDrawable.Orientation.TL_BR
+                    colors = instagramGradient
+                } else {
+                    setColor(if (sent) whatsappSent else received)
+                }
+            }
+        }.apply { cornerRadii = radii }
+
+        val groupSpacing = dimension(if (stackedAbove) R.dimen.stitch_space_gutter_2xs else R.dimen.stitch_space_gutter_sm).toInt()
+        if (row.paddingTop != groupSpacing) {
+            row.setPadding(row.paddingLeft, groupSpacing, row.paddingRight, row.paddingBottom)
+        }
+    }
+
+    fun body(view: TextView, sent: Boolean, linkify: Boolean = false, missedCall: Boolean = false) {
+        TextViewCompat.setTextAppearance(view, if (whatsApp) R.style.TextAppearance_Stitch_BodyWa else R.style.TextAppearance_Stitch_BodyMsg)
+        view.setTextColor(if (missedCall) color(R.color.stitch_wa_missed_red) else textColor(sent))
+        view.setLinkTextColor(if (!whatsApp && sent) white else linkAccent)
+        view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        view.compoundDrawablePadding = dimension(R.dimen.stitch_space_gutter_xs).toInt()
+        if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
+    }
+
+    fun sender(view: TextView, sent: Boolean) {
+        TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
+        view.setTextColor(if (whatsApp) color(R.color.stitch_wa_quote_purple) else textColor(sent))
+    }
+
+    fun time(view: TextView, timestamp: Long, sent: Boolean, onMedia: Boolean = false) {
+        TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelSm)
+        val formatted = if (timestamp > 0L) timeFormat.format(Date(timestamp)) else ""
+        view.text = when {
+            whatsApp && sent && formatted.isNotEmpty() -> "${formatted.lowercase(Locale.getDefault())}  ✓✓"
+            whatsApp -> formatted.lowercase(Locale.getDefault())
+            else -> formatted
+        }
+        view.setTextColor(if (onMedia || (sent && !whatsApp)) white else secondary)
+    }
+
+    fun reply(container: View, senderLabel: TextView?, quote: TextView?, sent: Boolean) {
+        container.background = rounded(
+            if (whatsApp) color(R.color.stitch_wa_quote)
+            else if (sent) 0x33FFFFFF else color(R.color.stitch_surface_container_high),
+            smallRadius
+        )
+        senderLabel?.let { sender(it, sent) }
+        quote?.let {
+            TextViewCompat.setTextAppearance(it, R.style.TextAppearance_Stitch_BodySm)
+            it.setTextColor(textColor(sent))
+            it.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        }
+    }
+
+    fun reaction(view: TextView) {
+        TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_BodySm)
+        view.background = rounded(color(R.color.stitch_surface_container_high), radius)
+        view.setTextColor(color(R.color.stitch_on_surface))
+        val padding = dimension(R.dimen.stitch_space_gutter_xs).toInt()
+        view.setPadding(padding * 2, padding, padding * 2, padding)
+    }
+
+    fun separator(view: TextView) {
+        TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
+        view.setTextColor(secondary)
+        view.background = if (whatsApp) rounded(color(R.color.stitch_wa_pill), radius) else null
+    }
+
+    fun mediaPreview(view: View, sent: Boolean) {
+        view.background = rounded(if (sent && whatsApp) whatsappSent else received, radius)
+        view.clipToOutline = true
+    }
+
+    fun voice(play: ImageView?, wave: WaveformView?, sent: Boolean) {
+        val accent = when {
+            whatsApp -> whatsappAccent
+            messenger -> color(R.color.stitch_msg_voice_blue)
+            else -> color(R.color.stitch_ig_purple)
+        }
+        play?.imageTintList = ColorStateList.valueOf(if (sent && !whatsApp) white else accent)
+        wave?.setWaveColor(if (sent && !whatsApp) white else accent)
+    }
+
+    private fun textColor(sent: Boolean) = if (sent && !whatsApp) white else receivedText
+
+    private fun rounded(fill: Int, radius: Float) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = radius
+    }
+
+    private class BubbleTail(
+        private val sent: Boolean,
+        color: Int,
+        private val width: Float,
+        private val height: Float
+    ) : GradientDrawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        private val path = Path()
+
+        init { setColor(color) }
+
+        override fun onBoundsChange(bounds: android.graphics.Rect) {
+            super.onBoundsChange(bounds)
+            val edge = if (sent) bounds.right.toFloat() else bounds.left.toFloat()
+            val outside = edge + if (sent) width else -width
+            val inside = edge + if (sent) -width else width
+            val top = bounds.top.toFloat()
+            path.reset()
+            path.moveTo(outside, top)
+            path.lineTo(inside, top)
+            path.lineTo(inside, top + height)
+            path.close()
+        }
+
+        override fun draw(canvas: Canvas) {
+            canvas.drawPath(path, paint)
+            super.draw(canvas)
+        }
+    }
+
+    private class ScrollGradient(
+        private val row: View,
+        private val palette: Array<IntArray>
+    ) : GradientDrawable(Orientation.TL_BR, palette.first()) {
+        private var fraction = -1f
+
+        fun update(viewport: RecyclerView) {
+            val next = ((row.y + row.height / 2f - viewport.paddingTop) /
+                (viewport.height - viewport.paddingTop - viewport.paddingBottom).coerceAtLeast(1)).coerceIn(0f, 1f)
+            if (next == fraction) return
+            fraction = next
+            val segment = if (fraction < 0.5f) 0 else 1
+            val local = fraction * 2f - segment
+            colors = IntArray(2) { ColorUtils.blendARGB(palette[segment][it], palette[segment + 1][it], local) }
+        }
+    }
+
+    companion object {
+        private val missedCall = Regex("^(?:(?:you )?missed (?:a )?(?:(?:voice|video|audio) )?call|(?:missed|unanswered) (?:voice|video|audio|group) call)\\b", RegexOption.IGNORE_CASE)
+
+        fun sameGroup(first: Long, second: Long): Boolean =
+            kotlin.math.abs(first - second) <= 5 * 60 * 1000L
+
+        fun isMissedCall(text: CharSequence?): Boolean = text != null && missedCall.containsMatchIn(text)
+
+        fun installScrollGradient(viewport: RecyclerView) {
+            fun update() {
+                for (index in 0 until viewport.childCount) {
+                    val row = viewport.getChildAt(index)
+                    val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
+                    (bubble?.background as? ScrollGradient)?.update(viewport)
+                }
+            }
+
+            viewport.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = update()
+            })
+            viewport.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
+        }
+    }
+}

@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.databinding.FragmentWhatsappChatBinding
 
@@ -32,6 +33,7 @@ class WhatsAppChatFragment : Fragment() {
         val activity = requireActivity() as WhatsAppChatActivity
         chatAdapter = WhatsAppChatAdapter(viewModel, requireContext())
 
+        ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
         binding.recyclerView.apply {
             adapter = chatAdapter

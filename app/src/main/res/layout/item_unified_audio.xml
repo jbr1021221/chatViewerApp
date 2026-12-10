@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -51,10 +53,10 @@
                 android:orientation="vertical"
                 android:layout_marginStart="10dp">
 
-                <View
+                <com.messengerviewer.WaveformView
+                    android:id="@+id/waveformView"
                     android:layout_width="match_parent"
-                    android:layout_height="3dp"
-                    android:background="#33FFFFFF"
+                    android:layout_height="22dp"
                     android:layout_marginBottom="6dp" />
 
                 <TextView

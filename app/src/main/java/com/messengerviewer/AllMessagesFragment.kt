@@ -56,11 +56,9 @@ class AllMessagesFragment : Fragment() {
             binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
         }
 
-        val conversation = viewModel.conversation.value
-        val myName = conversation?.participants?.lastOrNull()?.name ?: ""
-
-        adapter = ChatAdapter(viewModel, myName, hideSenderName, theme)
+        adapter = ChatAdapter(viewModel, hideSenderName, theme)
         val layoutManager = LinearLayoutManager(requireContext())
+        ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.itemAnimator = null

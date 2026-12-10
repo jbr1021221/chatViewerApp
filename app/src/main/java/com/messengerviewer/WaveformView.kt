@@ -14,15 +14,14 @@ class WaveformView @JvmOverloads constructor(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = 6f
+        strokeWidth = resources.displayMetrics.density * 2f
     }
     
-    private var barWidth = 10f
-    private var spacing = 6f
-    private var seed: Int = 0
+    private val spacing = resources.displayMetrics.density * 4f
+    private var bars = makeBars(0)
 
     fun setSeed(newSeed: Int) {
-        this.seed = newSeed
+        bars = makeBars(newSeed)
         invalidate()
     }
 
@@ -38,16 +37,19 @@ class WaveformView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w == 0f || h == 0f) return
 
-        val rand = Random(seed)
-        var x = barWidth / 2
-        
-        while (x < w) {
-            val barHeight = (0.2f + rand.nextFloat() * 0.8f) * h
-            val startY = (h - barHeight) / 2
-            val endY = startY + barHeight
-            
-            canvas.drawLine(x, startY, x, endY, paint)
-            x += barWidth + spacing
+        var x = paint.strokeWidth / 2
+        val maxHeight = (h - paint.strokeWidth).coerceAtLeast(0f)
+        var index = 0
+        while (x < w - paint.strokeWidth / 2) {
+            val barHeight = bars[index % bars.size] * maxHeight
+            canvas.drawLine(x, (h - barHeight) / 2, x, (h + barHeight) / 2, paint)
+            x += spacing
+            index++
         }
+    }
+
+    private fun makeBars(seed: Int): FloatArray {
+        val random = Random(seed)
+        return FloatArray(80) { 0.2f + random.nextFloat() * 0.8f }
     }
 }

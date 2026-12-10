@@ -18,11 +18,10 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
+import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.R
+import com.messengerviewer.WaveformView
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class UnifiedChatAdapter(
     private val onPlayAudio: (Uri) -> Unit,
@@ -33,8 +32,7 @@ class UnifiedChatAdapter(
     private val onOpenDocument: (String) -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
-    private val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
-    private var density = 0f
+    private val styles = mutableMapOf<ChatPlatform, ChatBubbleStyle>()
 
     override fun getItemViewType(position: Int): Int {
         return when (val item = getItem(position)) {
@@ -54,7 +52,6 @@ class UnifiedChatAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        if (density == 0f) density = parent.context.resources.displayMetrics.density
         fun inflate(res: Int) = LayoutInflater.from(parent.context).inflate(res, parent, false)
         return when (viewType) {
             TYPE_DATE       -> DateVH(inflate(R.layout.item_date_header))
@@ -75,19 +72,60 @@ class UnifiedChatAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val row = holder.itemView
         when (val item = getItem(position)) {
-            is UnifiedChatItem.DateHeader     -> (holder as DateVH).bind(item)
+            is UnifiedChatItem.DateHeader -> {
+                (holder as DateVH).bind(item)
+                style(row, ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
+            }
             is UnifiedChatItem.PlatformDivider -> (holder as DividerVH).bind(item)
-            is UnifiedChatItem.MessageItem    -> when (holder) {
-                is TextVH     -> holder.bind(item.message)
-                is AudioVH    -> holder.bind(item.message)
-                is ImageVH    -> holder.bind(item.message)
-                is VideoVH    -> holder.bind(item.message)
-                is DocumentVH -> holder.bind(item.message)
-                else -> Unit
+            is UnifiedChatItem.MessageItem -> {
+                val message = item.message
+                when (holder) {
+                    is TextVH -> holder.bind(message)
+                    is AudioVH -> holder.bind(message)
+                    is ImageVH -> holder.bind(message)
+                    is VideoVH -> holder.bind(message)
+                    is DocumentVH -> holder.bind(message)
+                }
+                fun stacksWith(index: Int): Boolean {
+                    val neighbor = (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.message ?: return false
+                    return neighbor.platform == message.platform && neighbor.isSent == message.isSent &&
+                        neighbor.senderName == message.senderName &&
+                        ChatBubbleStyle.sameGroup(neighbor.timestamp, message.timestamp)
+                }
+
+                val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
+                val style = style(row, message.platform)
+                val stackedAbove = stacksWith(position - 1)
+                style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1))
+                style.time(row.findViewById(R.id.tvTime), message.timestamp, message.isSent)
+                row.findViewById<TextView>(R.id.tvSenderName)?.let {
+                    if (stackedAbove || message.isSent) it.visibility = View.GONE
+                    style.sender(it, false)
+                }
+                row.findViewById<TextView>(R.id.tvText)?.let {
+                    val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
+                    style.body(it, message.isSent, linkify = true, missedCall = missedCall)
+                    it.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
+                    )
+                }
+                row.findViewById<TextView>(R.id.tvFileName)?.let { style.body(it, message.isSent) }
+                row.findViewById<TextView>(R.id.tvDuration)?.let { style.body(it, message.isSent) }
+                row.findViewById<ImageView>(R.id.imgPhoto)?.let { style.mediaPreview(it, message.isSent) }
+                row.findViewById<ImageView>(R.id.imgThumbnail)?.let { style.mediaPreview(it, message.isSent) }
+                if (message.mediaType == UnifiedMediaType.AUDIO) {
+                    val wave = row.findViewById<WaveformView>(R.id.waveformView)
+                    wave.setSeed(message.mediaFileName?.hashCode() ?: message.timestamp.toInt())
+                    style.voice(row.findViewById(R.id.btnPlay), wave, message.isSent)
+                }
             }
         }
     }
+
+    private fun style(view: View, platform: ChatPlatform) =
+        styles.getOrPut(platform) { ChatBubbleStyle(view.context, platform) }
 
     // ── Date header ──────────────────────────────────────────────────────────
 
@@ -109,19 +147,14 @@ class UnifiedChatAdapter(
     // ── Text message ─────────────────────────────────────────────────────────
 
     inner class TextVH(view: View) : RecyclerView.ViewHolder(view) {
-        private val bubble: ViewGroup = view.findViewById(R.id.bubbleContainer)
         private val tvText: TextView = view.findViewById(R.id.tvText)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
         private val tvAvatar: TextView? = view.findViewById(R.id.tvAvatar)
         private val tvSenderName: TextView? = view.findViewById(R.id.tvSenderName)
 
         fun bind(msg: UnifiedMessage) {
             tvText.text = msg.textContent ?: "[Message]"
-            tvText.setTextColor(getTextColor(msg.platform, msg.isSent))
-            tvTime.text = timeFmt.format(Date(msg.timestamp))
             ivPlatform.setImageResource(getPlatformIcon(msg.platform))
-            bubble.background = bubbleBg(getBubbleColor(msg.platform, msg.isSent), msg.isSent)
 
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
@@ -142,19 +175,15 @@ class UnifiedChatAdapter(
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val btnPlay: ImageButton = view.findViewById(R.id.btnPlay)
         private val tvDuration: TextView = view.findViewById(R.id.tvDuration)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
-            bubble.background = bubbleBg(getBubbleColor(msg.platform, msg.isSent), msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            tvTime.text = timeFmt.format(Date(msg.timestamp))
             ivPlatform.setImageResource(getPlatformIcon(msg.platform))
             tvDuration.text = msg.mediaFileName ?: "Voice message"
-            tvDuration.setTextColor(getTextColor(msg.platform, msg.isSent))
 
             val uriStr = msg.mediaUri
             if (uriStr != null) {
@@ -192,16 +221,13 @@ class UnifiedChatAdapter(
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val imgPhoto: ImageView = view.findViewById(R.id.imgPhoto)
         private val tvMissing: TextView = view.findViewById(R.id.tvMissingMedia)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
-            bubble.background = bubbleBg(getBubbleColor(msg.platform, msg.isSent), msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            tvTime.text = timeFmt.format(Date(msg.timestamp))
             ivPlatform.setImageResource(getPlatformIcon(msg.platform))
 
             val uriStr = msg.mediaUri
@@ -216,7 +242,7 @@ class UnifiedChatAdapter(
                     .into(imgPhoto)
                 imgPhoto.setOnClickListener { onOpenImage(uriStr) }
             } else {
-                imgPhoto.setImageResource(R.drawable.ic_photo)
+                Glide.with(imgPhoto).clear(imgPhoto)
                 imgPhoto.setOnClickListener(null)
                 imgPhoto.visibility = View.GONE
                 tvMissing.text = missingText(msg.mediaFileName)
@@ -235,16 +261,13 @@ class UnifiedChatAdapter(
         private val imgThumbnail: ImageView = view.findViewById(R.id.imgThumbnail)
         private val btnOverlay: ImageView = view.findViewById(R.id.btnPlayOverlay)
         private val tvMissing: TextView = view.findViewById(R.id.tvMissingMedia)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
-            bubble.background = bubbleBg(getBubbleColor(msg.platform, msg.isSent), msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            tvTime.text = timeFmt.format(Date(msg.timestamp))
             ivPlatform.setImageResource(getPlatformIcon(msg.platform))
 
             val uriStr = msg.mediaUri
@@ -260,7 +283,7 @@ class UnifiedChatAdapter(
                     .into(imgThumbnail)
                 itemView.setOnClickListener { onOpenVideo(uriStr) }
             } else {
-                imgThumbnail.setImageResource(R.drawable.ic_video)
+                Glide.with(imgThumbnail).clear(imgThumbnail)
                 imgThumbnail.visibility = View.GONE
                 btnOverlay.visibility = View.GONE
                 tvMissing.text = missingText(msg.mediaFileName)
@@ -277,20 +300,16 @@ class UnifiedChatAdapter(
         private val bubble: LinearLayout = view.findViewById(R.id.bubble)
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val tvFileName: TextView = view.findViewById(R.id.tvFileName)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
-            bubble.background = bubbleBg(getBubbleColor(msg.platform, msg.isSent), msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            tvTime.text = timeFmt.format(Date(msg.timestamp))
             ivPlatform.setImageResource(getPlatformIcon(msg.platform))
             tvFileName.text = if (msg.mediaUri == null) missingText(msg.mediaFileName)
             else msg.mediaFileName ?: "Document"
-            tvFileName.setTextColor(getTextColor(msg.platform, msg.isSent))
             itemView.setOnClickListener(if (msg.mediaUri != null) {
                 View.OnClickListener { onOpenDocument(msg.mediaUri) }
             } else null)
@@ -305,34 +324,10 @@ class UnifiedChatAdapter(
             if (isSent) Gravity.END else Gravity.START
     }
 
-    private fun getBubbleColor(platform: ChatPlatform, isSent: Boolean): Int = when (platform) {
-        ChatPlatform.MESSENGER -> if (isSent) Color.parseColor("#0084FF") else Color.parseColor("#E4E6EB")
-        ChatPlatform.WHATSAPP  -> if (isSent) Color.parseColor("#DCF8C6") else Color.parseColor("#FFFFFF")
-        ChatPlatform.INSTAGRAM -> if (isSent) Color.parseColor("#C13584") else Color.parseColor("#F0E6FF")
-    }
-
-    private fun getTextColor(platform: ChatPlatform, isSent: Boolean): Int = when {
-        platform == ChatPlatform.MESSENGER && isSent -> Color.WHITE
-        platform == ChatPlatform.INSTAGRAM && isSent -> Color.WHITE
-        else -> Color.parseColor("#1A1A1A")
-    }
-
     private fun getPlatformIcon(platform: ChatPlatform): Int = when (platform) {
         ChatPlatform.MESSENGER -> R.drawable.ic_messenger
         ChatPlatform.WHATSAPP  -> R.drawable.ic_whatsapp
         ChatPlatform.INSTAGRAM -> R.drawable.ic_instagram
-    }
-
-    private fun bubbleBg(color: Int, isSent: Boolean): GradientDrawable {
-        val d = if (density > 0f) density else 2.5f
-        val r = 18f * d
-        val s = 5f * d
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadii = if (isSent) floatArrayOf(r, r, r, r, s, s, r, r)
-                          else        floatArrayOf(r, r, r, r, r, r, s, s)
-            setColor(color)
-        }
     }
 
     private fun avatarColorFor(name: String): Int {

@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.chip.Chip
+import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ImageViewerActivity
 import com.messengerviewer.VideoPlayerActivity
 import com.messengerviewer.databinding.FragmentUnifiedChatBinding
@@ -44,6 +45,7 @@ class UnifiedChatFragment : Fragment() {
             onOpenVideo = { openVideo(it) },
             onOpenDocument = { openDocument(it) }
         )
+        ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext()).apply {
             stackFromEnd = true

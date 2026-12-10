@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingVertical="2dp">
@@ -12,6 +14,7 @@
         android:layout_marginStart="64dp"
         android:layout_marginEnd="4dp"
         android:orientation="vertical"
+        android:id="@+id/bubbleContainer"
         android:background="@drawable/bg_wa_bubble_sent"
         android:padding="8dp">
 
