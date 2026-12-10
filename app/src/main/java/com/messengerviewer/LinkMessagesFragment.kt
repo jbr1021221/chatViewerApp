@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import android.widget.ImageView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.DiffUtil
@@ -45,7 +45,7 @@ class LinkMessagesFragment : Fragment() {
 
         viewModel.linkMessages.observe(viewLifecycleOwner) { links ->
             adapter.submitList(links)
-            binding.tvEmpty.text = "🔗\nNo links found"
+            binding.tvEmpty.text = "No links found"
             binding.tvEmpty.visibility = if (links.isEmpty()) View.VISIBLE else View.GONE
         }
     }
@@ -83,7 +83,7 @@ class LinkAdapter(private val onClick: (Message) -> Unit) :
             binding.tvSender.setTextColor(ThemeHelper.textSecondary(theme))
             binding.tvDate.setTextColor(ThemeHelper.textHint(theme))
             
-            ThemeHelper.applyAvatar(binding.tvIcon, theme)
+            binding.imgIcon.setImageResource(R.drawable.ic_link)
             
             itemView.setOnClickListener { onClick(msg) }
         }

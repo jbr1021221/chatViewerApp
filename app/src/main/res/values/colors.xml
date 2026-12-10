@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- UIlily (light) — rose / blush palette -->
+    <!-- ── Legacy palette (keep — still referenced by FB/WA Kotlin code) ── -->
     <color name="primary">#C2185B</color>
     <color name="primary_dark">#880E4F</color>
     <color name="primary_light">#F48FB1</color>
@@ -12,4 +12,45 @@
     <color name="uilily_bg">#FDF6F9</color>
     <color name="uilily_surface">#FFFFFF</color>
     <color name="uilily_surface2">#FFF0F5</color>
+    <color name="whatsapp_green">#25D366</color>
+    <color name="messenger_blue">#0084FF</color>
+    <color name="instagram_pink">#E1306C</color>
+
+    <!-- ── App Chrome ──────────────────────────────────────────────────────── -->
+    <color name="app_toolbar">#1A1A2E</color>
+    <color name="app_toolbar_dark">#12122A</color>
+    <color name="app_accent">#E91E8C</color>
+    <color name="app_bg">#F5F5F5</color>
+    <color name="app_surface">#FFFFFF</color>
+    <color name="app_divider">#EEEEEE</color>
+
+    <!-- ── Text ───────────────────────────────────────────────────────────── -->
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#666666</color>
+    <color name="text_hint">#999999</color>
+    <color name="text_on_dark">#FFFFFF</color>
+    <color name="text_on_dark_secondary">#B3FFFFFF</color>
+
+    <!-- ── Platform — bubbles, badges, icon backgrounds ONLY ─────────────── -->
+    <color name="wa_green">#25D366</color>
+    <color name="wa_green_dark">#128C7E</color>
+    <color name="wa_bubble_sent">#DCF8C6</color>
+    <color name="wa_bubble_received">#FFFFFF</color>
+
+    <color name="fb_blue">#0084FF</color>
+    <color name="fb_blue_dark">#0066CC</color>
+    <color name="fb_bubble_sent">#0084FF</color>
+    <color name="fb_bubble_received">#E4E6EB</color>
+
+    <color name="ig_purple">#C13584</color>
+    <color name="ig_purple_dark">#9B2567</color>
+    <color name="ig_bubble_sent">#C13584</color>
+    <color name="ig_bubble_received">#F0E6FF</color>
+
+    <color name="unified_purple">#7B2FBE</color>
+
+    <!-- ── Actions ────────────────────────────────────────────────────────── -->
+    <color name="btn_danger">#E53935</color>
+    <color name="btn_danger_dark">#C62828</color>
+    <color name="btn_success">#43A047</color>
 </resources>

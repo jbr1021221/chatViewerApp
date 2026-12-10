@@ -81,7 +81,7 @@ class BiometricGateActivity : AppCompatActivity() {
     }
 
     private fun openApp() {
-        startActivity(Intent(this, ConversationListActivity::class.java))
+        startActivity(Intent(this, PlatformHomeActivity::class.java))
         finish() // Remove BiometricGateActivity from the back stack
     }
 

@@ -9,15 +9,15 @@
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/primary_dark"
+        android:background="@color/app_toolbar"
         app:elevation="4dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/primary_dark"
-            app:titleTextColor="@android:color/white" />
+            android:background="@color/app_toolbar"
+            app:titleTextColor="@color/text_on_dark" />
 
 
 
@@ -48,11 +48,11 @@
         android:padding="32dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="💬"
-            android:textSize="72sp"
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:src="@drawable/ic_messenger"
+            android:contentDescription="Messenger"
             android:layout_marginBottom="24dp" />
 
         <TextView
@@ -77,7 +77,7 @@
             android:id="@+id/btnTryAgain"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📂  Select Folder"
+            android:text="Select Folder"
             android:textSize="16sp"
             android:paddingHorizontal="32dp"
             android:paddingVertical="14dp"
@@ -131,11 +131,11 @@
         android:visibility="gone"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="⚠️"
-            android:textSize="48sp"
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@drawable/ic_warning"
+            android:contentDescription="Error"
             android:layout_marginBottom="16dp" />
 
         <TextView

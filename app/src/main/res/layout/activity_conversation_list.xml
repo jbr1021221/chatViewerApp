@@ -11,8 +11,8 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:titleTextColor="@android:color/white" />
+        android:background="@color/app_toolbar"
+        app:titleTextColor="@color/text_on_dark" />
 
     <!-- Welcome state -->
     <LinearLayout
@@ -23,11 +23,12 @@
         android:gravity="center"
         android:padding="32dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="💬"
-            android:textSize="64sp" />
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center_horizontal"
+            android:src="@drawable/ic_messenger"
+            android:contentDescription="Messenger" />
 
         <TextView
             android:layout_width="wrap_content"

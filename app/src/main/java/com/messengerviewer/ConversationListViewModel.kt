@@ -127,6 +127,79 @@ class ConversationListViewModel : ViewModel() {
         }
     }
 
+    /** Fallback for devices without OPEN_DOCUMENT_TREE: process individual file URIs directly. */
+    fun loadFiles(context: Context, uris: List<Uri>) {
+        _state.value = ListLoadingState.LOADING
+
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                try {
+                    val summaries = uris.mapNotNull { uri ->
+                        parseJsonUri(context, uri)
+                    }.sortedByDescending { it.lastTimestamp }
+
+                    withContext(Dispatchers.Main) {
+                        _conversations.value = summaries
+                        _state.value = ListLoadingState.SUCCESS
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        _errorMessage.value = e.message ?: "Failed to load files"
+                        _state.value = ListLoadingState.ERROR
+                    }
+                }
+            }
+        }
+    }
+
+    private fun parseJsonUri(context: Context, uri: Uri): ConversationSummary? {
+        return try {
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+            val jsonText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
+            val root = JsonParser.parseString(jsonText).asJsonObject
+
+            val threadName = root.get("threadName")?.asString
+                ?: root.get("thread_name")?.asString
+                ?: uri.lastPathSegment?.removeSuffix(".json")?.replace("_", " ") ?: "Unknown"
+
+            val messagesArray = root.getAsJsonArray("messages")
+            val count = messagesArray?.size() ?: 0
+
+            val lastMsg = messagesArray?.lastOrNull()?.let { el ->
+                val obj = el.asJsonObject
+                obj.get("text")?.asString
+                    ?: obj.get("content")?.asString
+                    ?: if (obj.getAsJsonArray("media")?.size() ?: 0 > 0) "📎 Media" else null
+                    ?: "..."
+            } ?: "..."
+
+            val lastTs = messagesArray?.lastOrNull()?.asJsonObject?.let { obj ->
+                obj.get("timestamp")?.asLong ?: obj.get("timestamp_ms")?.asLong ?: 0L
+            } ?: 0L
+
+            val participants = root.getAsJsonArray("participants")
+            val firstParticipant = participants?.firstOrNull()?.let { el ->
+                if (el.isJsonObject) el.asJsonObject.get("name")?.asString else el.asString
+            } ?: threadName
+            val initial = firstParticipant.firstOrNull()?.toString() ?: "?"
+            val displayName = threadName.replace(Regex("_\\d+$"), "").replace("_", " ")
+
+            ConversationSummary(
+                name = displayName,
+                fileName = uri.lastPathSegment ?: "",
+                fileUri = uri,
+                folderUri = uri, // no tree access in fallback; media won't resolve
+                messageCount = count,
+                lastMessage = lastMsg.take(80),
+                lastTimestamp = lastTs,
+                participantInitial = initial
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("LIST", "Skip $uri: ${e.message}")
+            null
+        }
+    }
+
     fun toggleArchive(context: Context, fileName: String) {
         val prefs = context.getSharedPreferences("archived_chats", Context.MODE_PRIVATE)
         val archivedSet = prefs.getStringSet("archived_files", mutableSetOf())?.toMutableSet() ?: mutableSetOf()

@@ -170,11 +170,9 @@ object ThemeHelper {
         THEME_AURORA -> AURORA_PRIMARY_MID; THEME_MODERN_DARK -> MODERN_DARK_PRIMARY_MID; THEME_MODERN_LIGHT -> MODERN_LIGHT_PRIMARY_DARK; else -> UILILY_PRIMARY_DARK
     })
 
-    /** Toolbar background */
-    fun toolbarBg(isAurora: Boolean): Int = toolbarBg(if (isAurora) THEME_AURORA else THEME_UILILY)
-    fun toolbarBg(theme: Int) = Color.parseColor(when(theme) {
-        THEME_AURORA -> AURORA_SURFACE; THEME_MODERN_DARK -> MODERN_DARK_TOOLBAR; THEME_MODERN_LIGHT -> MODERN_LIGHT_TOOLBAR; else -> UILILY_TOOLBAR
-    })
+    /** Toolbar background — always the unified dark navy across all screens */
+    fun toolbarBg(isAurora: Boolean): Int = Color.parseColor("#1A1A2E")
+    fun toolbarBg(theme: Int): Int = Color.parseColor("#1A1A2E")
 
     /** Toolbar title/icon color */
     fun toolbarText(isAurora: Boolean): Int = toolbarText(if (isAurora) THEME_AURORA else THEME_UILILY)
@@ -198,20 +196,16 @@ object ThemeHelper {
         actionBar?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(toolbarBg(theme)))
     }
 
-    /** Sets the status bar color consistent with the theme background. */
+    /** Sets the status bar to the unified dark color across all screens. */
     fun applyStatusBar(window: android.view.Window, isAurora: Boolean) {
-        applyStatusBar(window, if (isAurora) THEME_AURORA else THEME_UILILY)
+        applyStatusBar(window, 0)
     }
     fun applyStatusBar(window: android.view.Window, theme: Int) {
-        window.statusBarColor = toolbarBg(theme)
-        val isLightContext = theme == THEME_MODERN_LIGHT
+        window.statusBarColor = Color.parseColor("#12122A")
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             val flags = window.decorView.systemUiVisibility
-            window.decorView.systemUiVisibility = if (isLightContext) {
-                flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            } else {
+            window.decorView.systemUiVisibility =
                 flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-            }
         }
     }
 

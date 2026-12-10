@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -43,7 +44,7 @@ class StarredMessagesFragment : Fragment() {
 
         viewModel.starredMessages.observe(viewLifecycleOwner) { starred ->
             adapter.submitList(starred)
-            binding.tvEmpty.text = "⭐\nNo starred messages"
+            binding.tvEmpty.text = "No starred messages"
             binding.tvEmpty.visibility = if (starred.isEmpty()) View.VISIBLE else View.GONE
         }
         
@@ -71,7 +72,7 @@ class StarredAdapter(private val onClick: (Message) -> Unit) :
         val tvContent: TextView = view.findViewById(R.id.tvContent)
         val tvSender: TextView = view.findViewById(R.id.tvSender)
         val tvDate: TextView = view.findViewById(R.id.tvDate)
-        val tvIcon: TextView = view.findViewById(R.id.tvIcon)
+        val imgIcon: ImageView = view.findViewById(R.id.imgIcon)
 
         fun bind(pair: Pair<Message, String>) {
             val msg = pair.first
@@ -85,7 +86,7 @@ class StarredAdapter(private val onClick: (Message) -> Unit) :
             tvSender.setTextColor(ThemeHelper.textSecondary(theme))
             tvDate.setTextColor(ThemeHelper.textHint(theme))
             
-            ThemeHelper.applyAvatar(tvIcon, theme)
+            imgIcon.setImageResource(R.drawable.ic_star)
             
             itemView.setOnClickListener { onClick(msg) }
         }

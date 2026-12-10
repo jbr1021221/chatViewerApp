@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -42,8 +46,58 @@
             android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ConversationListActivity" />
 
+        <!-- Platform selector, shown after biometric auth -->
+        <activity
+            android:name=".PlatformHomeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity android:name=".SettingsActivity"
-            android:parentActivityName=".ConversationListActivity" />
+            android:parentActivityName=".PlatformHomeActivity" />
+
+        <!-- In-app folder browser (fallback for Huawei/Honor devices) -->
+        <activity
+            android:name=".InAppFolderPickerActivity"
+            android:exported="false"
+            android:label="Select Folder" />
+
+        <!-- Unified Chat -->
+        <activity
+            android:name=".unified.UnifiedPersonListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".PlatformHomeActivity" />
+
+        <activity
+            android:name=".unified.CreatePersonActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".unified.UnifiedPersonListActivity" />
+
+        <activity
+            android:name=".unified.UnifiedChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".unified.UnifiedPersonListActivity" />
+
+        <activity
+            android:name=".unified.EditPersonActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".unified.UnifiedPersonListActivity" />
+
+        <!-- WhatsApp viewer -->
+        <activity
+            android:name=".whatsapp.WhatsAppConversationListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".PlatformHomeActivity" />
+
+        <activity
+            android:name=".whatsapp.WhatsAppChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".whatsapp.WhatsAppConversationListActivity" />
 
         <activity
             android:name=".ImageViewerActivity"

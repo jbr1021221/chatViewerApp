@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Toolbar — apply to ALL activities -->
+    <style name="App.Toolbar" parent="Widget.AppCompat.Toolbar">
+        <item name="android:background">@color/app_toolbar</item>
+        <item name="titleTextColor">@color/text_on_dark</item>
+        <item name="subtitleTextColor">@color/text_on_dark_secondary</item>
+    </style>
+
+    <!-- Card -->
+    <style name="App.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">@dimen/card_elevation</item>
+        <item name="cardBackgroundColor">@color/app_surface</item>
+        <item name="contentPadding">@dimen/card_padding</item>
+    </style>
+
+    <!-- Buttons -->
+    <style name="App.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/app_accent</item>
+        <item name="android:textColor">@color/text_on_dark</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="App.Button.Danger" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/btn_danger</item>
+        <item name="android:textColor">@color/text_on_dark</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="App.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/app_accent</item>
+        <item name="android:textColor">@color/app_accent</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="App.Button.WhatsApp" parent="App.Button.Primary">
+        <item name="backgroundTint">@color/wa_green</item>
+    </style>
+
+    <style name="App.Button.Messenger" parent="App.Button.Primary">
+        <item name="backgroundTint">@color/fb_blue</item>
+    </style>
+
+</resources>

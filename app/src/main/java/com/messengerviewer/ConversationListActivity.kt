@@ -75,7 +75,24 @@ class ConversationListActivity : AppCompatActivity() {
         }
         androidx.recyclerview.widget.ItemTouchHelper(swipeHandler).attachToRecyclerView(binding.recyclerView)
 
-        binding.btnSelectFolder.setOnClickListener { folderPickerLauncher.launch(null) }
+        binding.btnSelectFolder.setOnClickListener {
+            try {
+                folderPickerLauncher.launch(null)
+            } catch (e: android.content.ActivityNotFoundException) {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Folder Picker Not Available")
+                    .setMessage(
+                        "Your device does not support folder picking.\n\n" +
+                        "Please copy your Messenger JSON export folder to " +
+                        "Downloads and try again."
+                    )
+                    .setPositiveButton("Try Again") { _, _ ->
+                        try { folderPickerLauncher.launch(null) } catch (e: Exception) { }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+        }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -155,7 +172,7 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
-        R.id.action_open_folder -> { folderPickerLauncher.launch(null); true }
+        R.id.action_open_folder -> { try { folderPickerLauncher.launch(null) } catch (e: Exception) { }; true }
         R.id.action_archived -> {
             isShowingArchived = true
             supportActionBar?.title = "Archived Chats"
