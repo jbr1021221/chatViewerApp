@@ -1,311 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/stitch_surface">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/stitch_surface" android:orientation="vertical">
 
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/stitch_surface"
-        app:titleTextColor="@color/stitch_on_surface" />
+    <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar" style="@style/App.Toolbar"
+        android:layout_width="match_parent" android:layout_height="?attr/actionBarSize" />
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="@dimen/stitch_space_page_margin">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <!-- Name field -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Display Name"
-                        android:textSize="12sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
-
-                    <EditText
-                        android:id="@+id/etName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="e.g. Alice"
-                        android:textSize="16sp"
-                        android:textColor="@color/stitch_on_surface"
-                        android:inputType="textPersonName"
-                        android:maxLines="1"
-                        android:background="@null"
-                        android:paddingVertical="4dp" />
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/personName" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/person_display_name">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/etName"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textPersonName" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/stitch_space_gutter_sm"
+                android:layout_marginTop="@dimen/stitch_space_gutter_xl"
                 android:text="@string/person_chat_export" android:textAppearance="@style/TextAppearance.Stitch.TitleMd" />
+
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/stitch_space_gutter_md"
+                android:layout_marginVertical="@dimen/stitch_space_gutter_sm"
                 android:text="@string/person_export_summary" android:textAppearance="@style/TextAppearance.Stitch.BodySm" />
 
-            <!-- WhatsApp card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnChooseExport"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="start|center_vertical" android:text="@string/person_choose_export"
+                app:icon="@drawable/ic_document" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnAddPlatform"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="start|center_vertical" android:text="@string/person_add_platform"
+                android:visibility="gone" app:icon="@drawable/ic_add" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="10dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnOptionalMedia"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/stitch_space_gutter_md"
+                android:text="@string/person_optional_media" android:visibility="gone"
+                app:icon="@drawable/ic_folder" />
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_whatsapp"
-                            android:contentDescription="WhatsApp" />
+            <LinearLayout android:id="@+id/optionalFolders"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:visibility="gone">
 
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="WhatsApp"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="#25D366"
-                            android:layout_marginStart="8dp" />
-
-                    </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectWA"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select WhatsApp Export File (.txt)"
-                        android:textSize="14sp"
-                        app:cornerRadius="8dp"
-                        android:backgroundTint="#25D366" />
-
-                    <TextView
-                        android:id="@+id/tvWAStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="6dp"
-                        android:maxLines="1"
-                        android:ellipsize="middle"
-                        android:text="No file selected"
-                        android:visibility="visible" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectWAFolder"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select Media Folder (optional)"
-                        android:textSize="13sp"
-                        android:layout_marginTop="8dp"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        app:strokeColor="#25D366"
-                        android:textColor="#25D366" />
-
-                    <TextView
-                        android:id="@+id/tvWAFolderStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="4dp"
-                        android:text="No folder selected"
-                        android:visibility="visible" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectWAMediaFolder"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select Extra Media Folder (optional)"
-                        android:textSize="13sp"
-                        android:layout_marginTop="8dp"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        app:strokeColor="#25D366"
-                        android:textColor="#25D366" />
-
-                    <TextView
-                        android:id="@+id/tvWAMediaFolderStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="4dp"
-                        android:text="No extra media folder selected"
-                        android:visibility="visible" />
-
+                <LinearLayout android:id="@+id/waMediaOptions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectWaFolder"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/person_wa_media_folder" />
+                    <TextView android:id="@+id/tvWaFolder" style="@style/Archive.AttachmentLabel" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectWaMediaFolder"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/person_wa_extra_media_folder" />
+                    <TextView android:id="@+id/tvWaExtra" style="@style/Archive.AttachmentLabel" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Messenger card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="10dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_messenger"
-                            android:contentDescription="Messenger" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Facebook Messenger"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="#0084FF"
-                            android:layout_marginStart="8dp" />
-
-                    </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectMessenger"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select Messenger Export File (.json)"
-                        android:textSize="14sp"
-                        app:cornerRadius="8dp"
-                        android:backgroundTint="#0084FF" />
-
-                    <TextView
-                        android:id="@+id/tvFBStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="6dp"
-                        android:maxLines="1"
-                        android:ellipsize="middle"
-                        android:text="No file selected"
-                        android:visibility="visible" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectMSNFolder"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select Media Folder (optional)"
-                        android:textSize="13sp"
-                        android:layout_marginTop="8dp"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        app:strokeColor="#0084FF"
-                        android:textColor="#0084FF" />
-
-                    <TextView
-                        android:id="@+id/tvFBFolderStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="4dp"
-                        android:text="No folder selected"
-                        android:visibility="visible" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectMSNMediaFolder"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Select Extra Media Folder (optional)"
-                        android:textSize="13sp"
-                        android:layout_marginTop="8dp"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        app:strokeColor="#0084FF"
-                        android:textColor="#0084FF" />
-
-                    <TextView
-                        android:id="@+id/tvFBMediaFolderStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp"
-                        android:textColor="@color/stitch_on_surface_variant"
-                        android:layout_marginTop="4dp"
-                        android:text="No extra media folder selected"
-                        android:visibility="visible" />
-
+                <LinearLayout android:id="@+id/messengerMediaOptions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectMessengerFolder"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/person_messenger_media_folder" />
+                    <TextView android:id="@+id/tvMessengerFolder" style="@style/Archive.AttachmentLabel" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectMessengerMediaFolder"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/person_messenger_extra_media_folder" />
+                    <TextView android:id="@+id/tvMessengerExtra" style="@style/Archive.AttachmentLabel" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
+            </LinearLayout>
 
+            <LinearLayout android:id="@+id/selectedFiles"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/stitch_space_gutter_md"
+                android:background="@drawable/bg_search_input" android:orientation="vertical"
+                android:padding="@dimen/stitch_space_gutter_md" android:visibility="gone">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/person_selected_files" android:textAppearance="@style/TextAppearance.Stitch.TitleMd" />
+                <TextView android:id="@+id/tvSelectedFiles" style="@style/Archive.AttachmentLabel" />
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>
 
-    <!-- Save button -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:background="@color/stitch_surface_container_lowest"
-        android:elevation="8dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Save Profile"
-            android:textSize="15sp"
-            app:cornerRadius="24dp"
-            android:backgroundTint="#1A1A2E" />
-
-    </LinearLayout>
-
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnSave"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_margin="@dimen/stitch_space_page_margin" android:text="@string/person_save_profile" />
 </LinearLayout>

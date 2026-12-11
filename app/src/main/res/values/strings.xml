@@ -78,4 +78,18 @@
     <string name="empty_link_items">No links found</string>
     <string name="empty_starred_items">Long-press a message and choose Star</string>
     <string name="hide_conversation_name_summary">Hides the conversation name in the chat toolbar.</string>
+    <string name="person_choose_export">Choose chat export</string>
+    <string name="person_choose_replacement">Choose another export file</string>
+    <string name="person_add_platform">Add another platform</string>
+    <string name="person_optional_media">Optional media folders</string>
+    <string name="person_wa_media_folder">WhatsApp media folder</string>
+    <string name="person_wa_extra_media_folder">Extra WhatsApp media folder</string>
+    <string name="person_messenger_media_folder">Messenger media folder</string>
+    <string name="person_messenger_extra_media_folder">Extra Messenger media folder</string>
+    <string name="person_selected_files">Selected files</string>
+    <string name="person_save_profile">Save profile</string>
+    <string name="person_export_type_error">Choose a WhatsApp .txt or Messenger .json export.</string>
+    <string name="person_keep_access_error">Could not keep access to this file or folder. Choose it again.</string>
+    <string name="person_unified_label">Unified Chat</string>
+    <string name="combine_chats_action">Combine chats</string>
 </resources>

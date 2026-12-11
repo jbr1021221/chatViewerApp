@@ -31,6 +31,7 @@ class PlatformHomeActivity : AppCompatActivity() {
         binding.cardUnified.setOnClickListener {
             startActivity(Intent(this, UnifiedPersonListActivity::class.java))
         }
+        binding.btnCombineChats.setOnClickListener { binding.cardUnified.performClick() }
 
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))

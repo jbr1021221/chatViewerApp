@@ -177,54 +177,35 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/stitch_space_page_margin"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:src="@drawable/ic_chat_welcome"
-                        android:contentDescription="Unified Chat"
-                        android:scaleType="fitCenter" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="16dp">
-
-                        <TextView
-                            android:id="@+id/tvUnifiedLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Unified Chat"
-                            android:textAppearance="@style/TextAppearance.Stitch.TitleMd"
-                            android:textStyle="bold"
-                            android:textColor="@color/stitch_on_surface" />
-
-                        <TextView
-                            android:id="@+id/tvUnifiedDesc"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/combine_chats_summary"
-                            android:textSize="13sp"
-                            android:textColor="@color/stitch_on_surface_variant"
-                            android:layout_marginTop="4dp" />
-                    </LinearLayout>
+                    android:orientation="vertical"
+                    android:padding="@dimen/stitch_space_page_margin">
 
                     <TextView
+                        android:id="@+id/tvUnifiedLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textSize="24sp"
+                        android:text="@string/person_unified_label"
+                        android:textAppearance="@style/TextAppearance.Stitch.TitleLg"
+                        android:textColor="@color/stitch_on_surface" />
+
+                    <TextView
+                        android:id="@+id/tvUnifiedDesc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/stitch_space_gutter_xs"
+                        android:text="@string/combine_chats_summary"
+                        android:textAppearance="@style/TextAppearance.Stitch.BodyMd"
                         android:textColor="@color/stitch_on_surface_variant" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCombineChats"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/stitch_space_gutter_md"
+                        android:text="@string/combine_chats_action" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- More platforms card -->
-
 
         </LinearLayout>
     </ScrollView>

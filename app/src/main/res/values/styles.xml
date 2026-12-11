@@ -157,4 +157,11 @@
         <item name="android:tint">@color/stitch_on_surface</item>
         <item name="android:scaleType">center</item>
     </style>
+    <style name="Archive.AttachmentLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textAppearance">@style/TextAppearance.Stitch.BodySm</item>
+        <item name="android:textColor">@color/stitch_on_surface_variant</item>
+    </style>
 </resources>
