@@ -52,4 +52,5 @@
     <color name="stitch_ig_background">@color/stitch_pure_black</color>
     <color name="stitch_ig_received">@color/stitch_ig_dark_in</color>
     <color name="stitch_ig_text">@color/stitch_ig_text_dark</color>
+    <color name="stitch_wa_header">@color/stitch_wa_background</color>
 </resources>

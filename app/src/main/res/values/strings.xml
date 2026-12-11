@@ -92,4 +92,19 @@
     <string name="person_keep_access_error">Could not keep access to this file or folder. Choose it again.</string>
     <string name="person_unified_label">Unified Chat</string>
     <string name="combine_chats_action">Combine chats</string>
+    <string name="play_whatsapp_voice">Play voice message</string>
+    <string name="pause_whatsapp_voice">Pause voice message</string>
+    <string name="missing_whatsapp_voice">Audio unavailable</string>
+    <string name="whatsapp_voice_load_error">Could not play this voice message.</string>
+    <string name="scroll_to_latest">Scroll to latest message</string>
+    <string name="choose_whatsapp_media_folder">Link attachment folder</string>
+    <string name="whatsapp_load_error">Could not read this WhatsApp export. Open the folder containing the original .txt file again.</string>
+    <string name="whatsapp_empty_search">No messages match your search.</string>
+    <string name="whatsapp_choose_owner">Choose your name</string>
+    <string name="whatsapp_owner_title">Who are you in this chat?</string>
+    <string name="export_folder_whatsapp_with_media">Choose the folder containing the WhatsApp .txt file and its attachments.</string>
+    <plurals name="whatsapp_missing_attachments">
+        <item quantity="one">%d attachment missing · Link folder</item>
+        <item quantity="other">%d attachments missing · Link folder</item>
+    </plurals>
 </resources>

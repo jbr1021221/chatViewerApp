@@ -171,7 +171,7 @@ object WhatsAppParser {
     fun buildChatItems(messages: List<WhatsAppMessage>, myName: String): List<WhatsAppChatItem> {
         val items = mutableListOf<WhatsAppChatItem>()
         var lastDateLabel = ""
-        val dateFmt = SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
+        val dateFmt = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
 
         for (msg in messages) {
             val dateLabel = if (msg.timestamp > 0L) dateFmt.format(Date(msg.timestamp)) else ""

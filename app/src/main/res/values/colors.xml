@@ -148,4 +148,5 @@
     <color name="stitch_msg_gradient_upper">#5F4BFF</color>
     <color name="stitch_msg_gradient_middle">#7C3EFF</color>
     <color name="stitch_msg_gradient_lower">#D91EFF</color>
+    <color name="stitch_wa_header">@color/stitch_wa_received</color>
 </resources>

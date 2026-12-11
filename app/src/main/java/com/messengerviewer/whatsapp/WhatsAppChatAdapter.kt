@@ -2,13 +2,23 @@ package com.messengerviewer.whatsapp
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewModelScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -18,11 +28,15 @@ import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class WhatsAppChatAdapter(
     private val viewModel: WhatsAppViewModel,
     private val context: Context,
-    chatPlatform: ChatPlatform = ChatPlatform.WHATSAPP
+    private val chatPlatform: ChatPlatform = ChatPlatform.WHATSAPP
 ) : ListAdapter<WhatsAppChatItem, RecyclerView.ViewHolder>(DiffCB()) {
 
     var searchQuery = ""
@@ -34,8 +48,7 @@ class WhatsAppChatAdapter(
         private const val TYPE_SYSTEM_MESSAGE = 1
         private const val TYPE_MSG_SENT       = 2
         private const val TYPE_MSG_RECEIVED   = 3
-        private const val TYPE_AUDIO_SENT     = 4
-        private const val TYPE_AUDIO_RECEIVED = 5
+        private const val TYPE_AUDIO          = 4
         private const val TYPE_IMAGE_SENT     = 6
         private const val TYPE_IMAGE_RECEIVED = 7
         private const val TYPE_VIDEO_SENT     = 8
@@ -58,8 +71,7 @@ class WhatsAppChatAdapter(
             is WhatsAppChatItem.DateHeader    -> TYPE_DATE_HEADER
             is WhatsAppChatItem.SystemMessage -> TYPE_SYSTEM_MESSAGE
             is WhatsAppChatItem.MessageItem   -> when {
-                item.message.mediaType == WhatsAppMediaType.AUDIO && item.isSent     -> TYPE_AUDIO_SENT
-                item.message.mediaType == WhatsAppMediaType.AUDIO && !item.isSent    -> TYPE_AUDIO_RECEIVED
+                item.message.mediaType == WhatsAppMediaType.AUDIO -> TYPE_AUDIO
                 item.message.mediaType == WhatsAppMediaType.IMAGE && item.isSent     -> TYPE_IMAGE_SENT
                 item.message.mediaType == WhatsAppMediaType.IMAGE && !item.isSent    -> TYPE_IMAGE_RECEIVED
                 item.message.mediaType == WhatsAppMediaType.VIDEO && item.isSent     -> TYPE_VIDEO_SENT
@@ -79,8 +91,7 @@ class WhatsAppChatAdapter(
             TYPE_SYSTEM_MESSAGE -> SystemMsgVH(inflate(R.layout.item_wa_system_message))
             TYPE_MSG_SENT       -> TextMsgVH(inflate(R.layout.item_wa_message_sent))
             TYPE_MSG_RECEIVED   -> TextMsgVH(inflate(R.layout.item_wa_message_received))
-            TYPE_AUDIO_SENT     -> AudioVH(inflate(R.layout.item_wa_audio_sent))
-            TYPE_AUDIO_RECEIVED -> AudioVH(inflate(R.layout.item_wa_audio_received))
+            TYPE_AUDIO          -> AudioVH(inflate(R.layout.item_wa_voice))
             TYPE_IMAGE_SENT     -> ImageVH(inflate(R.layout.item_wa_image_sent))
             TYPE_IMAGE_RECEIVED -> ImageVH(inflate(R.layout.item_wa_image_received))
             TYPE_VIDEO_SENT     -> ImageVH(inflate(R.layout.item_wa_image_sent)) // reuse image layout + play overlay
@@ -108,7 +119,7 @@ class WhatsAppChatAdapter(
                 val media = item.message.mediaType
                 when (holder) {
                     is TextMsgVH -> holder.bind(item)
-                    is AudioVH -> holder.bind(item, viewModel, context)
+                    is AudioVH -> holder.bind(item)
                     is ImageVH -> holder.bind(item, viewModel, context, isVideo = media == WhatsAppMediaType.VIDEO)
                     is DocVH -> holder.bind(item)
                 }
@@ -139,12 +150,24 @@ class WhatsAppChatAdapter(
                     style.sender(sender, item.isSent)
                     highlightChatMatches(sender, searchQuery)
                 }
-                style.time(row.findViewById(R.id.tvTime), item.message.timestamp, item.isSent,
-                    onMedia = isVisual, showDeliveryMark = true)
-                row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
-                if (media == WhatsAppMediaType.AUDIO) {
-                    style.voice(row.findViewById(R.id.btnPlay), row.findViewById(R.id.waveformView), item.isSent)
+                val timestamp = row.findViewById<TextView>(R.id.tvTime)
+                style.time(timestamp, item.message.timestamp, item.isSent, onMedia = isVisual)
+                val inlineTime = chatPlatform == ChatPlatform.WHATSAPP && media == WhatsAppMediaType.NONE
+                timestamp.visibility = if (inlineTime) View.GONE else View.VISIBLE
+                if (inlineTime && timestamp.text.isNotEmpty()) {
+                    row.findViewById<TextView>(R.id.tvContent)?.let { text ->
+                        val messageWithTime = SpannableStringBuilder(text.text)
+                        val start = messageWithTime.length
+                        messageWithTime.append("  ").append(timestamp.text.toString().replace(' ', ' '))
+                        messageWithTime.setSpan(AbsoluteSizeSpan(timestamp.textSize.roundToInt()),
+                            start, messageWithTime.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        messageWithTime.setSpan(ForegroundColorSpan(timestamp.currentTextColor),
+                            start, messageWithTime.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        text.text = messageWithTime
+                    }
                 }
+                row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
+
             }
         }
     }
@@ -175,62 +198,115 @@ class WhatsAppChatAdapter(
         }
     }
 
-    class AudioVH(view: View) : RecyclerView.ViewHolder(view) {
-        private val tvSender: TextView? = view.findViewById(R.id.tvSender)
-        private val tvBubbleAvatar: TextView? = view.findViewById(R.id.tvBubbleAvatar)
-        private val btnPlay: View = view.findViewById(R.id.btnPlay)
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is AudioVH) holder.recycle()
+        super.onViewRecycled(holder)
+    }
+
+    fun refreshVisibleVoiceRows(recyclerView: RecyclerView) {
+        for (index in 0 until recyclerView.childCount) {
+            val row = recyclerView.getChildAt(index)
+            (recyclerView.getChildViewHolder(row) as? AudioVH)?.renderPlayback()
+        }
+    }
+
+    inner class AudioVH(view: View) : RecyclerView.ViewHolder(view) {
+        private val bubble: View = view.findViewById(R.id.bubbleContainer)
+        private val sender: TextView = view.findViewById(R.id.tvSender)
+        private val avatarGroup: View = view.findViewById(R.id.voiceAvatar)
+        private val avatar: TextView = view.findViewById(R.id.tvBubbleAvatar)
+        private val badge: ImageView = view.findViewById(R.id.voiceMic)
+        private val play: ImageButton = view.findViewById(R.id.btnPlay)
         private val waveform: WaveformView = view.findViewById(R.id.waveformView)
+        private val duration: TextView = view.findViewById(R.id.voiceDuration)
+        private var isSent = false
+        private var audio: Uri? = null
+        private var durationMs = 0
+        private var metadataJob: Job? = null
 
-        fun bind(item: WhatsAppChatItem.MessageItem, viewModel: WhatsAppViewModel, context: Context) {
-            val msg = item.message
-            tvSender?.apply {
-                text = msg.senderName
-                visibility = if (!item.isSent && msg.senderName.isNotEmpty()) View.VISIBLE else View.GONE
-            }
-
-            tvBubbleAvatar?.apply {
-                if (!item.isSent) {
-                    val senderForColor = msg.senderName.ifEmpty { "?" }
-                    text = senderForColor.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-                    (background.mutate() as? GradientDrawable)?.setColor(avatarColorFor(senderForColor))
-                    visibility = View.VISIBLE
-                } else {
-                    visibility = View.GONE
-                }
-            }
-
-            waveform.setSeed(msg.mediaFileName?.hashCode() ?: msg.timestamp.toInt())
-
-
-            val resolvedUri: Uri? = try {
-                msg.mediaFileName?.let { viewModel.resolveMediaFile(context, it) }
-            } catch (e: Exception) {
-                android.util.Log.e("WA_Audio", "Cannot resolve ${msg.mediaFileName}: ${e.message}")
-                null
-            }
-
-            val isPlaying = resolvedUri != null &&
-                viewModel.currentPlayingUri.value == resolvedUri.toString()
-
-            (btnPlay as? ImageView)?.setImageResource(
-                if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-            )
-
-            if (resolvedUri != null) {
-                btnPlay.isEnabled = true
-                btnPlay.alpha = 1.0f
-                btnPlay.setOnClickListener {
-                    if (viewModel.currentPlayingUri.value == resolvedUri.toString()) {
-                        viewModel.stopAudio()
-                    } else {
-                        viewModel.playAudio(resolvedUri)
+        fun bind(item: WhatsAppChatItem.MessageItem) {
+            val message = item.message
+            isSent = item.isSent
+            val resolved = message.mediaFileName?.let(viewModel::resolveMediaFile)
+            if (resolved != audio) {
+                metadataJob?.cancel()
+                audio = resolved
+                durationMs = 0
+                if (resolved != null) {
+                    metadataJob = viewModel.viewModelScope.launch {
+                        durationMs = viewModel.voiceDuration(resolved)
+                        renderPlayback()
                     }
                 }
-            } else {
-                btnPlay.isEnabled = false
-                btnPlay.alpha = 0.35f
-                btnPlay.setOnClickListener(null)
             }
+
+            val whatsApp = chatPlatform == ChatPlatform.WHATSAPP
+            val fraction = if (whatsApp) 0.82f else 0.76f
+            val params = bubble.layoutParams as FrameLayout.LayoutParams
+            params.width = (itemView.resources.displayMetrics.widthPixels * fraction).roundToInt()
+            params.gravity = if (isSent) Gravity.END else Gravity.START
+            bubble.layoutParams = params
+
+            sender.text = message.senderName
+            sender.visibility = if (!isSent && message.senderName.isNotEmpty()) View.VISIBLE else View.GONE
+            avatarGroup.visibility = if (whatsApp) View.VISIBLE else View.GONE
+            avatar.text = message.senderName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
+            (avatar.background.mutate() as? GradientDrawable)?.setColor(avatarColorFor(message.senderName))
+            val fill = color(if (isSent) R.color.stitch_wa_sent else R.color.stitch_wa_received)
+            badge.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(fill) }
+
+            waveform.setSeed(message.mediaFileName?.hashCode() ?: message.timestamp.toInt())
+            play.setOnClickListener { audio?.let(viewModel::playAudio) }
+            renderPlayback()
+        }
+
+        fun renderPlayback() {
+            val media = audio
+            val state = viewModel.playback.value?.takeIf { it.uri == media }
+            val total = state?.duration?.takeIf { it > 0 } ?: durationMs
+            val listened = media != null && viewModel.hasPlayed(media)
+            val fraction = when {
+                state != null && total > 0 -> state.position.toFloat() / total
+                listened -> 1f
+                else -> 0f
+            }
+
+            val whatsApp = chatPlatform == ChatPlatform.WHATSAPP
+            val controls = if (whatsApp) color(R.color.stitch_wa_secondary)
+                else if (isSent) color(R.color.stitch_pure_white) else color(R.color.stitch_msg_text)
+            val accent = if (whatsApp) {
+                color(if (fraction > 0f || listened) R.color.stitch_wa_tick_blue else R.color.stitch_wa_green)
+            } else controls
+            val remaining = if (whatsApp) color(R.color.stitch_wa_wave_unplayed)
+                else androidx.core.graphics.ColorUtils.setAlphaComponent(controls, 105)
+            badge.imageTintList = ColorStateList.valueOf(accent)
+            play.imageTintList = ColorStateList.valueOf(controls)
+            play.isEnabled = media != null && state?.preparing != true
+            play.alpha = if (play.isEnabled) 1f else 0.4f
+            val playing = state?.playing == true
+            play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+            play.contentDescription = context.getString(if (playing) R.string.pause_whatsapp_voice else R.string.play_whatsapp_voice)
+            waveform.setVoiceProgress(fraction, accent, remaining, showThumb = whatsApp && media != null)
+            duration.setTextColor(controls)
+            duration.text = when {
+                media == null -> context.getString(R.string.missing_whatsapp_voice)
+                state != null && (state.playing || state.position > 0) -> formatClipTime(state.position)
+                total > 0 -> formatClipTime(total)
+                else -> ""
+            }
+        }
+
+        private fun color(id: Int) = ContextCompat.getColor(context, id)
+
+        private fun formatClipTime(milliseconds: Int): String {
+            val seconds = milliseconds / 1000
+            return String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60)
+        }
+
+        fun recycle() {
+            metadataJob?.cancel()
+            audio = null
+            durationMs = 0
         }
     }
 
@@ -250,7 +326,7 @@ class WhatsAppChatAdapter(
             ivPlayOverlay?.visibility = if (isVideo) View.VISIBLE else View.GONE
 
             val resolvedUri: Uri? = try {
-                msg.mediaFileName?.let { viewModel.resolveMediaFile(context, it) }
+                msg.mediaFileName?.let(viewModel::resolveMediaFile)
             } catch (e: Exception) {
                 android.util.Log.e("WA_Image", "Cannot resolve ${msg.mediaFileName}: ${e.message}")
                 null
@@ -298,7 +374,7 @@ class WhatsAppChatAdapter(
             if (a is WhatsAppChatItem.DateHeader && b is WhatsAppChatItem.DateHeader) return a.dateLabel == b.dateLabel
             if (a is WhatsAppChatItem.SystemMessage && b is WhatsAppChatItem.SystemMessage) return a.text == b.text
             if (a is WhatsAppChatItem.MessageItem && b is WhatsAppChatItem.MessageItem)
-                return a.message.timestamp == b.message.timestamp && a.message.senderName == b.message.senderName
+                return a.message == b.message
             return false
         }
         override fun areContentsTheSame(a: WhatsAppChatItem, b: WhatsAppChatItem) = a == b

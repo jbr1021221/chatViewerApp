@@ -1,63 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Search bar pinned at top -->
-    <LinearLayout
-        android:id="@+id/layoutSearch"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/relinkAttachments"
+        style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@color/stitch_surface"
-        android:padding="6dp">
+        android:layout_marginHorizontal="@dimen/stitch_space_gutter_sm"
+        android:visibility="gone"
+        app:icon="@drawable/ic_folder" />
 
-        <EditText
-            android:id="@+id/searchInput"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:hint="@string/search_archived_messages"
-            android:paddingHorizontal="12dp"
-            android:background="@drawable/bg_search_input"
-            android:drawableStart="@drawable/ic_archive_search"
-            android:drawablePadding="@dimen/stitch_space_gutter_sm"
-            android:textSize="13sp"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1" />
-        <include layout="@layout/include_chat_search_results" />
-    </LinearLayout>
-
-    <!-- Chat background + RecyclerView -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@color/stitch_surface">
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="8dp" />
+            android:paddingVertical="@dimen/stitch_space_gutter_sm" />
 
-        <!-- Floating date header -->
         <TextView
             android:id="@+id/tvFloatingDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp"
-            android:textSize="12sp"
-            android:textColor="@color/stitch_on_surface_variant"
-            android:background="@drawable/bg_date_chip"
+            android:layout_marginTop="@dimen/stitch_space_gutter_sm"
+            android:paddingHorizontal="@dimen/stitch_space_gutter_md"
+            android:paddingVertical="@dimen/stitch_space_gutter_xs"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/chatEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="@dimen/stitch_space_page_margin"
+            android:textAppearance="@style/TextAppearance.Stitch.BodyMd"
             android:visibility="gone" />
 
         <ProgressBar
@@ -67,18 +53,56 @@
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <!-- Scroll to bottom FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabScrollDown"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:contentDescription="Scroll to bottom"
-        android:src="@drawable/ic_scroll_top"
-        app:backgroundTint="#075E54"
-        app:fabSize="mini"
-        app:tint="@android:color/white" />
-
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabScrollDown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/stitch_space_gutter_md"
+            android:contentDescription="@string/scroll_to_latest"
+            android:rotation="180"
+            android:src="@drawable/ic_scroll_top"
+            app:fabSize="mini" />
     </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/stitch_space_gutter_sm">
+
+        <include layout="@layout/include_chat_search_results" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="@dimen/stitch_space_gutter_sm"
+                android:layout_weight="1"
+                android:background="@drawable/bg_search_input"
+                android:drawablePadding="@dimen/stitch_space_gutter_sm"
+                android:drawableStart="@drawable/ic_archive_search"
+                android:hint="@string/search_archived_messages"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/stitch_space_gutter_md"
+                android:textAppearance="@style/TextAppearance.Stitch.BodyMd" />
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/jumpToDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/calendar_jump"
+                android:src="@drawable/ic_calendar"
+                app:fabCustomSize="48dp" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

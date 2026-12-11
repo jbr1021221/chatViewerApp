@@ -6,15 +6,20 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
-import android.widget.EditText
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.widget.TextViewCompat
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.SettingsActivity
 import com.messengerviewer.ThemeHelper
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.showArchiveDatePicker
+import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityWhatsappChatBinding
 
@@ -23,6 +28,20 @@ class WhatsAppChatActivity : AppCompatActivity() {
     private lateinit var binding: ActivityWhatsappChatBinding
     private lateinit var displayedChatStyle: ChatStylePreference
     val viewModel: WhatsAppViewModel by viewModels()
+
+    private lateinit var fileUri: Uri
+    private val chatPreferences by lazy { getSharedPreferences("whatsapp_chat", MODE_PRIVATE) }
+    private val pickAttachments = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) {
+            try {
+                contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                chatPreferences.edit().putString("media:$fileUri", folder.toString()).apply()
+                viewModel.loadConversation(this, fileUri, folder)
+            } catch (_: SecurityException) {
+                Toast.makeText(this, R.string.person_keep_access_error, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     companion object {
         private val AVATAR_COLORS = intArrayOf(
@@ -45,13 +64,27 @@ class WhatsAppChatActivity : AppCompatActivity() {
         supportActionBar?.setDisplayShowTitleEnabled(false)
 
         displayedChatStyle = ChatStylePreference.read(this)
-        ThemeHelper.applyStatusBar(window, ThemeHelper.getTheme(this))
+        val theme = ThemeHelper.getTheme(this)
+        val whatsAppStyle = displayedChatStyle.forSource(ChatPlatform.WHATSAPP) == ChatPlatform.WHATSAPP
+        ThemeHelper.applyStatusBar(window, theme)
+        if (whatsAppStyle) {
+            val background = ContextCompat.getColor(this, R.color.stitch_wa_header)
+            val foreground = ContextCompat.getColor(this, R.color.stitch_wa_text)
+            binding.toolbar.setBackgroundColor(background)
+            binding.toolbar.navigationIcon?.setTint(foreground)
+            binding.tvToolbarName.setTextColor(foreground)
+            binding.tvToolbarSub.setTextColor(ContextCompat.getColor(this, R.color.stitch_wa_secondary))
+            TextViewCompat.setTextAppearance(binding.tvToolbarName, R.style.TextAppearance_Stitch_TitleWa)
+            window.statusBarColor = background
+            WindowCompat.getInsetsController(window, window.decorView)
+                .isAppearanceLightStatusBars = theme != ThemeHelper.THEME_MODERN_DARK
+        }
 
-        val fileUri = Uri.parse(intent.getStringExtra("file_uri"))
-        val folderUriStr = intent.getStringExtra("folder_uri") ?: ""
-        val folderUri: Uri? = if (folderUriStr.isNotEmpty()) Uri.parse(folderUriStr) else null
-        val contactName = intent.getStringExtra("contact_name") ?: "Chat"
-        val ownerName = intent.getStringExtra("owner_name") ?: ""
+        fileUri = intent.getStringExtra("file_uri")?.let(Uri::parse) ?: run { finish(); return }
+        val folder = (chatPreferences.getString("media:$fileUri", null) ?: intent.getStringExtra("folder_uri"))
+            ?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+        val contactName = intent.getStringExtra("contact_name") ?: getString(R.string.archive_conversation)
+        val ownerName = chatPreferences.getString("owner:$fileUri", null) ?: intent.getStringExtra("owner_name").orEmpty()
 
         // Wire up custom toolbar views
         binding.tvToolbarName.text = contactName
@@ -61,13 +94,15 @@ class WhatsAppChatActivity : AppCompatActivity() {
         (binding.tvToolbarAvatar.background.mutate() as? GradientDrawable)
             ?.setColor(avatarColorFor(contactName))
 
-        viewModel.setOwnerName(ownerName)
-        viewModel.loadConversation(this, fileUri, folderUri)
+        if (viewModel.loadingState.value == ListLoadingState.IDLE) {
+            viewModel.setOwnerName(ownerName)
+            viewModel.loadConversation(this, fileUri, folder)
+        }
 
         viewModel.conversation.observe(this) { conv ->
             if (conv != null) {
                 val count = conv.messages.count { !it.isSystem }
-                binding.tvToolbarSub.text = "$count messages"
+                binding.tvToolbarSub.text = resources.getQuantityString(R.plurals.archived_message_count, count, count)
             }
         }
 
@@ -85,25 +120,26 @@ class WhatsAppChatActivity : AppCompatActivity() {
     }
 
     private fun promptForMyName() {
-        val conv = viewModel.conversation.value ?: return
-        if (conv.participants.isEmpty()) return
-
-        val input = EditText(this).apply {
-            hint = "Your name as shown in the chat"
-            setText(conv.participants.firstOrNull() ?: "")
-            setPadding(48, 24, 48, 24)
-        }
-
+        val participants = viewModel.conversation.value?.participants.orEmpty()
+        if (participants.isEmpty()) return
         AlertDialog.Builder(this)
-            .setTitle("Who are you in this chat?")
-            .setMessage("Enter your name so sent/received messages display correctly.")
-            .setView(input)
-            .setPositiveButton("Set") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) viewModel.setOwnerName(name)
+            .setTitle(R.string.whatsapp_owner_title)
+            .setSingleChoiceItems(participants.toTypedArray(), participants.indexOf(viewModel.ownerName.value)) { dialog, index ->
+                val owner = participants[index]
+                chatPreferences.edit().putString("owner:$fileUri", owner).apply()
+                viewModel.setOwnerName(owner)
+                dialog.dismiss()
             }
-            .setNegativeButton("Skip", null)
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    internal fun linkAttachmentFolder() = pickAttachments.launch(viewModel.folderUri.value)
+
+    internal fun showJumpToDate() {
+        val chat = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? WhatsAppChatFragment
+        val timestamps = viewModel.conversation.value?.messages.orEmpty().map { it.timestamp }
+        showArchiveDatePicker(this, timestamps) { chat?.jumpToTimestamp(it) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -121,11 +157,9 @@ class WhatsAppChatActivity : AppCompatActivity() {
         return when (item.itemId) {
             android.R.id.home -> { finish(); true }
             R.id.action_wa_chat_search -> { chat?.focusSearch(); true }
-            R.id.action_wa_jump_date -> {
-                val timestamps = viewModel.conversation.value?.messages.orEmpty().map { it.timestamp }
-                showArchiveDatePicker(this, timestamps) { chat?.jumpToTimestamp(it) }
-                true
-            }
+            R.id.action_wa_jump_date -> { showJumpToDate(); true }
+            R.id.action_wa_link_media -> { linkAttachmentFolder(); true }
+            R.id.action_wa_choose_owner -> { promptForMyName(); true }
             R.id.action_wa_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
             else -> super.onOptionsItemSelected(item)
         }

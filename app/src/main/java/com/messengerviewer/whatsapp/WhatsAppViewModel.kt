@@ -3,16 +3,25 @@ package com.messengerviewer.whatsapp
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.media.AudioAttributes
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
+import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.messengerviewer.ListLoadingState
+import com.messengerviewer.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -28,8 +37,23 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     private val _folderUri = MutableLiveData<Uri?>()
     val folderUri: LiveData<Uri?> = _folderUri
 
-    private val _currentPlayingUri = MutableLiveData<String?>()
-    val currentPlayingUri: LiveData<String?> = _currentPlayingUri
+    internal data class Playback(
+        val uri: Uri,
+        val position: Int = 0,
+        val duration: Int = 0,
+        val playing: Boolean = false,
+        val preparing: Boolean = false
+    )
+
+    private val _playback = MutableLiveData<Playback?>()
+    internal val playback: LiveData<Playback?> = _playback
+    private val completed = mutableSetOf<Uri>()
+    private val durations = ConcurrentHashMap<Uri, Int>()
+    private var ticker: Job? = null
+    private var attachmentIndex: Map<String, Uri> = emptyMap()
+
+    private val _missingAttachments = MutableLiveData(0)
+    internal val missingAttachments: LiveData<Int> = _missingAttachments
 
     private val _starredTimestamps = MutableLiveData<Set<Long>>(emptySet())
     val starredTimestamps: LiveData<Set<Long>> = _starredTimestamps
@@ -37,7 +61,8 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     private val _ownerName = MutableLiveData<String>("")
     val ownerName: LiveData<String> = _ownerName
 
-    private var mediaPlayer: android.media.MediaPlayer? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var loadJob: Job? = null
 
     fun setOwnerName(name: String) {
         _ownerName.value = name
@@ -45,22 +70,40 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadConversation(context: Context, fileUri: Uri, folderUri: Uri?) {
+        stopAudio()
         _folderUri.value = folderUri
+        attachmentIndex = emptyMap()
+        _missingAttachments.value = 0
         _loadingState.value = ListLoadingState.LOADING
+        loadJob?.cancel()
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
                     val inputStream = context.contentResolver.openInputStream(fileUri)
                         ?: throw Exception("Could not open file")
-                    val reader = InputStreamReader(inputStream, Charsets.UTF_8)
-                    val conv = WhatsAppParser.parse(reader, "")
+                    val conv = InputStreamReader(inputStream, Charsets.UTF_8).use { WhatsAppParser.parse(it) }
+                    check(conv.messages.isNotEmpty()) { "No WhatsApp messages parsed" }
+                    val mediaNames = conv.messages.mapNotNull { it.mediaFileName }.distinct()
+                    val files = runCatching { indexFolder(context, folderUri) }.getOrDefault(emptyMap()).toMutableMap()
+                    val missing = mediaNames.count { name ->
+                        val key = name.lowercase(Locale.ROOT)
+                        if (key in files) return@count false
+                        if (folderUri != null) return@count true
+                        val uri = runCatching { resolveViaMediaStore(context, name) }.getOrNull()
+                        if (uri != null) files[key] = uri
+                        uri == null
+                    }
 
                     withContext(Dispatchers.Main) {
+                        attachmentIndex = files
+                        _missingAttachments.value = missing
                         _conversation.value = conv
                         rebuildChatItems()
                         _loadingState.value = ListLoadingState.SUCCESS
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         _loadingState.value = ListLoadingState.ERROR
@@ -83,94 +126,119 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun playAudio(uri: Uri) {
-        val uriStr = uri.toString()
-        if (_currentPlayingUri.value == uriStr) {
-            stopAudio()
+        val current = _playback.value
+        val currentPlayer = mediaPlayer
+        if (current?.uri == uri && currentPlayer != null) {
+            if (current.preparing) return
+            if (current.playing) {
+                currentPlayer.pause()
+                ticker?.cancel()
+                publishPlayback(currentPlayer, uri)
+            } else {
+                currentPlayer.start()
+                followPlayback(currentPlayer, uri)
+            }
             return
         }
+
         stopAudio()
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                try {
-                    val player = android.media.MediaPlayer().apply {
-                        setDataSource(getApplication<Application>(), uri)
-                        setOnErrorListener { _, what, extra ->
-                            android.util.Log.e("WA_VM", "MediaPlayer error what=$what extra=$extra uri=$uriStr")
-                            viewModelScope.launch { stopAudio() }
-                            true
-                        }
-                        setOnCompletionListener {
-                            viewModelScope.launch { _currentPlayingUri.value = null }
-                        }
-                        prepare()
-                        start()
-                    }
-                    withContext(Dispatchers.Main) {
-                        mediaPlayer = player
-                        _currentPlayingUri.value = uriStr
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("WA_VM", "Audio play error: uri=$uriStr", e)
-                    withContext(Dispatchers.Main) { _currentPlayingUri.value = null }
+        val player = MediaPlayer()
+        mediaPlayer = player
+        _playback.value = Playback(uri, preparing = true)
+        try {
+            player.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build())
+            player.setDataSource(getApplication<Application>(), uri)
+            player.setOnPreparedListener {
+                if (mediaPlayer === it) {
+                    it.start()
+                    followPlayback(it, uri)
                 }
             }
+            player.setOnCompletionListener {
+                if (mediaPlayer === it) {
+                    completed.add(uri)
+                    stopAudio()
+                }
+            }
+            player.setOnErrorListener { _, _, _ ->
+                if (mediaPlayer === player) showPlaybackError()
+                true
+            }
+            player.prepareAsync()
+        } catch (_: Exception) {
+            showPlaybackError()
         }
+    }
+
+    private fun followPlayback(player: MediaPlayer, uri: Uri) {
+        ticker?.cancel()
+        publishPlayback(player, uri)
+        ticker = viewModelScope.launch {
+            while (player === mediaPlayer && player.isPlaying) {
+                delay(120)
+                if (player === mediaPlayer) publishPlayback(player, uri)
+            }
+        }
+    }
+
+    private fun publishPlayback(player: MediaPlayer, uri: Uri) {
+        val duration = player.duration.coerceAtLeast(0)
+        if (duration > 0) durations[uri] = duration
+        _playback.value = Playback(uri, player.currentPosition.coerceAtLeast(0), duration, player.isPlaying)
+    }
+
+    private fun showPlaybackError() {
+        stopAudio()
+        val app = getApplication<Application>()
+        Toast.makeText(app, R.string.whatsapp_voice_load_error, Toast.LENGTH_SHORT).show()
+    }
+
+    internal fun hasPlayed(uri: Uri) = uri in completed
+
+    internal suspend fun voiceDuration(uri: Uri): Int = withContext(Dispatchers.IO) {
+        durations[uri]?.let { return@withContext it }
+        val duration = runCatching {
+            val metadata = MediaMetadataRetriever()
+            try {
+                metadata.setDataSource(getApplication<Application>(), uri)
+                metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: 0
+            } finally {
+                metadata.release()
+            }
+        }.getOrDefault(0)
+        if (duration > 0) durations[uri] = duration
+        duration
     }
 
     fun stopAudio() {
-        try {
-            if (mediaPlayer?.isPlaying == true) mediaPlayer?.stop()
-        } catch (_: Exception) {}
-        try { mediaPlayer?.release() } catch (_: Exception) {}
+        ticker?.cancel()
+        ticker = null
+        val player = mediaPlayer
         mediaPlayer = null
-        _currentPlayingUri.value = null
+        player?.release()
+        _playback.value = null
     }
 
     override fun onCleared() {
-        super.onCleared()
         stopAudio()
+        super.onCleared()
     }
 
-    /** Resolve a media file from the export folder by filename. */
-    fun resolveMediaFile(context: Context, fileName: String): Uri? {
-        if (fileName.isBlank()) return null
-        val folder = _folderUri.value
-        val folderStr = folder?.toString() ?: ""
-        android.util.Log.d("WA_Media", "resolveMediaFile: fileName=$fileName folderUri=$folder")
+    fun resolveMediaFile(fileName: String): Uri? = attachmentIndex[fileName.lowercase(Locale.ROOT)]
 
-        return try {
-            when {
-                folderStr.contains("/tree/") -> {
-                    val dir = DocumentFile.fromTreeUri(context, folder!!)
-                    if (dir == null) {
-                        android.util.Log.w("WA_Media", "fromTreeUri returned null, falling back to MediaStore")
-                        return resolveViaMediaStore(context, fileName)
-                    }
-                    val files = dir.listFiles()
-                    android.util.Log.d("WA_Media", "Folder has ${files.size} files: ${files.take(10).mapNotNull { it.name }}")
-                    val found = dir.findFile(fileName)?.uri
-                        ?: files.firstOrNull { it.name.equals(fileName, ignoreCase = true) }?.uri
-                    if (found != null) android.util.Log.d("WA_Media", "Found via DocumentFile: $found")
-                    else android.util.Log.w("WA_Media", "'$fileName' not found in folder, trying MediaStore")
-                    found ?: resolveViaMediaStore(context, fileName)
-                }
-                folderStr.startsWith("file://") || folderStr.startsWith("/") -> {
-                    val path = if (folderStr.startsWith("file://"))
-                        Uri.parse(folderStr).path ?: folderStr
-                    else folderStr
-                    val file = java.io.File(path, fileName)
-                    android.util.Log.d("WA_Media", "file:// lookup: ${file.absolutePath} exists=${file.exists()}")
-                    if (file.exists()) Uri.fromFile(file) else null
-                }
-                else -> {
-                    android.util.Log.d("WA_Media", "No usable folder URI, trying MediaStore for $fileName")
-                    resolveViaMediaStore(context, fileName)
-                }
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("WA_Media", "resolveMediaFile failed for $fileName: ${e.message}")
-            try { resolveViaMediaStore(context, fileName) } catch (_: Exception) { null }
+    private fun indexFolder(context: Context, folder: Uri?): Map<String, Uri> {
+        if (folder == null) return emptyMap()
+        val files = when (folder.scheme) {
+            "content" -> DocumentFile.fromTreeUri(context, folder)?.listFiles().orEmpty().asSequence()
+                .filter { it.isFile }.mapNotNull { file -> file.name?.let { it to file.uri } }
+            "file", null -> folder.path?.let { java.io.File(it).listFiles().orEmpty() }.orEmpty().asSequence()
+                .filter { it.isFile }.map { it.name to Uri.fromFile(it) }
+            else -> emptySequence()
         }
+        return files.associate { (name, uri) -> name.lowercase(Locale.ROOT) to uri }
     }
 
     private fun resolveViaMediaStore(context: Context, fileName: String): Uri? {
