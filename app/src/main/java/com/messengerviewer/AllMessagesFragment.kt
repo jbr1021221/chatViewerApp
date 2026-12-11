@@ -81,7 +81,7 @@ class AllMessagesFragment : Fragment() {
         })
 
         viewModel.allMessages.observe(viewLifecycleOwner) { messages ->
-            updateMessages(messages, binding.searchInput.text.toString())
+            updateMessages(messages, binding.searchInput.text.toString().trim())
         }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
@@ -103,20 +103,14 @@ class AllMessagesFragment : Fragment() {
         }
 
         viewModel.starredTimestamps.observe(viewLifecycleOwner) {
-            updateMessages(viewModel.allMessages.value ?: emptyList(), binding.searchInput.text.toString())
+            updateMessages(viewModel.allMessages.value.orEmpty(), binding.searchInput.text.toString().trim(), scrollToLatest = false)
         }
     }
 
     private fun jumpToTimestamp(ts: Long) {
-        val list = adapter.currentList
-        if (list.isEmpty()) {
-            // Data might not be processed yet, retry once after a short delay
-            binding.root.postDelayed({ jumpToTimestamp(ts) }, 600)
-            return
-        }
-
-        // Find best match in the currently loaded list (nano-sec fast)
-        val pos = list.indexOfFirst {
+        val current = _binding ?: return
+        if (current.searchInput.text.isNotEmpty()) current.searchInput.text.clear()
+        val pos = adapter.currentList.indexOfFirst {
             it is ChatItem.MessageItem && it.message.effectiveTimestamp >= ts
         }
         if (pos < 0) return
@@ -128,7 +122,7 @@ class AllMessagesFragment : Fragment() {
 
     private fun highlightItem(pos: Int) {
         binding.recyclerView.postDelayed({
-            val vh = binding.recyclerView.findViewHolderForAdapterPosition(pos)
+            val vh = _binding?.recyclerView?.findViewHolderForAdapterPosition(pos)
             val view = vh?.itemView ?: return@postDelayed
             
             val theme = ThemeHelper.getTheme(requireContext())
@@ -159,10 +153,9 @@ class AllMessagesFragment : Fragment() {
     private fun updateFloatingDate(layoutManager: LinearLayoutManager) {
         val firstVisible = layoutManager.findFirstVisibleItemPosition()
         if (firstVisible < 0) return
-        val dateText = (firstVisible downTo 0)
-            .map { adapter.currentList.getOrNull(it) }
-            .filterIsInstance<ChatItem.DateHeader>()
-            .firstOrNull()?.dateText ?: return
+        val dateText = (firstVisible downTo 0).firstNotNullOfOrNull { index ->
+            (adapter.currentList.getOrNull(index) as? ChatItem.DateHeader)?.dateText
+        } ?: return
         binding.tvFloatingDate.text = dateText
         binding.tvFloatingDate.visibility = View.VISIBLE
         floatingDateHideRunnable?.let { binding.tvFloatingDate.removeCallbacks(it) }
@@ -170,7 +163,7 @@ class AllMessagesFragment : Fragment() {
         binding.tvFloatingDate.postDelayed(floatingDateHideRunnable!!, 1500)
     }
 
-    private fun updateMessages(messages: List<Message>, query: String) {
+    private fun updateMessages(messages: List<Message>, query: String, scrollToLatest: Boolean = true) {
         val conversation = viewModel.conversation.value
         val myName = conversation?.participants?.lastOrNull()?.name ?: ""
         val filtered = if (query.isEmpty()) messages
@@ -182,7 +175,7 @@ class AllMessagesFragment : Fragment() {
         adapter.searchQuery = query
         val newItems = buildChatItems(filtered, myName)
         adapter.submitList(newItems) {
-            if (query.isEmpty() && newItems.isNotEmpty()) {
+            if (scrollToLatest && query.isEmpty() && newItems.isNotEmpty()) {
                 binding.recyclerView.scrollToPosition(newItems.size - 1)
             }
         }

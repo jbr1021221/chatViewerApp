@@ -7,9 +7,10 @@ import java.util.*
 
 object WhatsAppParser {
 
-    // US: M/D/YY, H:MM am/pm  or  M/D/YYYY, H:MM am/pm
+    // WhatsApp exports may place a nonbreaking space before the day period.
+    private val US_DAY_PERIOD = Regex("""[\s\u00A0\u202F]*([aApP][mM])$""")
     private val US_REGEX = Regex(
-        """^\[?(\d{1,2}/\d{1,2}/\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?\s?[aApP][mM])\]?\s*-\s*(.+)$"""
+        """^\[?(\d{1,2}/\d{1,2}/\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?[\s\u00A0\u202F]*[aApP][mM])\]?\s*-\s*(.+)$"""
     )
 
     // EU: DD/MM/YYYY, HH:MM  or  DD/MM/YY, HH:MM
@@ -114,7 +115,8 @@ object WhatsAppParser {
 
     private fun parseUs(dateStr: String, timeStr: String): Long {
         val formats = listOf("M/d/yy, h:mm a", "M/d/yyyy, h:mm a", "M/d/yy, h:mm:ss a", "M/d/yyyy, h:mm:ss a")
-        val combined = "$dateStr, $timeStr".replace(" ", " ").trim()
+        val normalizedTime = timeStr.replace(US_DAY_PERIOD, " $1")
+        val combined = "$dateStr, $normalizedTime"
         for (fmt in formats) {
             try {
                 return SimpleDateFormat(fmt, Locale.US).parse(combined)?.time ?: continue

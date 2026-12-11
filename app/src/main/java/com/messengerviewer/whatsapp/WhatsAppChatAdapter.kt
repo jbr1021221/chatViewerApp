@@ -118,7 +118,14 @@ class WhatsAppChatAdapter(
                         ChatBubbleStyle.sameGroup(neighbor.message.timestamp, item.message.timestamp)
                 }
                 val stackedAbove = stacksWith(position - 1)
-                style.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove, stacksWith(position + 1))
+                val isVisual = media == WhatsAppMediaType.IMAGE || media == WhatsAppMediaType.VIDEO
+                val bubbleContent = when {
+                    isVisual -> ChatBubbleStyle.Content.VISUAL
+                    media == WhatsAppMediaType.AUDIO -> ChatBubbleStyle.Content.VOICE
+                    else -> ChatBubbleStyle.Content.TEXT
+                }
+                style.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove,
+                    stacksWith(position + 1), bubbleContent)
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)
                     style.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
@@ -132,8 +139,8 @@ class WhatsAppChatAdapter(
                     style.sender(sender, item.isSent)
                     highlightChatMatches(sender, searchQuery)
                 }
-                val isVisual = media == WhatsAppMediaType.IMAGE || media == WhatsAppMediaType.VIDEO
-                style.time(row.findViewById(R.id.tvTime), item.message.timestamp, item.isSent, onMedia = isVisual)
+                style.time(row.findViewById(R.id.tvTime), item.message.timestamp, item.isSent,
+                    onMedia = isVisual, showDeliveryMark = true)
                 row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
                 if (media == WhatsAppMediaType.AUDIO) {
                     style.voice(row.findViewById(R.id.btnPlay), row.findViewById(R.id.waveformView), item.isSent)

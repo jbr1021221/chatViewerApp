@@ -101,8 +101,15 @@ class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val style = style(row, message.platform)
                 val stackedAbove = stacksWith(position - 1)
-                style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1))
-                style.time(row.findViewById(R.id.tvTime), message.timestamp, message.isSent)
+                val bubbleContent = when (message.mediaType) {
+                    UnifiedMediaType.IMAGE, UnifiedMediaType.VIDEO -> ChatBubbleStyle.Content.VISUAL
+                    UnifiedMediaType.AUDIO -> ChatBubbleStyle.Content.VOICE
+                    else -> ChatBubbleStyle.Content.TEXT
+                }
+                style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1), bubbleContent)
+                style.time(row.findViewById(R.id.tvTime), message.timestamp, message.isSent,
+                    showDeliveryMark = message.platform == ChatPlatform.WHATSAPP,
+                    bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
                     if (stackedAbove || message.isSent) it.visibility = View.GONE
                     style.sender(it, false)

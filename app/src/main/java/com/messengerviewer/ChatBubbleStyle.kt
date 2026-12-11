@@ -30,9 +30,13 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         ChatPlatform.MESSENGER -> R.dimen.stitch_radius_msg
         ChatPlatform.INSTAGRAM -> R.dimen.stitch_radius_ig
     })
+    enum class Content { TEXT, VOICE, VISUAL }
+
+    private val pillRadius = dimension(R.dimen.stitch_radius_full)
     private val smallRadius = dimension(R.dimen.stitch_radius_xs)
-    private val tailWidth = dimension(R.dimen.stitch_space_gutter_sm)
+    private val tailWidth = dimension(R.dimen.stitch_wa_tail_width)
     private val tailHeight = dimension(R.dimen.stitch_space_gutter_md)
+    private val visualInset = dimension(R.dimen.stitch_space_gutter_xs).toInt()
     private val white = color(R.color.stitch_pure_white)
     private val received = color(when (platform) {
         ChatPlatform.WHATSAPP -> R.color.stitch_wa_received
@@ -62,15 +66,25 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         ChatPlatform.INSTAGRAM -> R.color.stitch_ig_background
     })
 
-    fun bubble(row: View, view: View, sent: Boolean, stackedAbove: Boolean, stackedBelow: Boolean) {
-        val start = if (!whatsApp && stackedAbove) smallRadius else radius
-        val end = if (!whatsApp && stackedBelow) smallRadius else radius
+    fun bubble(
+        row: View,
+        view: View,
+        sent: Boolean,
+        stackedAbove: Boolean,
+        stackedBelow: Boolean,
+        content: Content = Content.TEXT
+    ) {
+        val bubbleRadius = if (!whatsApp && content == Content.VOICE) pillRadius else radius
+        val canStack = !whatsApp && content == Content.TEXT
+        val start = if (canStack && stackedAbove) smallRadius else bubbleRadius
+        val end = if (canStack && stackedBelow) smallRadius else bubbleRadius
         val radii = if (sent) {
-            floatArrayOf(radius, radius, start, start, end, end, radius, radius)
+            floatArrayOf(bubbleRadius, bubbleRadius, start, start, end, end, bubbleRadius, bubbleRadius)
         } else {
-            floatArrayOf(start, start, radius, radius, radius, radius, end, end)
+            floatArrayOf(start, start, bubbleRadius, bubbleRadius, bubbleRadius, bubbleRadius, end, end)
         }
         view.background = when {
+            !whatsApp && content == Content.VISUAL -> null
             messenger && sent -> ScrollGradient(row, messengerGradient).apply {
                 (row.parent as? RecyclerView)?.let(::update)
             }
@@ -83,7 +97,19 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
                     setColor(if (sent) whatsappSent else received)
                 }
             }
-        }.apply { cornerRadii = radii }
+        }?.apply { cornerRadii = radii }
+
+        val horizontal = when {
+            content == Content.VISUAL -> if (whatsApp) visualInset else 0
+            platform == ChatPlatform.INSTAGRAM -> dimension(R.dimen.stitch_space_gutter_lg).toInt()
+            else -> dimension(R.dimen.stitch_space_gutter_md).toInt()
+        }
+        val vertical = when {
+            content == Content.VISUAL -> horizontal
+            whatsApp && content == Content.TEXT -> visualInset
+            else -> dimension(R.dimen.stitch_space_gutter_sm).toInt()
+        }
+        view.setPadding(horizontal, vertical, horizontal, vertical)
 
         val groupSpacing = dimension(if (stackedAbove) R.dimen.stitch_space_gutter_2xs else R.dimen.stitch_space_gutter_sm).toInt()
         if (row.paddingTop != groupSpacing) {
@@ -96,6 +122,9 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         view.setTextColor(if (missedCall) color(R.color.stitch_wa_missed_red) else textColor(sent))
         view.setLinkTextColor(if (!whatsApp && sent) white else linkAccent)
         view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        val maxFraction = if (whatsApp) 0.82f else 0.76f
+        view.maxWidth = (context.resources.displayMetrics.widthPixels * maxFraction).toInt() -
+            2 * dimension(R.dimen.stitch_space_gutter_md).toInt()
         view.compoundDrawablePadding = dimension(R.dimen.stitch_space_gutter_xs).toInt()
         if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
     }
@@ -105,15 +134,22 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         view.setTextColor(if (whatsApp) color(R.color.stitch_wa_quote_purple) else textColor(sent))
     }
 
-    fun time(view: TextView, timestamp: Long, sent: Boolean, onMedia: Boolean = false) {
+    fun time(
+        view: TextView,
+        timestamp: Long,
+        sent: Boolean,
+        onMedia: Boolean = false,
+        showDeliveryMark: Boolean = false,
+        bareBubble: Boolean = false
+    ) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelSm)
         val formatted = if (timestamp > 0L) timeFormat.format(Date(timestamp)) else ""
         view.text = when {
-            whatsApp && sent && formatted.isNotEmpty() -> "${formatted.lowercase(Locale.getDefault())}  ✓✓"
+            whatsApp && sent && showDeliveryMark && formatted.isNotEmpty() -> "${formatted.lowercase(Locale.getDefault())}  ✓✓"
             whatsApp -> formatted.lowercase(Locale.getDefault())
             else -> formatted
         }
-        view.setTextColor(if (onMedia || (sent && !whatsApp)) white else secondary)
+        view.setTextColor(if (onMedia || (sent && !whatsApp && !bareBubble)) white else secondary)
     }
 
     fun reply(container: View, senderLabel: TextView?, quote: TextView?, sent: Boolean) {

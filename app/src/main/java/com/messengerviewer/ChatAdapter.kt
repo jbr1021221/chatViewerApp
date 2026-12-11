@@ -109,7 +109,6 @@ class ChatAdapter(
 
             tvAvatar.text = item.senderInitial.uppercase()
             tvSender.text = msg.effectiveSenderName
-            style.time(tvTime, msg.effectiveTimestamp, item.isSent)
 
             val text = msg.textContent
             tvContent.visibility = if (!text.isNullOrEmpty()) View.VISIBLE else View.GONE
@@ -171,7 +170,6 @@ class ChatAdapter(
 
             rootLayout.layoutDirection = if (item.isSent) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             bubbleContainer.layoutDirection = View.LAYOUT_DIRECTION_LTR
-            style.bubble(rootLayout, bubbleContainer, item.isSent, stackedAbove, stackedBelow)
             tvSender.visibility = if (item.isSent || hideSenderName || stackedAbove) View.GONE else View.VISIBLE
             tvAvatar.visibility = if (item.isSent) View.GONE else if (stackedBelow) View.INVISIBLE else View.VISIBLE
             style.sender(tvSender, item.isSent)
@@ -192,12 +190,12 @@ class ChatAdapter(
                     uriLower.endsWith(".webp") -> addImageView(ctx, resolved, mediaContainer)
                     uriLower.endsWith(".mp4") -> {
                         val isVideo = resolved?.let { viewModel.isMp4Video(it) } ?: true
-                        if (isVideo) addVideoButton(ctx, resolved, mediaContainer)
+                        if (isVideo) addVideoButton(ctx, resolved, mediaContainer, item.isSent)
                         else addAudioPlayer(ctx, resolved, mediaContainer, item.isSent)
                     }
                     uriLower.endsWith(".mov") || uriLower.endsWith(".avi") ||
                     uriLower.endsWith(".mkv") || uriLower.endsWith(".3gp") ->
-                        addVideoButton(ctx, resolved, mediaContainer)
+                        addVideoButton(ctx, resolved, mediaContainer, item.isSent)
                     uriLower.endsWith(".mp3") || uriLower.endsWith(".m4a") ||
                     uriLower.endsWith(".aac") || uriLower.endsWith(".ogg") ||
                     uriLower.endsWith(".wav") || uriLower.endsWith(".opus") ->
@@ -208,11 +206,19 @@ class ChatAdapter(
             if (msg.media.isNullOrEmpty()) {
                 val images = (msg.effectivePhotos ?: emptyList()) + (msg.gifs ?: emptyList()) + listOfNotNull(msg.sticker)
                 images.forEach { addImageView(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer) }
-                msg.effectiveVideos?.forEach { addVideoButton(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer) }
+                msg.effectiveVideos?.forEach { addVideoButton(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer, item.isSent) }
                 msg.effectiveAudio?.forEach { addAudioPlayer(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer, item.isSent) }
             }
 
             mediaContainer.visibility = if (mediaContainer.childCount > 0) View.VISIBLE else View.GONE
+            val bubbleType = when {
+                !text.isNullOrBlank() || msg.repliedTo != null || mediaContainer.childCount != 1 -> ChatBubbleStyle.Content.TEXT
+                mediaContainer.getChildAt(0) is FrameLayout -> ChatBubbleStyle.Content.VISUAL
+                mediaContainer.getChildAt(0).findViewById<WaveformView>(R.id.waveform) != null -> ChatBubbleStyle.Content.VOICE
+                else -> ChatBubbleStyle.Content.TEXT
+            }
+            style.bubble(rootLayout, bubbleContainer, item.isSent, stackedAbove, stackedBelow, bubbleType)
+            style.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = bubbleType == ChatBubbleStyle.Content.VISUAL)
         }
 
         private fun addImageView(ctx: Context, resolved: String?, container: LinearLayout) {
@@ -278,11 +284,11 @@ class ChatAdapter(
             }
         }
 
-        private fun addVideoButton(ctx: Context, resolved: String?, container: LinearLayout) {
+        private fun addVideoButton(ctx: Context, resolved: String?, container: LinearLayout, sent: Boolean) {
             if (resolved == null) {
                 val label = TextView(ctx).apply {
                     text = ctx.getString(R.string.missing_video)
-                    style.body(this, false)
+                    style.body(this, sent)
                 }
                 container.addView(label)
                 return
