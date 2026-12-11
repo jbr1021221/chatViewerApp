@@ -2,9 +2,14 @@ package com.messengerviewer
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.util.Patterns
+import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
+import androidx.lifecycle.viewModelScope
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
@@ -18,10 +23,10 @@ import com.bumptech.glide.Glide
 import android.view.Gravity
 import android.widget.FrameLayout
 import com.messengerviewer.unified.ChatPlatform
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class ChatAdapter(
     private val viewModel: ConversationViewModel,
@@ -78,6 +83,17 @@ class ChatAdapter(
         }
     }
 
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is MessageViewHolder) holder.clearMedia()
+        super.onViewRecycled(holder)
+    }
+
+    fun refreshVisibleVoiceRows(list: RecyclerView) {
+        for (index in 0 until list.childCount) {
+            (list.getChildViewHolder(list.getChildAt(index)) as? MessageViewHolder)?.refreshVoice()
+        }
+    }
+
     inner class DateHeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val tvDate: TextView = view.findViewById(R.id.tvDate)
         private val style = ChatBubbleStyle(view.context, chatPlatform)
@@ -89,6 +105,11 @@ class ChatAdapter(
     }
 
     inner class MessageViewHolder(view: View, private val theme: Int) : RecyclerView.ViewHolder(view) {
+        private val column: LinearLayout = view.findViewById(R.id.messageColumn)
+        private val metadata: LinearLayout = view.findViewById(R.id.messageMetadata)
+        private val imageRequests = mutableListOf<ImageView>()
+        private val mediaJobs = mutableListOf<Job>()
+
         private val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         private val tvSender: TextView = view.findViewById(R.id.tvSender)
         private val tvContent: TextView = view.findViewById(R.id.tvContent)
@@ -110,20 +131,41 @@ class ChatAdapter(
             tvAvatar.text = item.senderInitial.uppercase()
             tvSender.text = msg.effectiveSenderName
 
-            val text = msg.textContent
-            tvContent.visibility = if (!text.isNullOrEmpty()) View.VISIBLE else View.GONE
-            tvContent.text = text.orEmpty()
+            clearMedia()
+            val text = if (msg.isUnsent) ctx.getString(R.string.messenger_unsent_message) else msg.textContent
+            val messenger = chatPlatform == ChatPlatform.MESSENGER
+            val emojiOnly = messenger && text != null && isStandaloneMessengerEmoji(text) &&
+                !msg.hasMedia() && msg.repliedTo == null
+            val archivedLink = if (!msg.isUnsent && msg.type.equals("link", ignoreCase = true)) {
+                findArchivedLink(text)
+            } else null
+            tvContent.visibility = if (archivedLink == null && (!text.isNullOrEmpty() || msg.type == "link")) View.VISIBLE else View.GONE
+            tvContent.text = text.orEmpty().ifEmpty {
+                if (msg.type == "link" && archivedLink == null) ctx.getString(R.string.messenger_unavailable_link) else ""
+            }
             val missedCall = ChatBubbleStyle.isMissedCall(text)
             tvContent.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
             )
-            style.body(tvContent, item.isSent, linkify = true, missedCall = missedCall)
+            style.body(tvContent, item.isSent, linkify = archivedLink == null && !msg.isUnsent, missedCall = missedCall)
+            tvContent.setTypeface(tvContent.typeface, if (msg.isUnsent) Typeface.ITALIC else Typeface.NORMAL)
+            if (emojiOnly) {
+                tvContent.textSize = 32f
+                TextViewCompat.setLineHeight(tvContent, dp(36))
+            }
             highlightChatMatches(tvContent, searchQuery)
 
-            val reactionsText = msg.reactions?.joinToString(" ") { it.reaction } ?: ""
+            val reactionsText = msg.reactions.orEmpty().map { it.reaction }.filter { it.isNotBlank() }.distinct().joinToString(" ")
             tvReactions.visibility = if (reactionsText.isNotEmpty()) View.VISIBLE else View.GONE
             tvReactions.text = reactionsText
             style.reaction(tvReactions)
+            if (messenger) {
+                tvReactions.background = GradientDrawable().apply {
+                    setColor(color(R.color.stitch_msg_background))
+                    setStroke(dp(1), color(R.color.stitch_msg_received))
+                    cornerRadius = dp(24).toFloat()
+                }
+            }
 
             // Reply UI
             repliedToContainer?.let { container ->
@@ -169,198 +211,254 @@ class ChatAdapter(
             val rootLayout = itemView as LinearLayout
 
             rootLayout.layoutDirection = if (item.isSent) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            column.layoutDirection = View.LAYOUT_DIRECTION_LTR
             bubbleContainer.layoutDirection = View.LAYOUT_DIRECTION_LTR
             tvSender.visibility = if (item.isSent || hideSenderName || stackedAbove) View.GONE else View.VISIBLE
             tvAvatar.visibility = if (item.isSent) View.GONE else if (stackedBelow) View.INVISIBLE else View.VISIBLE
             style.sender(tvSender, item.isSent)
+            if (messenger) {
+                TextViewCompat.setTextAppearance(tvSender, R.style.TextAppearance_Stitch_LabelSm)
+                tvSender.setTextColor(color(R.color.stitch_msg_secondary))
+            }
             highlightChatMatches(tvSender, searchQuery)
             if (!item.isSent) {
                 val avatarBg = tvAvatar.background.mutate() as? GradientDrawable
                 avatarBg?.setColor(ThemeHelper.getAvatarColor(msg.effectiveSenderName, theme != ThemeHelper.THEME_UILILY))
             }
 
-            mediaContainer.removeAllViews()
-            msg.media?.forEach { mediaItem ->
-                val rawUri = mediaItem.effectiveUri
-                val uriLower = rawUri.lowercase()
+            var visualCount = 0
+            var voiceCount = 0
+            if (!msg.isUnsent) for (attachment in msg.getAllMediaItems()) {
+                val rawUri = attachment.effectiveUri
+                val extension = rawUri.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
                 val resolved = viewModel.resolveMediaUri(rawUri)
-                when {
-                    uriLower.endsWith(".jpg") || uriLower.endsWith(".jpeg") ||
-                    uriLower.endsWith(".png") || uriLower.endsWith(".gif") ||
-                    uriLower.endsWith(".webp") -> addImageView(ctx, resolved, mediaContainer)
-                    uriLower.endsWith(".mp4") -> {
-                        val isVideo = resolved?.let { viewModel.isMp4Video(it) } ?: true
-                        if (isVideo) addVideoButton(ctx, resolved, mediaContainer, item.isSent)
-                        else addAudioPlayer(ctx, resolved, mediaContainer, item.isSent)
+                when (extension) {
+                    "jpg", "jpeg", "png", "gif", "webp" -> {
+                        addVisual(resolved, video = false, thumbnailUri = attachment.thumbnail?.uri)
+                        visualCount++
                     }
-                    uriLower.endsWith(".mov") || uriLower.endsWith(".avi") ||
-                    uriLower.endsWith(".mkv") || uriLower.endsWith(".3gp") ->
-                        addVideoButton(ctx, resolved, mediaContainer, item.isSent)
-                    uriLower.endsWith(".mp3") || uriLower.endsWith(".m4a") ||
-                    uriLower.endsWith(".aac") || uriLower.endsWith(".ogg") ||
-                    uriLower.endsWith(".wav") || uriLower.endsWith(".opus") ->
-                        addAudioPlayer(ctx, resolved, mediaContainer, item.isSent)
+                    "mp4", "mov", "avi", "mkv", "3gp" -> {
+                        if (extension == "mp4" && resolved != null && !viewModel.isMp4Video(resolved)) {
+                            addAudio(resolved, item.isSent)
+                            voiceCount++
+                        } else {
+                            addVisual(resolved, video = true, thumbnailUri = attachment.thumbnail?.uri)
+                            visualCount++
+                        }
+                    }
+                    "mp3", "m4a", "aac", "ogg", "wav", "opus", "aiff" -> {
+                        addAudio(resolved, item.isSent)
+                        voiceCount++
+                    }
+                    else -> addAttachmentLabel(resolved, item.isSent)
                 }
             }
 
-            if (msg.media.isNullOrEmpty()) {
-                val images = (msg.effectivePhotos ?: emptyList()) + (msg.gifs ?: emptyList()) + listOfNotNull(msg.sticker)
-                images.forEach { addImageView(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer) }
-                msg.effectiveVideos?.forEach { addVideoButton(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer, item.isSent) }
-                msg.effectiveAudio?.forEach { addAudioPlayer(ctx, viewModel.resolveMediaUri(it.effectiveUri), mediaContainer, item.isSent) }
-            }
-
+            archivedLink?.let { addLinkCard(it, text.orEmpty(), item.isSent) }
             mediaContainer.visibility = if (mediaContainer.childCount > 0) View.VISIBLE else View.GONE
+
+            val hasOnlyMedia = tvContent.visibility != View.VISIBLE && msg.repliedTo == null &&
+                mediaContainer.childCount > 0
             val bubbleType = when {
-                !text.isNullOrBlank() || msg.repliedTo != null || mediaContainer.childCount != 1 -> ChatBubbleStyle.Content.TEXT
-                mediaContainer.getChildAt(0) is FrameLayout -> ChatBubbleStyle.Content.VISUAL
-                mediaContainer.getChildAt(0).findViewById<WaveformView>(R.id.waveform) != null -> ChatBubbleStyle.Content.VOICE
+                hasOnlyMedia && visualCount == mediaContainer.childCount -> ChatBubbleStyle.Content.VISUAL
+                hasOnlyMedia && voiceCount == 1 && mediaContainer.childCount == 1 -> ChatBubbleStyle.Content.VOICE
                 else -> ChatBubbleStyle.Content.TEXT
             }
             style.bubble(rootLayout, bubbleContainer, item.isSent, stackedAbove, stackedBelow, bubbleType)
-            style.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = bubbleType == ChatBubbleStyle.Content.VISUAL)
+            if (emojiOnly || (messenger && msg.isUnsent)) {
+                bubbleContainer.background = null
+                tvContent.setTextColor(color(R.color.stitch_msg_secondary))
+                bubbleContainer.setPadding(dp(4), dp(2), dp(4), dp(2))
+            }
+            tvTime.visibility = if (messenger) View.GONE else View.VISIBLE
+            metadata.visibility = if (!messenger || item.isStarred) View.VISIBLE else View.GONE
+            style.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = true)
+            bubbleContainer.contentDescription = if (messenger) {
+                val label = text ?: if (voiceCount > 0) ctx.getString(R.string.play_whatsapp_voice) else ""
+                listOf(label, tvTime.text.toString()).filter(String::isNotEmpty).joinToString(", ")
+                    .ifEmpty { null }
+            } else null
         }
 
-        private fun addImageView(ctx: Context, resolved: String?, container: LinearLayout) {
-            val sizePx = (220 * ctx.resources.displayMetrics.density).toInt()
-            
-            val frame = android.widget.FrameLayout(ctx)
-            val params = LinearLayout.LayoutParams(sizePx, sizePx)
-            params.setMargins(0, 8, 0, 4)
-            frame.layoutParams = params
+        private fun addVisual(resolved: String?, video: Boolean, thumbnailUri: String?) {
+            val ctx = itemView.context
+            val width = dp(if (video) 192 else 224)
+            val height = dp(if (video) 144 else 190)
+            val frame = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(width, height).apply {
+                    if (mediaContainer.childCount > 0) topMargin = dp(2)
+                }
+            }
             style.mediaPreview(frame, false)
-
-            val iv = ImageView(ctx)
-            iv.layoutParams = android.widget.FrameLayout.LayoutParams(sizePx, sizePx)
-            iv.scaleType = ImageView.ScaleType.CENTER_CROP
-            iv.setImageResource(R.drawable.ic_image_placeholder)
-            
-            val progress = android.widget.ProgressBar(ctx)
-            val pSize = (40 * ctx.resources.displayMetrics.density).toInt()
-            val pParams = android.widget.FrameLayout.LayoutParams(pSize, pSize, android.view.Gravity.CENTER)
-            progress.layoutParams = pParams
-            
-            frame.addView(iv)
-            frame.addView(progress)
-            container.addView(frame)
-
+            val placeholder = if (video) R.drawable.ic_video_placeholder else R.drawable.ic_image_placeholder
+            val image = ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageResource(placeholder)
+            }
+            frame.addView(image, FrameLayout.LayoutParams(-1, -1))
             if (resolved == null) {
-                progress.visibility = View.GONE
-                return
-            }
-            
-            val tag = resolved
-            iv.tag = tag
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val uri = Uri.parse(resolved)
-                    val bitmap = ctx.contentResolver.openInputStream(uri)?.use { s ->
-                        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        BitmapFactory.decodeStream(s, null, o)
-                        maxOf(o.outWidth / sizePx, o.outHeight / sizePx, 1)
-                    }?.let { scale ->
-                        ctx.contentResolver.openInputStream(uri)?.use { s ->
-                            BitmapFactory.decodeStream(s, null, BitmapFactory.Options().apply { inSampleSize = scale })
-                        }
-                    }
-                    withContext(Dispatchers.Main) {
-                        if (iv.tag == tag && bitmap != null) {
-                            iv.setImageBitmap(bitmap)
-                            progress.visibility = View.GONE
-                            iv.setOnClickListener {
-                                val allUris = viewModel.getAllMediaUris(ctx)
-                                val intent = Intent(ctx, ImageViewerActivity::class.java).apply {
-                                    putExtra("uri", resolved)
-                                    putStringArrayListExtra("uris", ArrayList(allUris))
-                                }
-                                ctx.startActivity(intent)
-                            }
-                        }
-                    }
-                } catch (e: Exception) { 
-                    android.util.Log.e("MEDIA", "Image load failed: ${e.message}")
-                    withContext(Dispatchers.Main) { progress.visibility = View.GONE }
-                }
-            }
-        }
-
-        private fun addVideoButton(ctx: Context, resolved: String?, container: LinearLayout, sent: Boolean) {
-            if (resolved == null) {
-                val label = TextView(ctx).apply {
-                    text = ctx.getString(R.string.missing_video)
-                    style.body(this, sent)
-                }
-                container.addView(label)
-                return
-            }
-            val width = ctx.resources.getDimensionPixelSize(R.dimen.media_image_size)
-            val preview = FrameLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(width, width * 9 / 16)
-            }
-            style.mediaPreview(preview, false)
-            val thumbnail = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-            preview.addView(thumbnail, FrameLayout.LayoutParams(-1, -1))
-            Glide.with(thumbnail).load(Uri.parse(resolved)).centerCrop()
-                .placeholder(R.drawable.ic_video_placeholder)
-                .error(R.drawable.ic_video_placeholder).into(thumbnail)
-            val play = ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_play_circle)
-                imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-            }
-            val actionSize = ctx.resources.getDimensionPixelSize(R.dimen.stitch_space_section)
-            preview.addView(play, FrameLayout.LayoutParams(actionSize, actionSize, Gravity.CENTER))
-            preview.contentDescription = ctx.getString(R.string.play_archived_video)
-            preview.setOnClickListener {
-                ctx.startActivity(Intent(ctx, VideoPlayerActivity::class.java).putExtra("uri", resolved))
-            }
-            container.addView(preview)
-        }
-
-        private fun addAudioPlayer(ctx: Context, resolved: String?, container: LinearLayout, sent: Boolean) {
-            val audioView = LayoutInflater.from(ctx).inflate(R.layout.item_audio_player, container, false)
-            val btnPlay = audioView.findViewById<ImageButton>(R.id.btnPlay)
-            val tvDuration = audioView.findViewById<TextView>(R.id.tvDuration)
-            val waveform = audioView.findViewById<WaveformView>(R.id.waveform)
-
-            audioView.background = null
-            style.body(tvDuration, sent)
-            style.voice(btnPlay, waveform, sent)
-
-            if (resolved != null) {
-                btnPlay.isEnabled = true
-                waveform.setSeed(resolved.hashCode())
-                
-                // Update icon based on global state
-                val isCurrentlyPlaying = viewModel.currentPlayingUri.value == resolved
-                btnPlay.setImageResource(if (isCurrentlyPlaying) R.drawable.ic_pause else R.drawable.ic_play)
-
-                btnPlay.setOnClickListener {
-                    viewModel.playAudio(ctx, resolved) {
-                        btnPlay.setImageResource(R.drawable.ic_play)
-                    }
-                }
-
-                // Pre-load duration
-                val tag = resolved
-                tvDuration.tag = tag
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        val retriever = android.media.MediaMetadataRetriever()
-                        retriever.setDataSource(ctx, Uri.parse(resolved))
-                        val durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                        retriever.release()
-                        val s = (durationMs / 1000).toInt()
-                        withContext(Dispatchers.Main) {
-                            if (tvDuration.tag == tag) tvDuration.text = String.format("%d:%02d", s / 60, s % 60)
-                        }
-                    } catch (e: Exception) {}
-                }
+                frame.contentDescription = ctx.getString(R.string.messenger_media_unavailable)
             } else {
-                btnPlay.isEnabled = false
-                tvDuration.text = "Not found"
+                val thumbnail = thumbnailUri?.let(viewModel::resolveMediaUri) ?: resolved
+                Glide.with(image).load(Uri.parse(thumbnail)).centerCrop()
+                    .placeholder(placeholder).error(placeholder).into(image)
+                imageRequests.add(image)
+                frame.contentDescription = ctx.getString(if (video) R.string.play_archived_video else R.string.messenger_view_attachment)
+                frame.setOnClickListener {
+                    if (video) {
+                        ctx.startActivity(Intent(ctx, VideoPlayerActivity::class.java).putExtra("uri", resolved))
+                    } else {
+                        ctx.startActivity(Intent(ctx, ImageViewerActivity::class.java).apply {
+                            putExtra("uri", resolved)
+                            putStringArrayListExtra("uris", ArrayList(viewModel.getAllMediaUris(ctx)))
+                        })
+                    }
+                }
+                if (video) {
+                    val play = ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_play)
+                        imageTintList = ColorStateList.valueOf(Color.WHITE)
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(0x99000000.toInt())
+                        }
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                    }
+                    frame.addView(play, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
+                    val duration = TextView(ctx).apply {
+                        TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Stitch_LabelSm)
+                        setTextColor(Color.WHITE)
+                        background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(0x99000000.toInt()) }
+                        setPadding(dp(5), dp(2), dp(5), dp(2))
+                        visibility = View.GONE
+                    }
+                    frame.addView(duration, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply {
+                        bottomMargin = dp(6)
+                        marginStart = dp(8)
+                    })
+                    mediaJobs += viewModel.viewModelScope.launch {
+                        val ms = viewModel.mediaDuration(ctx, resolved)
+                        if (ms > 0) {
+                            duration.text = durationLabel(ms)
+                            duration.visibility = View.VISIBLE
+                        }
+                    }
+                }
             }
-            container.addView(audioView)
+            frame.setOnLongClickListener { bubbleContainer.performLongClick() }
+            mediaContainer.addView(frame)
         }
 
+        private fun addAudio(resolved: String?, sent: Boolean) {
+            val ctx = itemView.context
+            val voice = LayoutInflater.from(ctx).inflate(R.layout.item_messenger_voice, mediaContainer, false)
+            val play = voice.findViewById<ImageButton>(R.id.btnPlay)
+            val duration = voice.findViewById<TextView>(R.id.tvDuration)
+            val waveform = voice.findViewById<WaveformView>(R.id.waveform)
+            val tint = if (sent && chatPlatform != ChatPlatform.WHATSAPP) Color.WHITE else
+                color(if (chatPlatform == ChatPlatform.WHATSAPP) R.color.stitch_wa_secondary else R.color.stitch_msg_text)
+            play.imageTintList = ColorStateList.valueOf(tint)
+            duration.setTextColor(tint)
+            waveform.setWaveColor(androidx.core.graphics.ColorUtils.setAlphaComponent(tint, 110))
+            if (resolved == null) {
+                play.isEnabled = false
+                duration.setText(R.string.missing_whatsapp_voice)
+            } else {
+                voice.tag = resolved
+                waveform.setSeed(resolved.hashCode())
+                play.setOnClickListener { viewModel.playAudio(ctx, resolved) {} }
+                mediaJobs += viewModel.viewModelScope.launch {
+                    val ms = viewModel.mediaDuration(ctx, resolved)
+                    if (ms > 0) duration.text = durationLabel(ms)
+                }
+            }
+            play.setOnLongClickListener { bubbleContainer.performLongClick() }
+            mediaContainer.addView(voice)
+            refreshVoice()
+        }
+
+        fun refreshVoice() {
+            for (index in 0 until mediaContainer.childCount) {
+                val row = mediaContainer.getChildAt(index)
+                val uri = row.tag as? String ?: continue
+                val play = row.findViewById<ImageButton>(R.id.btnPlay) ?: continue
+                val playing = viewModel.currentPlayingUri.value == uri
+                play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+                play.contentDescription = itemView.context.getString(
+                    if (playing) R.string.pause_whatsapp_voice else R.string.play_whatsapp_voice
+                )
+            }
+        }
+
+        private fun findArchivedLink(text: String?): Uri? {
+            if (text.isNullOrBlank()) return null
+            val matcher = Patterns.WEB_URL.matcher(text)
+            while (matcher.find()) {
+                val uri = Uri.parse(matcher.group().trimEnd('.', ',', ')'))
+                if (uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank()) return uri
+            }
+            return null
+        }
+
+        private fun addLinkCard(uri: Uri, text: String, sent: Boolean) {
+            val ctx = itemView.context
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                minimumWidth = dp(152)
+            }
+            val label = TextView(ctx).apply {
+                this.text = text.replace(uri.toString(), "").trim().ifEmpty { uri.host.orEmpty() }
+                style.body(this, sent)
+                highlightChatMatches(this, searchQuery)
+            }
+            val address = TextView(ctx).apply {
+                this.text = uri.toString()
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Stitch_LabelSm)
+                maxWidth = (resources.displayMetrics.widthPixels * 0.68f).roundToInt()
+                setTextColor(if (sent && chatPlatform != ChatPlatform.WHATSAPP) Color.WHITE
+                    else color(R.color.stitch_msg_secondary))
+                highlightChatMatches(this, searchQuery)
+            }
+            card.addView(label)
+            card.addView(address)
+            card.setOnClickListener {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            }
+            card.setOnLongClickListener { bubbleContainer.performLongClick() }
+            mediaContainer.addView(card)
+        }
+
+        private fun addAttachmentLabel(resolved: String?, sent: Boolean) {
+            val ctx = itemView.context
+            val label = TextView(ctx).apply {
+                setText(if (resolved == null) R.string.messenger_media_unavailable else R.string.messenger_view_attachment)
+                style.body(this, sent)
+            }
+            if (resolved != null) label.setOnClickListener {
+                runCatching {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolved)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                }
+            }
+            label.setOnLongClickListener { bubbleContainer.performLongClick() }
+            mediaContainer.addView(label)
+        }
+
+        fun clearMedia() {
+            mediaJobs.forEach { it.cancel() }
+            mediaJobs.clear()
+            imageRequests.forEach { Glide.with(it.context.applicationContext).clear(it) }
+            imageRequests.clear()
+            mediaContainer.removeAllViews()
+        }
+
+        private fun durationLabel(milliseconds: Long): String {
+            val seconds = milliseconds / 1000
+            return String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60)
+        }
+
+        private fun color(id: Int) = ContextCompat.getColor(itemView.context, id)
+        private fun dp(value: Int) = (value * itemView.resources.displayMetrics.density).roundToInt()
     }
 }

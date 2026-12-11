@@ -1,7 +1,17 @@
 package com.messengerviewer
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import kotlin.math.roundToInt
 import android.net.Uri
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import com.messengerviewer.unified.ChatPlatform
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -19,12 +29,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var displayedChatStyle: ChatStylePreference
     private val viewModel: ConversationViewModel by viewModels()
+    private var archiveFile: String? = null
+    private var avatarInitial = ""
+    private var avatarDrawable: BitmapDrawable? = null
+    private val owners by lazy { getSharedPreferences("messenger_chat_owners", MODE_PRIVATE) }
 
     private val folderPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         uri?.let {
             contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            archiveFile = null
+            viewModel.setArchiveOwner("")
             viewModel.loadFromFolder(this, it)
         }
     }
@@ -46,6 +62,7 @@ class MainActivity : AppCompatActivity() {
 
         // Launched from ConversationListActivity — load specific file directly
         val fileUriStr = intent.getStringExtra("file_uri")
+        archiveFile = fileUriStr
         val folderUriStr = intent.getStringExtra("folder_uri")
         val displayName = intent.getStringExtra("display_name")
 
@@ -58,7 +75,10 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) { /* already granted */ }
 
             if (displayName != null) supportActionBar?.title = displayName
-            viewModel.loadConversation(this, Uri.parse(fileUriStr), Uri.parse(folderUriStr))
+            if (viewModel.loadingState.value == LoadingState.IDLE) {
+                viewModel.setArchiveOwner(owners.getString(fileUriStr, "").orEmpty())
+                viewModel.loadConversation(this, Uri.parse(fileUriStr), Uri.parse(folderUriStr))
+            }
         }
 
         onBackPressedDispatcher.addCallback(this, enabled = false) {
@@ -84,6 +104,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (ChatStylePreference.read(this) != displayedChatStyle) recreate()
+        else updateHeader()
     }
 
     private fun setupViewPager() {
@@ -135,7 +156,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateHeader() {
+        applyTimelineToolbar()
         if (binding.viewPager.currentItem > 0) {
+            binding.toolbar.logo = null
             supportActionBar?.setTitle(R.string.shared_items)
             supportActionBar?.subtitle = null
             return
@@ -150,8 +173,32 @@ class MainActivity : AppCompatActivity() {
             conversation.title.ifEmpty { conversation.threadName.ifEmpty { "Conversation" } }
                 .replace(Regex("_\\d+$"), "").replace("_", " ")
         }
+        val messenger = displayedChatStyle.forSource(ChatPlatform.MESSENGER) == ChatPlatform.MESSENGER
+        binding.toolbar.logo = if (messenger && !hideParticipant) archiveAvatar(title) else null
         supportActionBar?.title = title
-        supportActionBar?.subtitle = "$count messages • ${conversation.participants.size} participants"
+        supportActionBar?.subtitle = if (messenger) null
+            else resources.getQuantityString(R.plurals.archived_message_count, count, count)
+    }
+
+    private fun archiveAvatar(title: String): BitmapDrawable {
+        val initial = title.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
+        avatarDrawable?.takeIf { avatarInitial == initial }?.let { return it }
+        val size = (32 * resources.displayMetrics.density).roundToInt()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val center = size / 2f
+        paint.color = ContextCompat.getColor(this, R.color.stitch_msg_blue)
+        canvas.drawCircle(center, center, center, paint)
+        paint.color = Color.WHITE
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = size * 0.43f
+        canvas.drawText(initial, center, center - (paint.ascent() + paint.descent()) / 2f, paint)
+        return BitmapDrawable(resources, bitmap).also {
+            avatarInitial = initial
+            avatarDrawable = it
+        }
     }
 
     private fun applyTheme() {
@@ -175,6 +222,36 @@ class MainActivity : AppCompatActivity() {
         binding.tabLayout.setSelectedTabIndicatorColor(ThemeHelper.tabIndicator(theme))
     }
 
+    private fun applyTimelineToolbar() {
+        val messenger = binding.viewPager.currentItem == 0 &&
+            displayedChatStyle.forSource(ChatPlatform.MESSENGER) ==
+            ChatPlatform.MESSENGER
+        val fill = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_background else R.color.stitch_surface)
+        val foreground = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_text else R.color.stitch_on_surface)
+        val accent = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_blue else R.color.stitch_on_surface)
+        binding.toolbar.setBackgroundColor(fill)
+        binding.appBarLayout.setBackgroundColor(fill)
+        binding.appBarLayout.elevation = 0f
+        binding.toolbar.setTitleTextColor(foreground)
+        binding.toolbar.navigationIcon?.mutate()?.setTint(accent)
+        window.statusBarColor = fill
+    }
+
+    private fun chooseArchiveOwner() {
+        val participants = viewModel.conversation.value?.participants.orEmpty().map { it.name }.filter { it.isNotBlank() }
+        if (participants.isEmpty()) return
+        val owner = viewModel.archiveOwner.value.orEmpty().ifBlank { participants.first() }
+        AlertDialog.Builder(this).setTitle(R.string.whatsapp_owner_title)
+            .setSingleChoiceItems(participants.toTypedArray(), participants.indexOf(owner)) { dialog, index ->
+                val chosen = participants[index]
+                archiveFile?.let { owners.edit().putString(it, chosen).apply() }
+                viewModel.setArchiveOwner(chosen)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
         return true
@@ -182,8 +259,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS
-        for (action in listOf(R.id.action_chat_search, R.id.action_shared_items, R.id.action_jump_date, R.id.action_stats)) {
-            menu.findItem(action)?.isVisible = timeline
+        for (action in listOf(R.id.action_chat_search, R.id.action_shared_items, R.id.action_jump_date, R.id.action_stats, R.id.action_messenger_owner)) {
+            menu.findItem(action)?.let {
+                it.isVisible = timeline
+                if (timeline && displayedChatStyle.forSource(ChatPlatform.MESSENGER) ==
+                    ChatPlatform.MESSENGER) {
+                    it.icon?.mutate()?.setTint(ContextCompat.getColor(this, R.color.stitch_msg_blue))
+                }
+            }
         }
         return super.onPrepareOptionsMenu(menu)
     }
@@ -199,12 +282,13 @@ class MainActivity : AppCompatActivity() {
             R.id.action_open_folder -> { folderPickerLauncher.launch(null); true }
             R.id.action_jump_date -> { showDatePicker(); true }
             R.id.action_stats -> { StatsDialogFragment().show(supportFragmentManager, "stats"); true }
+            R.id.action_messenger_owner -> { chooseArchiveOwner(); true }
             R.id.action_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
-    private fun showDatePicker() {
+    internal fun showDatePicker() {
         val timestamps = viewModel.allMessages.value.orEmpty().map(Message::effectiveTimestamp)
         showArchiveDatePicker(this, timestamps, viewModel::performJump)
     }

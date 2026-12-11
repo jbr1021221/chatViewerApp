@@ -30,6 +30,13 @@ class ConversationViewModel : ViewModel() {
     private val _conversation = MutableLiveData<Conversation>()
     val conversation: LiveData<Conversation> = _conversation
 
+    private val _archiveOwner = MutableLiveData("")
+    internal val archiveOwner: LiveData<String> = _archiveOwner
+
+    internal fun setArchiveOwner(name: String) {
+        _archiveOwner.value = name
+    }
+
     private val _allMessages = MutableLiveData<List<Message>>()
     val allMessages: LiveData<List<Message>> = _allMessages
 
@@ -77,40 +84,67 @@ class ConversationViewModel : ViewModel() {
 
     // --- Centralized Audio Playback ---
     private var mediaPlayer: android.media.MediaPlayer? = null
+    private var pendingAudioUri: String? = null
+    private val durationCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val _currentPlayingUri = MutableLiveData<String?>(null)
     val currentPlayingUri: LiveData<String?> = _currentPlayingUri
 
-    fun playAudio(context: android.content.Context, uri: String, onComplete: () -> Unit) {
-        if (_currentPlayingUri.value == uri) {
-            // Already playing this one, just toggle? Or handled by caller.
-            // For simplicity, let's stop if it's the same
+    fun playAudio(context: Context, uri: String, onComplete: () -> Unit) {
+        if (_currentPlayingUri.value == uri || pendingAudioUri == uri) {
             stopAudio()
             return
         }
-
         stopAudio()
-
+        val player = android.media.MediaPlayer()
+        mediaPlayer = player
+        pendingAudioUri = uri
         try {
-            mediaPlayer = android.media.MediaPlayer().apply {
-                setDataSource(context, android.net.Uri.parse(uri))
-                prepare()
-                setOnCompletionListener {
-                    _currentPlayingUri.value = null
+            player.setDataSource(context, Uri.parse(uri))
+            player.setOnPreparedListener {
+                if (mediaPlayer === it) {
+                    pendingAudioUri = null
+                    it.start()
+                    _currentPlayingUri.value = uri
+                }
+            }
+            player.setOnCompletionListener {
+                if (mediaPlayer === it) {
+                    stopAudio()
                     onComplete()
                 }
-                start()
             }
-            _currentPlayingUri.value = uri
+            player.setOnErrorListener { failed, _, _ ->
+                if (mediaPlayer === failed) stopAudio()
+                true
+            }
+            player.prepareAsync()
         } catch (e: Exception) {
-            android.util.Log.e("AUDIO", "Failed to play: $uri", e)
+            stopAudio()
+            android.util.Log.w("AUDIO", "Could not open an archived voice note", e)
         }
     }
 
     fun stopAudio() {
-        mediaPlayer?.stop()
-        mediaPlayer?.release()
+        val player = mediaPlayer
         mediaPlayer = null
+        pendingAudioUri = null
+        player?.release()
         _currentPlayingUri.value = null
+    }
+
+    internal suspend fun mediaDuration(context: Context, uri: String): Long = withContext(Dispatchers.IO) {
+        durationCache[uri]?.let { return@withContext it }
+        val duration = runCatching {
+            val reader = android.media.MediaMetadataRetriever()
+            try {
+                reader.setDataSource(context, Uri.parse(uri))
+                reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            } finally {
+                reader.release()
+            }
+        }.getOrDefault(0L)
+        if (duration > 0) durationCache[uri] = duration
+        duration
     }
 
     override fun onCleared() {
@@ -342,15 +376,7 @@ class ConversationViewModel : ViewModel() {
 
     fun resolveMediaUri(rawUri: String): String? {
         val clean = rawUri.trimStart('.', '/')
-        android.util.Log.d("MEDIA", "Resolving: $clean")
-        mediaMap[clean]?.let {
-            android.util.Log.d("MEDIA", "✓ Exact match: $clean")
-            return it
-        }
-        val filename = clean.substringAfterLast('/')
-        val result = mediaMap[filename]
-        android.util.Log.d("MEDIA", "Filename fallback: $filename → ${if (result != null) "✓ found" else "✗ NOT found"}")
-        return result
+        return mediaMap[clean] ?: mediaMap[clean.substringAfterLast('/')]
     }
 
     fun formatDate(timestampMs: Long): String {

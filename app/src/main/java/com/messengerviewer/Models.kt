@@ -103,6 +103,8 @@ data class Message(
         videos?.let { items.addAll(it) }
         effectiveAudioFiles?.let { items.addAll(it) }
         files?.let { items.addAll(it) }
+        gifs?.let { items.addAll(it) }
+        sticker?.let(items::add)
         return items.distinctBy { it.effectiveUri }
     }
 }
@@ -134,7 +136,7 @@ data class ReplyTo(
 enum class MediaType { IMAGE, VIDEO, AUDIO, FILE, NONE }
 
 sealed class ChatItem {
-    data class DateHeader(val dateText: String) : ChatItem()
+    data class DateHeader(val dateText: String, val dayText: String = dateText) : ChatItem()
     data class MessageItem(
         val message: Message,
         val isSent: Boolean,

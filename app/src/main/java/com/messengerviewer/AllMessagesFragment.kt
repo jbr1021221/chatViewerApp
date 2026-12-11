@@ -1,31 +1,34 @@
 package com.messengerviewer
 
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.messengerviewer.unified.ChatPlatform
 import androidx.recyclerview.widget.RecyclerView
-import com.messengerviewer.databinding.FragmentAllMessagesBinding
+import com.messengerviewer.databinding.FragmentMessengerChatBinding
 
 class AllMessagesFragment : Fragment() {
 
-    private var _binding: FragmentAllMessagesBinding? = null
+    private var _binding: FragmentMessengerChatBinding? = null
     private val binding get() = _binding!!
     private val viewModel: ConversationViewModel by activityViewModels()
     private lateinit var searchResults: ChatSearchResults
+    private lateinit var platform: ChatPlatform
     private lateinit var adapter: ChatAdapter
 
     private var floatingDateHideRunnable: Runnable? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FragmentAllMessagesBinding.inflate(inflater, container, false)
+        _binding = FragmentMessengerChatBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -35,14 +38,36 @@ class AllMessagesFragment : Fragment() {
         val prefs = requireContext().getSharedPreferences("settings", 0)
         val hideSenderName = prefs.getBoolean("hide_sender_name", false)
         val theme = ThemeHelper.getTheme(requireContext())
-        val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
+        platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
         val chatStyle = ChatBubbleStyle(requireContext(), platform)
 
-        // Apply theme to fragment backgrounds and search bar
-        binding.rootLayout.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
-        binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
-        binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
+        binding.rootLayout.setBackgroundColor(chatStyle.backgroundColor)
+        binding.searchBar.setBackgroundColor(chatStyle.backgroundColor)
+        val accent = when (platform) {
+            ChatPlatform.MESSENGER -> R.color.stitch_msg_blue
+            ChatPlatform.WHATSAPP -> R.color.stitch_wa_green
+            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_purple
+        }
+        val inputFill = when (platform) {
+            ChatPlatform.MESSENGER -> R.color.stitch_msg_received
+            ChatPlatform.WHATSAPP -> R.color.stitch_wa_bar
+            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_received
+        }
+        fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
+        val inputText = when (platform) {
+            ChatPlatform.MESSENGER -> R.color.stitch_msg_text
+            ChatPlatform.WHATSAPP -> R.color.stitch_wa_text
+            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_text
+        }
+        binding.searchInput.setHintTextColor(ThemeHelper.textSecondary(theme))
+        binding.searchInput.setTextColor(color(inputText))
+        binding.searchInput.backgroundTintList = ColorStateList.valueOf(color(inputFill))
+        binding.searchInput.compoundDrawableTintList = ColorStateList.valueOf(color(accent))
+        binding.jumpToDate.backgroundTintList = ColorStateList.valueOf(color(accent))
+        binding.jumpToDate.imageTintList = ColorStateList.valueOf(Color.WHITE)
+        binding.btnScrollTop.backgroundTintList = ColorStateList.valueOf(color(inputFill))
+        binding.btnScrollTop.imageTintList = ColorStateList.valueOf(color(accent))
+        binding.jumpToDate.setOnClickListener { (requireActivity() as MainActivity).showDatePicker() }
         searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
         if (prefs.getBoolean("has_custom_wallpaper", false)) {
             val file = java.io.File(requireContext().filesDir, "chat_wallpaper.jpg")
@@ -61,21 +86,21 @@ class AllMessagesFragment : Fragment() {
         }
 
         adapter = ChatAdapter(viewModel, hideSenderName, theme, platform)
-        val layoutManager = LinearLayoutManager(requireContext())
+        val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.itemAnimator = null
 
         binding.btnScrollTop.setOnClickListener {
-            binding.recyclerView.scrollToPosition(0)
+            if (adapter.itemCount > 0) binding.recyclerView.scrollToPosition(adapter.itemCount - 1)
             binding.btnScrollTop.visibility = View.GONE
         }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val firstVisible = layoutManager.findFirstVisibleItemPosition()
-                binding.btnScrollTop.visibility = if (firstVisible > 10) View.VISIBLE else View.GONE
+                val lastVisible = layoutManager.findLastVisibleItemPosition()
+                binding.btnScrollTop.visibility = if (lastVisible >= 0 && lastVisible < adapter.itemCount - 3) View.VISIBLE else View.GONE
                 updateFloatingDate(layoutManager)
             }
         })
@@ -99,7 +124,11 @@ class AllMessagesFragment : Fragment() {
         }
 
         viewModel.currentPlayingUri.observe(viewLifecycleOwner) {
-            adapter.notifyDataSetChanged()
+            adapter.refreshVisibleVoiceRows(binding.recyclerView)
+        }
+
+        viewModel.archiveOwner.observe(viewLifecycleOwner) {
+            updateMessages(viewModel.allMessages.value.orEmpty(), binding.searchInput.text.toString().trim(), scrollToLatest = false)
         }
 
         viewModel.starredTimestamps.observe(viewLifecycleOwner) {
@@ -154,7 +183,7 @@ class AllMessagesFragment : Fragment() {
         val firstVisible = layoutManager.findFirstVisibleItemPosition()
         if (firstVisible < 0) return
         val dateText = (firstVisible downTo 0).firstNotNullOfOrNull { index ->
-            (adapter.currentList.getOrNull(index) as? ChatItem.DateHeader)?.dateText
+            (adapter.currentList.getOrNull(index) as? ChatItem.DateHeader)?.dayText
         } ?: return
         binding.tvFloatingDate.text = dateText
         binding.tvFloatingDate.visibility = View.VISIBLE
@@ -165,7 +194,9 @@ class AllMessagesFragment : Fragment() {
 
     private fun updateMessages(messages: List<Message>, query: String, scrollToLatest: Boolean = true) {
         val conversation = viewModel.conversation.value
-        val myName = conversation?.participants?.lastOrNull()?.name ?: ""
+        val owner = viewModel.archiveOwner.value.orEmpty().ifBlank {
+            conversation?.participants?.firstOrNull()?.name.orEmpty()
+        }
         val filtered = if (query.isEmpty()) messages
         else messages.filter {
             it.textContent?.contains(query, ignoreCase = true) == true ||
@@ -173,7 +204,8 @@ class AllMessagesFragment : Fragment() {
         }
         
         adapter.searchQuery = query
-        val newItems = buildChatItems(filtered, myName)
+        val newItems = buildMessengerTimeline(filtered, owner, platform, viewModel.baseFolderUri.value.orEmpty(),
+            viewModel.starredTimestamps.value.orEmpty())
         adapter.submitList(newItems) {
             if (scrollToLatest && query.isEmpty() && newItems.isNotEmpty()) {
                 binding.recyclerView.scrollToPosition(newItems.size - 1)
@@ -185,25 +217,9 @@ class AllMessagesFragment : Fragment() {
         else searchResults.show(query, newItems.indices.filter { newItems[it] is ChatItem.MessageItem })
     }
 
-    private fun buildChatItems(messages: List<Message>, myName: String): List<ChatItem> {
-        val items = mutableListOf<ChatItem>()
-        var lastDate = ""
-        messages.forEach { msg ->
-            val dateStr = viewModel.formatDate(msg.effectiveTimestamp)
-            if (dateStr != lastDate) {
-                items.add(ChatItem.DateHeader(dateStr))
-                lastDate = dateStr
-            }
-            // MY messages → LEFT (isSent = false), OTHER person → RIGHT (isSent = true)
-            val isSent = msg.effectiveSenderName != myName
-            val initial = msg.effectiveSenderName.firstOrNull()?.toString() ?: "?"
-            val isStarred = viewModel.starredTimestamps.value?.contains(msg.effectiveTimestamp) == true
-            items.add(ChatItem.MessageItem(msg, isSent, initial, viewModel.baseFolderUri.value ?: "", isStarred))
-        }
-        return items
-    }
-
     override fun onDestroyView() {
+        floatingDateHideRunnable?.let { _binding?.tvFloatingDate?.removeCallbacks(it) }
+        floatingDateHideRunnable = null
         super.onDestroyView()
         _binding = null
     }
