@@ -77,4 +77,5 @@
     <string name="search_starred_items">Search starred messages</string>
     <string name="empty_link_items">No links found</string>
     <string name="empty_starred_items">Long-press a message and choose Star</string>
+    <string name="hide_conversation_name_summary">Hides the conversation name in the chat toolbar.</string>
 </resources>

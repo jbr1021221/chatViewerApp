@@ -218,7 +218,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hides Jasmin Tarannum_27 from the top toolbar"
+                    android:text="@string/hide_conversation_name_summary"
                     android:textSize="12sp"
                     android:textColor="@color/stitch_on_surface_variant"
                     android:layout_marginTop="4dp" />
