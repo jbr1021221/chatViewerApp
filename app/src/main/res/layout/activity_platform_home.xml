@@ -22,7 +22,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Settings"
             android:src="@drawable/ic_settings"
-            android:tint="@android:color/white" />
+            android:tint="@color/stitch_on_surface" />
     </androidx.appcompat.widget.Toolbar>
 
     <ScrollView
