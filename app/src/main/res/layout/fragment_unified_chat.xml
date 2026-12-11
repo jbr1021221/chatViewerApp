@@ -4,14 +4,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/app_bg">
+    android:background="@color/stitch_background">
 
     <!-- Search bar (hidden by default) -->
     <LinearLayout
+        android:orientation="vertical"
         android:id="@+id/layoutSearch"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#1A1A2E"
+        android:background="@color/stitch_surface"
         android:paddingHorizontal="12dp"
         android:paddingVertical="6dp"
         android:visibility="gone">
@@ -20,23 +21,26 @@
             android:id="@+id/searchInput"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:hint="Search messages..."
+            android:hint="@string/search_archived_messages"
             android:paddingHorizontal="16dp"
             android:background="@drawable/bg_search_input"
+            android:drawableStart="@drawable/ic_archive_search"
+            android:drawablePadding="@dimen/stitch_space_gutter_sm"
             android:textSize="14sp"
-            android:textColor="#111111"
-            android:textColorHint="#888888"
+            android:textColor="@color/stitch_on_surface"
+            android:textColorHint="@color/stitch_on_surface_variant"
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:maxLines="1" />
 
+        <include layout="@layout/include_chat_search_results" />
     </LinearLayout>
 
     <!-- Platform filter chips -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:background="@color/stitch_surface_container_lowest"
         android:scrollbars="none"
         android:paddingVertical="8dp"
         android:paddingHorizontal="8dp"
@@ -62,10 +66,8 @@
                 android:layout_height="wrap_content"
                 android:text="Messenger"
                 android:layout_marginEnd="6dp"
-                app:chipBackgroundColor="#E8F4FF"
                 app:chipStrokeColor="#0084FF"
                 app:chipStrokeWidth="1dp"
-                android:textColor="#0084FF"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 xmlns:app="http://schemas.android.com/apk/res-auto" />
 
@@ -75,25 +77,11 @@
                 android:layout_height="wrap_content"
                 android:text="WhatsApp"
                 android:layout_marginEnd="6dp"
-                app:chipBackgroundColor="#E8F8EF"
                 app:chipStrokeColor="#25D366"
                 app:chipStrokeWidth="1dp"
-                android:textColor="#1A7C4B"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 xmlns:app="http://schemas.android.com/apk/res-auto" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipInstagram"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Instagram"
-                app:chipBackgroundColor="#FAE8F5"
-                app:chipStrokeColor="#C13584"
-                app:chipStrokeWidth="1dp"
-                android:textColor="#C13584"
-                android:enabled="false"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         </LinearLayout>
     </HorizontalScrollView>
@@ -128,7 +116,7 @@
                 android:layout_height="wrap_content"
                 android:text="Loading messages..."
                 android:textSize="14sp"
-                android:textColor="#666666"
+                android:textColor="@color/stitch_on_surface_variant"
                 android:layout_marginTop="12dp" />
 
         </LinearLayout>
@@ -149,7 +137,7 @@
                 android:layout_height="wrap_content"
                 android:text="No messages found"
                 android:textSize="15sp"
-                android:textColor="#888888" />
+                android:textColor="@color/stitch_on_surface_variant" />
 
         </LinearLayout>
 

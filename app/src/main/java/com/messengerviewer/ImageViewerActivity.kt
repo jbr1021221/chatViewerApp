@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.ProgressBar
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
@@ -35,13 +36,22 @@ class ImageViewerActivity : AppCompatActivity() {
         val viewPager = findViewById<ViewPager2>(R.id.viewPager)
         val btnClose = findViewById<ImageButton>(R.id.btnClose)
 
-        val uris = intent.getStringArrayListExtra("uris") ?: arrayListOf()
         val currentUri = intent.getStringExtra("uri")
+        val uris = intent.getStringArrayListExtra("uris").orEmpty().ifEmpty { listOfNotNull(currentUri) }
+        if (uris.isEmpty()) { finish(); return }
         val startIndex = if (currentUri != null) uris.indexOf(currentUri).coerceAtLeast(0) else 0
 
         val adapter = MediaPagerAdapter(uris)
         viewPager.adapter = adapter
-        viewPager.setCurrentItem(startIndex, false)
+        if (savedInstanceState == null) viewPager.setCurrentItem(startIndex, false)
+        val indexLabel = findViewById<TextView>(R.id.photoIndex)
+        fun updateIndex(position: Int) {
+            indexLabel.text = getString(R.string.photo_position, position + 1, uris.size)
+        }
+        updateIndex(viewPager.currentItem)
+        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = updateIndex(position)
+        })
 
         btnClose.setOnClickListener { finish() }
     }
@@ -52,6 +62,7 @@ class ImageViewerActivity : AppCompatActivity() {
         inner class MediaVH(view: View) : RecyclerView.ViewHolder(view) {
             val ivPhoto: ImageView = view.findViewById(R.id.ivPhoto)
             val progressBar: ProgressBar = view.findViewById(R.id.progressBar)
+            var request: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>? = null
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MediaVH {
@@ -61,11 +72,13 @@ class ImageViewerActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: MediaVH, position: Int) {
             val uri = uris[position]
+            clearRequest(holder)
             holder.progressBar.visibility = View.VISIBLE
             
-            Glide.with(holder.ivPhoto.context)
+            holder.request = Glide.with(holder.ivPhoto)
                 .load(Uri.parse(uri))
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .error(R.drawable.ic_image_placeholder)
                 .transition(DrawableTransitionOptions.withCrossFade())
                 .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
                     override fun onResourceReady(resource: android.graphics.drawable.Drawable, transition: com.bumptech.glide.request.transition.Transition<in android.graphics.drawable.Drawable>?) {
@@ -76,14 +89,21 @@ class ImageViewerActivity : AppCompatActivity() {
                         holder.ivPhoto.setImageDrawable(placeholder)
                     }
                     override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?) {
+                        holder.ivPhoto.setImageDrawable(errorDrawable)
                         holder.progressBar.visibility = View.GONE
                     }
                 })
 
-            holder.ivPhoto.setOnClickListener { 
-                // Toggle UI visibility or just finish
-                finish() 
-            }
+        }
+
+        override fun onViewRecycled(holder: MediaVH) {
+            clearRequest(holder)
+            super.onViewRecycled(holder)
+        }
+
+        private fun clearRequest(holder: MediaVH) {
+            holder.request?.let { Glide.with(holder.ivPhoto).clear(it) }
+            holder.request = null
         }
 
         override fun getItemCount() = uris.size

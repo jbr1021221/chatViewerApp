@@ -1,11 +1,8 @@
 package com.messengerviewer
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -20,7 +17,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
-        supportActionBar?.title = "Settings"
+        setSupportActionBar(findViewById(R.id.toolbar))
+        supportActionBar?.setTitle(R.string.archive_settings)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         val prefs = getSharedPreferences("settings", 0)
@@ -79,22 +77,27 @@ class SettingsActivity : AppCompatActivity() {
             updateWallpaperStatus()
         }
 
-        // UI Theme toggle
-        var currentTheme = ThemeHelper.getTheme(this)
-        val layoutThemeToggle = findViewById<LinearLayout>(R.id.layoutThemeToggle)
-        updateThemeLabel(currentTheme)
-        
-        layoutThemeToggle.setOnClickListener {
-            currentTheme = (currentTheme + 1) % 4
-            prefs.edit().putInt("selected_theme", currentTheme)
-                 .putBoolean("use_modern_ui", currentTheme == ThemeHelper.THEME_AURORA || currentTheme == ThemeHelper.THEME_MODERN_DARK)
-                 .apply()
-            updateThemeLabel(currentTheme)
-            applyTheme(currentTheme)
-        }
+        setupAppearance()
+    }
 
-        // Apply theme to the Settings screen itself
-        applyTheme(currentTheme)
+    private fun setupAppearance() {
+        val label = findViewById<TextView>(R.id.tvThemeLabel)
+        label.setText(AppearancePreference.read(this).label)
+        findViewById<View>(R.id.layoutThemeToggle).setOnClickListener {
+            val options = AppearancePreference.entries
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.archive_theme)
+                .setSingleChoiceItems(
+                    options.map { getString(it.label) }.toTypedArray(),
+                    AppearancePreference.read(this).ordinal
+                ) { dialog, which ->
+                    dialog.dismiss()
+                    options[which].apply(this)
+                    label.setText(options[which].label)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     private fun setupChatStyle() {
@@ -115,102 +118,6 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
-        }
-    }
-
-    private fun updateThemeLabel(theme: Int) {
-        val tv = findViewById<TextView>(R.id.tvThemeLabel)
-        val (name, color) = when(theme) {
-            ThemeHelper.THEME_AURORA -> "Aurora — dark violet" to "#A78BFA"
-            ThemeHelper.THEME_MODERN_LIGHT -> "Modern — sleek light" to "#0284C7"
-            ThemeHelper.THEME_MODERN_DARK -> "Modern — AMOLED dark" to "#0A84FF"
-            else -> "UIlily — classic rose" to "#900C3F"
-        }
-        tv.text = name
-        tv.setTextColor(Color.parseColor(color))
-    }
-
-    private fun applyTheme(theme: Int) {
-        ThemeHelper.applyStatusBar(window, theme)
-        // Toolbar (always styled for both themes)
-        supportActionBar?.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(ThemeHelper.toolbarBg(theme))
-        )
-
-        // Walk the layout tree and apply theme colors
-        val rootContent = window.decorView.findViewById<ViewGroup>(android.R.id.content)
-        colorViewGroup(
-            vg = rootContent,
-            bg = ThemeHelper.bg(theme),
-            surface = ThemeHelper.surface(theme),
-            primary = ThemeHelper.primary(theme),
-            textPrimary = ThemeHelper.textPrimary(theme),
-            textSecondary = ThemeHelper.textSecondary(theme),
-            divider = ThemeHelper.divider(theme),
-            theme = theme
-        )
-    }
-
-    /**
-     * Recursively walks the view hierarchy and applies theme colors.
-     * Works for all 4 themes.
-     */
-    private fun colorViewGroup(
-        vg: ViewGroup?,
-        bg: Int, surface: Int, primary: Int,
-        textPrimary: Int, textSecondary: Int, divider: Int,
-        theme: Int
-    ) {
-        if (vg == null) return
-        for (i in 0 until vg.childCount) {
-            val child = vg.getChildAt(i)
-            when {
-                // ScrollView → bg color
-                child is ScrollView -> {
-                    child.setBackgroundColor(bg)
-                    colorViewGroup(child, bg, surface, primary, textPrimary, textSecondary, divider, theme)
-                }
-                // Card-row LinearLayout (originally white) → surface color
-                child is LinearLayout && child.background?.let { d ->
-                    d is android.graphics.drawable.ColorDrawable && d.color == Color.WHITE
-                } == true -> {
-                    child.setBackgroundColor(surface)
-                    colorViewGroup(child, bg, surface, primary, textPrimary, textSecondary, divider, theme)
-                }
-                // Thin divider line
-                child is View && child !is ViewGroup && child.layoutParams?.height == 1 -> {
-                    child.setBackgroundColor(divider)
-                }
-                child is TextView -> {
-                    val text = child.text?.toString() ?: ""
-                    when {
-                        // Section header labels (short ALLCAPS)
-                        text.all { it.isUpperCase() || it.isWhitespace() } && text.length < 20 && text.isNotEmpty() ->
-                            child.setTextColor(primary)
-                        // Setting title (bold, ≥15sp)
-                        child.textSize >= 15f && child.typeface?.isBold == true ->
-                            child.setTextColor(textPrimary)
-                        // Description / hint (< 14sp)
-                        child.textSize < 14f ->
-                            child.setTextColor(textSecondary)
-                        else ->
-                            child.setTextColor(textPrimary)
-                    }
-                }
-                child is Switch -> {
-                    child.thumbTintList = ThemeHelper.tint(primary)
-                }
-                child is ViewGroup -> {
-                    val childBg = child.background as? android.graphics.drawable.ColorDrawable
-                    if (childBg == null || childBg.color == Color.WHITE ||
-                        childBg.color == Color.parseColor("#F5F5F5")) {
-                        child.setBackgroundColor(
-                            if (child is LinearLayout && child.childCount > 1) surface else bg
-                        )
-                    }
-                    colorViewGroup(child, bg, surface, primary, textPrimary, textSecondary, divider, theme)
-                }
-            }
         }
     }
 

@@ -3,10 +3,22 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_chat_search"
+        android:title="@string/search_archived_messages"
+        android:icon="@drawable/ic_archive_search"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_shared_items"
+        android:title="@string/shared_items"
+        android:icon="@drawable/ic_folder"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_open_folder"
         android:title="Open Folder"
         android:icon="@drawable/ic_folder"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_jump_date"

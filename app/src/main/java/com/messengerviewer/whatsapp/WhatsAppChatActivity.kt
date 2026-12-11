@@ -2,6 +2,7 @@ package com.messengerviewer.whatsapp
 
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -10,12 +11,17 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.messengerviewer.ListLoadingState
+import com.messengerviewer.SettingsActivity
+import com.messengerviewer.ThemeHelper
+import com.messengerviewer.ChatStylePreference
+import com.messengerviewer.showArchiveDatePicker
 import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityWhatsappChatBinding
 
 class WhatsAppChatActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityWhatsappChatBinding
+    private lateinit var displayedChatStyle: ChatStylePreference
     val viewModel: WhatsAppViewModel by viewModels()
 
     companion object {
@@ -38,7 +44,8 @@ class WhatsAppChatActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)
 
-        window.statusBarColor = android.graphics.Color.parseColor("#075E54")
+        displayedChatStyle = ChatStylePreference.read(this)
+        ThemeHelper.applyStatusBar(window, ThemeHelper.getTheme(this))
 
         val fileUri = Uri.parse(intent.getStringExtra("file_uri"))
         val folderUriStr = intent.getStringExtra("folder_uri") ?: ""
@@ -48,7 +55,7 @@ class WhatsAppChatActivity : AppCompatActivity() {
 
         // Wire up custom toolbar views
         binding.tvToolbarName.text = contactName
-        binding.tvToolbarSub.text = "tap here for contact info"
+        binding.tvToolbarSub.text = ""
         binding.tvToolbarAvatar.text =
             contactName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
         (binding.tvToolbarAvatar.background.mutate() as? GradientDrawable)
@@ -104,9 +111,24 @@ class WhatsAppChatActivity : AppCompatActivity() {
         return true
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (ChatStylePreference.read(this) != displayedChatStyle) recreate()
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) { onBackPressed(); return true }
-        return super.onOptionsItemSelected(item)
+        val chat = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? WhatsAppChatFragment
+        return when (item.itemId) {
+            android.R.id.home -> { finish(); true }
+            R.id.action_wa_chat_search -> { chat?.focusSearch(); true }
+            R.id.action_wa_jump_date -> {
+                val timestamps = viewModel.conversation.value?.messages.orEmpty().map { it.timestamp }
+                showArchiveDatePicker(this, timestamps) { chat?.jumpToTimestamp(it) }
+                true
+            }
+            R.id.action_wa_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
+            else -> super.onOptionsItemSelected(item)
+        }
     }
 
     override fun onDestroy() {

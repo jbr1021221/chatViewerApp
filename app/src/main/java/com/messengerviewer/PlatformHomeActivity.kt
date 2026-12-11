@@ -2,7 +2,6 @@ package com.messengerviewer
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.messengerviewer.databinding.ActivityPlatformHomeBinding
 import com.messengerviewer.unified.UnifiedPersonListActivity
@@ -17,7 +16,7 @@ class PlatformHomeActivity : AppCompatActivity() {
         binding = ActivityPlatformHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "MessengerViewer"
+        supportActionBar?.setTitle(R.string.archive_home)
 
         applyTheme()
 
@@ -33,10 +32,6 @@ class PlatformHomeActivity : AppCompatActivity() {
             startActivity(Intent(this, UnifiedPersonListActivity::class.java))
         }
 
-        binding.cardMore.setOnClickListener {
-            Toast.makeText(this, "More platforms coming soon", Toast.LENGTH_SHORT).show()
-        }
-
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -50,12 +45,10 @@ class PlatformHomeActivity : AppCompatActivity() {
         binding.tvSubtitle.setTextColor(ThemeHelper.textSecondary(theme))
         binding.tvMessengerLabel.setTextColor(ThemeHelper.textPrimary(theme))
         binding.tvWhatsAppLabel.setTextColor(ThemeHelper.textPrimary(theme))
-        binding.tvMoreLabel.setTextColor(ThemeHelper.textSecondary(theme))
         binding.tvMessengerDesc.setTextColor(ThemeHelper.textSecondary(theme))
         binding.tvWhatsAppDesc.setTextColor(ThemeHelper.textSecondary(theme))
-        binding.tvMoreDesc.setTextColor(ThemeHelper.textSecondary(theme))
-        listOf(binding.cardMessenger, binding.cardWhatsApp, binding.cardUnified, binding.cardMore).forEach {
-            it.setCardBackgroundColor(ThemeHelper.surface(theme))
+        listOf(binding.cardMessenger, binding.cardWhatsApp, binding.cardUnified).forEach {
+            it.setCardBackgroundColor(ThemeHelper.surface2(theme))
         }
         binding.tvUnifiedLabel.setTextColor(ThemeHelper.textPrimary(theme))
         binding.tvUnifiedDesc.setTextColor(ThemeHelper.textSecondary(theme))

@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -40,7 +41,14 @@ class EditPersonActivity : AppCompatActivity() {
         profile = PersonProfileStore.getAll(this).find { it.id == profileId }
             ?: run { finish(); return }
 
-        supportActionBar?.title = "Edit: ${profile!!.displayName}"
+        supportActionBar?.setTitle(R.string.person_edit)
+        val displayName = findViewById<EditText>(R.id.editDisplayName)
+        displayName.setText(profile?.displayName)
+        findViewById<Button>(R.id.saveDisplayName).setOnClickListener {
+            val name = displayName.text.toString().trim()
+            if (name.isEmpty()) displayName.error = getString(R.string.person_name_required)
+            else mutate { copy(displayName = name) }
+        }
 
         tvWAChatStatus = findViewById(R.id.tvWAChatStatus)
         tvWAChatFolderStatus = findViewById(R.id.tvWAChatFolderStatus)

@@ -4,10 +4,11 @@
     <item
         android:id="@+id/action_wa_chat_search"
         android:title="Search"
-        android:icon="@android:drawable/ic_menu_search"
-        app:showAsAction="always" />
+        android:icon="@drawable/ic_archive_search"
+        app:showAsAction="ifRoom" />
     <item
-        android:id="@+id/action_wa_chat_more"
-        android:title="More options"
+        android:id="@+id/action_wa_jump_date"
+        android:title="@string/calendar_jump"
         app:showAsAction="never" />
+    <item android:id="@+id/action_wa_settings" android:title="@string/archive_settings" app:showAsAction="never" />
 </menu>

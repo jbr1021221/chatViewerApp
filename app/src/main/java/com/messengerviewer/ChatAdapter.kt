@@ -30,6 +30,8 @@ class ChatAdapter(
     private val chatPlatform: ChatPlatform = ChatPlatform.MESSENGER
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    var searchQuery: String = ""
+
     var currentList: List<ChatItem> = emptyList()
         private set
 
@@ -117,6 +119,7 @@ class ChatAdapter(
                 if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
             )
             style.body(tvContent, item.isSent, linkify = true, missedCall = missedCall)
+            highlightChatMatches(tvContent, searchQuery)
 
             val reactionsText = msg.reactions?.joinToString(" ") { it.reaction } ?: ""
             tvReactions.visibility = if (reactionsText.isNotEmpty()) View.VISIBLE else View.GONE
@@ -172,6 +175,7 @@ class ChatAdapter(
             tvSender.visibility = if (item.isSent || hideSenderName || stackedAbove) View.GONE else View.VISIBLE
             tvAvatar.visibility = if (item.isSent) View.GONE else if (stackedBelow) View.INVISIBLE else View.VISIBLE
             style.sender(tvSender, item.isSent)
+            highlightChatMatches(tvSender, searchQuery)
             if (!item.isSent) {
                 val avatarBg = tvAvatar.background.mutate() as? GradientDrawable
                 avatarBg?.setColor(ThemeHelper.getAvatarColor(msg.effectiveSenderName, theme != ThemeHelper.THEME_UILILY))

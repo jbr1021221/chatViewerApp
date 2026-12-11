@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
@@ -23,6 +24,8 @@ class WhatsAppChatAdapter(
     private val context: Context,
     chatPlatform: ChatPlatform = ChatPlatform.WHATSAPP
 ) : ListAdapter<WhatsAppChatItem, RecyclerView.ViewHolder>(DiffCB()) {
+
+    var searchQuery = ""
 
     private val style = ChatBubbleStyle(context, chatPlatform)
 
@@ -119,6 +122,7 @@ class WhatsAppChatAdapter(
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)
                     style.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
+                    highlightChatMatches(text, searchQuery)
                     text.setCompoundDrawablesRelativeWithIntrinsicBounds(
                         if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
                     )
@@ -126,6 +130,7 @@ class WhatsAppChatAdapter(
                 row.findViewById<TextView>(R.id.tvSender)?.let { sender ->
                     if (stackedAbove) sender.visibility = View.GONE
                     style.sender(sender, item.isSent)
+                    highlightChatMatches(sender, searchQuery)
                 }
                 val isVisual = media == WhatsAppMediaType.IMAGE || media == WhatsAppMediaType.VIDEO
                 style.time(row.findViewById(R.id.tvTime), item.message.timestamp, item.isSent, onMedia = isVisual)

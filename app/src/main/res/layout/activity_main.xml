@@ -9,15 +9,15 @@
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/app_toolbar"
+        android:background="@color/stitch_surface"
         app:elevation="4dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/app_toolbar"
-            app:titleTextColor="@color/text_on_dark" />
+            android:background="@color/stitch_surface"
+            app:titleTextColor="@color/stitch_on_surface" />
 
 
 
@@ -69,7 +69,7 @@
             android:layout_height="wrap_content"
             android:text="Select the folder containing\nmessage.json and your media/ folder"
             android:textSize="15sp"
-            android:textColor="#CCFFFFFF"
+            android:textColor="@color/stitch_on_surface_variant"
             android:gravity="center"
             android:layout_marginBottom="40dp" />
 
@@ -151,7 +151,7 @@
             android:id="@+id/tvError"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#CCFFFFFF"
+            android:textColor="@color/stitch_on_surface_variant"
             android:textSize="14sp"
             android:gravity="center"
             android:layout_marginBottom="32dp" />

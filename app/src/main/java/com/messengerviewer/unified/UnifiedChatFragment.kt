@@ -1,7 +1,6 @@
 package com.messengerviewer.unified
 
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -13,7 +12,8 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.chip.Chip
+import com.messengerviewer.ChatSearchResults
+import com.messengerviewer.R
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ImageViewerActivity
 import com.messengerviewer.VideoPlayerActivity
@@ -24,6 +24,7 @@ class UnifiedChatFragment : Fragment() {
     private var _binding: FragmentUnifiedChatBinding? = null
     private val binding get() = _binding!!
     private val viewModel: UnifiedChatViewModel by activityViewModels()
+    private lateinit var searchResults: ChatSearchResults
     private lateinit var adapter: UnifiedChatAdapter
     private var currentProfile: PersonProfile? = null
 
@@ -37,6 +38,7 @@ class UnifiedChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
         adapter = UnifiedChatAdapter(
             onPlayAudio = { uri -> viewModel.playAudio(uri) },
             onStopAudio = { viewModel.stopAudio() },
@@ -63,28 +65,8 @@ class UnifiedChatFragment : Fragment() {
             selectChip(null)
             viewModel.filterByPlatform(null)
         }
-        binding.chipMessenger.setOnClickListener {
-            if (!isLinked(ChatPlatform.MESSENGER)) {
-                showUnlinkedToast(ChatPlatform.MESSENGER)
-                selectChip(viewModel.activePlatformFilter.value)
-                return@setOnClickListener
-            }
-            selectChip(ChatPlatform.MESSENGER)
-            viewModel.filterByPlatform(ChatPlatform.MESSENGER)
-        }
-        binding.chipWhatsApp.setOnClickListener {
-            if (!isLinked(ChatPlatform.WHATSAPP)) {
-                showUnlinkedToast(ChatPlatform.WHATSAPP)
-                selectChip(viewModel.activePlatformFilter.value)
-                return@setOnClickListener
-            }
-            selectChip(ChatPlatform.WHATSAPP)
-            viewModel.filterByPlatform(ChatPlatform.WHATSAPP)
-        }
-        binding.chipInstagram.setOnClickListener {
-            Toast.makeText(requireContext(), "Instagram is not supported yet", Toast.LENGTH_SHORT).show()
-            selectChip(viewModel.activePlatformFilter.value)
-        }
+        binding.chipMessenger.setOnClickListener { viewModel.filterByPlatform(ChatPlatform.MESSENGER) }
+        binding.chipWhatsApp.setOnClickListener { viewModel.filterByPlatform(ChatPlatform.WHATSAPP) }
     }
 
     private fun setupSearch() {
@@ -119,21 +101,34 @@ class UnifiedChatFragment : Fragment() {
         }
 
         viewModel.chatItems.observe(viewLifecycleOwner) { items ->
-            adapter.submitList(items)
+            val query = binding.searchInput.text.toString().trim()
+            val previousQuery = adapter.searchQuery
+            adapter.searchQuery = query
+            adapter.submitList(items) {
+                if (_binding != null) {
+                    if (previousQuery != query) adapter.notifyDataSetChanged()
+                    searchResults.show(query, if (query.isBlank()) emptyList() else items.indices.filter {
+                        items[it] is UnifiedChatItem.MessageItem
+                    })
+                    if (query.isBlank() && items.isNotEmpty()) binding.recyclerView.scrollToPosition(items.size - 1)
+                }
+            }
             binding.layoutEmpty.visibility =
                 if (items.isEmpty() && viewModel.loadingState.value != UnifiedLoadingState.LOADING)
                     View.VISIBLE else View.GONE
             updateEmptyMessage()
-            if (items.isNotEmpty()) {
-                binding.recyclerView.scrollToPosition(items.size - 1)
-            }
+
         }
     }
 
     fun toggleSearch() {
         val visible = binding.layoutSearch.visibility == View.VISIBLE
         binding.layoutSearch.visibility = if (visible) View.GONE else View.VISIBLE
-        if (!visible) binding.searchInput.requestFocus()
+        if (!visible) {
+            binding.searchInput.requestFocus()
+            androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, binding.searchInput)
+                .show(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
         else {
             binding.searchInput.text?.clear()
             viewModel.searchMessages("")
@@ -146,17 +141,8 @@ class UnifiedChatFragment : Fragment() {
     }
 
     private fun updateChipAvailability() {
-        styleChip(binding.chipMessenger, isLinked(ChatPlatform.MESSENGER))
-        styleChip(binding.chipWhatsApp, isLinked(ChatPlatform.WHATSAPP))
-        styleChip(binding.chipInstagram, false)
-        binding.chipAll.alpha = 1f
-    }
-
-    private fun styleChip(chip: Chip, linked: Boolean) {
-        chip.alpha = if (linked) 1f else 0.45f
-        chip.setTextColor(if (linked) Color.rgb(40, 40, 40) else Color.rgb(135, 135, 135))
-        chip.isCheckable = true
-        chip.isEnabled = true
+        binding.chipMessenger.visibility = if (isLinked(ChatPlatform.MESSENGER)) View.VISIBLE else View.GONE
+        binding.chipWhatsApp.visibility = if (isLinked(ChatPlatform.WHATSAPP)) View.VISIBLE else View.GONE
     }
 
     private fun isLinked(platform: ChatPlatform): Boolean {
@@ -168,20 +154,10 @@ class UnifiedChatFragment : Fragment() {
         }
     }
 
-    private fun showUnlinkedToast(platform: ChatPlatform) {
-        val name = platform.label()
-        Toast.makeText(
-            requireContext(),
-            "$name is not linked for this chat. Add it from Edit Profile.",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
     private fun selectChip(platform: ChatPlatform?) {
         binding.chipAll.isChecked = platform == null
         binding.chipMessenger.isChecked = platform == ChatPlatform.MESSENGER
         binding.chipWhatsApp.isChecked = platform == ChatPlatform.WHATSAPP
-        binding.chipInstagram.isChecked = false
     }
 
     private fun updateEmptyMessage() {

@@ -9,6 +9,7 @@
 
     <!-- Search bar -->
     <LinearLayout
+        android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="8dp"
@@ -17,14 +18,17 @@
         <EditText
             android:id="@+id/searchInput"
             android:layout_width="match_parent"
-            android:layout_height="36dp"
-            android:hint="Search messages..."
+            android:layout_height="48dp"
+            android:hint="@string/search_archived_messages"
             android:paddingHorizontal="12dp"
             android:background="@drawable/bg_search_input"
+            android:drawableStart="@drawable/ic_archive_search"
+            android:drawablePadding="@dimen/stitch_space_gutter_sm"
             android:textSize="13sp"
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:maxLines="1" />
+        <include layout="@layout/include_chat_search_results" />
     </LinearLayout>
 
     <FrameLayout
@@ -83,7 +87,7 @@
             android:layout_gravity="center"
             android:text="No messages"
             android:textSize="15sp"
-            android:textColor="#888888"
+            android:textColor="@color/stitch_on_surface_variant"
             android:gravity="center"
             android:visibility="gone" />
 

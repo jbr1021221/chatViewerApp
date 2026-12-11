@@ -10,6 +10,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.messengerviewer.R
+import com.messengerviewer.ChatSearchResults
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.unified.ChatPlatform
@@ -21,6 +23,7 @@ class WhatsAppChatFragment : Fragment() {
     private var _binding: FragmentWhatsappChatBinding? = null
     private val binding get() = _binding!!
     private val viewModel: WhatsAppViewModel by activityViewModels()
+    private lateinit var searchResults: ChatSearchResults
     private lateinit var chatAdapter: WhatsAppChatAdapter
     private var allItems: List<WhatsAppChatItem> = emptyList()
 
@@ -32,6 +35,7 @@ class WhatsAppChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
         val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.WHATSAPP)
         val style = ChatBubbleStyle(requireContext(), platform)
         chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform)
@@ -73,7 +77,7 @@ class WhatsAppChatFragment : Fragment() {
             allItems = items
             val query = binding.searchInput.text?.toString()?.trim()?.lowercase() ?: ""
             submitFiltered(query)
-            if (items.isNotEmpty()) {
+            if (items.isNotEmpty() && query.isBlank()) {
                 binding.recyclerView.post {
                     binding.recyclerView.scrollToPosition(chatAdapter.itemCount - 1)
                 }
@@ -110,7 +114,32 @@ class WhatsAppChatFragment : Fragment() {
                 }
             }
         }
-        chatAdapter.submitList(filtered)
+        val previousQuery = chatAdapter.searchQuery
+        chatAdapter.searchQuery = query
+        chatAdapter.submitList(filtered) {
+            if (_binding != null) {
+                if (previousQuery != query) chatAdapter.notifyDataSetChanged()
+                searchResults.show(query, if (query.isBlank()) emptyList() else filtered.indices.toList())
+            }
+        }
+    }
+
+    fun focusSearch() {
+        val input = _binding?.searchInput ?: return
+        input.requestFocus()
+        androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, input)
+            .show(androidx.core.view.WindowInsetsCompat.Type.ime())
+    }
+
+    fun jumpToTimestamp(timestamp: Long) {
+        val input = _binding?.searchInput ?: return
+        input.text?.clear()
+        val index = allItems.indexOfFirst {
+            it is WhatsAppChatItem.MessageItem && it.message.timestamp >= timestamp
+        }
+        if (index >= 0) chatAdapter.submitList(allItems) {
+            _binding?.recyclerView?.scrollToPosition(index)
+        }
     }
 
     private fun updateFloatingDate(firstVisiblePosition: Int) {

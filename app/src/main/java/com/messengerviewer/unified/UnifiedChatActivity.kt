@@ -46,7 +46,7 @@ class UnifiedChatActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, "Search")
-            .setIcon(android.R.drawable.ic_menu_search)
+            .setIcon(R.drawable.ic_archive_search)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(Menu.NONE, MENU_EDIT, Menu.NONE, "Edit sources")
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
@@ -70,9 +70,8 @@ class UnifiedChatActivity : AppCompatActivity() {
     private fun loadCurrentProfile() {
         val profile = PersonProfileStore.getAll(this).find { it.id == currentProfileId }
             ?: run { finish(); return }
-        val platformCount = listOfNotNull(profile.whatsappFileUri, profile.messengerFileUri).size
         supportActionBar?.title = profile.displayName
-        supportActionBar?.subtitle = "$platformCount platform${if (platformCount != 1) "s" else ""} linked"
+        supportActionBar?.subtitle = getString(R.string.person_unified_timeline)
 
         if (profile != lastLoadedProfile) {
             lastLoadedProfile = profile

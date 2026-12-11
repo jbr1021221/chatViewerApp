@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.InAppFolderPickerActivity
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.R
+import com.messengerviewer.ThemeHelper
 import com.messengerviewer.databinding.ActivityWhatsappListBinding
 import java.text.SimpleDateFormat
 import java.util.*
@@ -70,7 +71,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
 
-        binding.btnSelectFolder.text = "+ Add WhatsApp Export"
+        binding.btnChangeFolder.setOnClickListener { launchFolderPicker() }
         binding.btnSelectFolder.setOnClickListener { launchFolderPicker() }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
@@ -205,17 +206,10 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
     }
 
     private fun applyTheme() {
-        // WA screen always uses WA brand colors regardless of app theme
-        window.statusBarColor = android.graphics.Color.parseColor("#075E54")
-        binding.toolbar.setBackgroundColor(android.graphics.Color.parseColor("#075E54"))
-        binding.root.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.layoutWelcome.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.layoutLoading.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.layoutContent.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.recyclerView.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.layoutStats.setBackgroundColor(android.graphics.Color.WHITE)
-        binding.layoutSearch.setBackgroundColor(android.graphics.Color.parseColor("#F0F2F5"))
-        binding.tvCount.setTextColor(android.graphics.Color.parseColor("#8696A0"))
+        val theme = ThemeHelper.getTheme(this)
+        ThemeHelper.applyStatusBar(window, theme)
+        ThemeHelper.applySearchField(binding.searchInput, theme)
+        binding.tvCount.setTextColor(ThemeHelper.textSecondary(theme))
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -290,7 +284,7 @@ class WhatsAppConversationListAdapter(
 
             tvName.text = s.contactName
             tvPreview.text = s.lastMessage.ifEmpty { "No messages" }
-            tvCount.visibility = View.GONE
+            tvCount.text = itemView.resources.getQuantityString(R.plurals.archived_message_count, s.messageCount, s.messageCount)
 
             val timeStr = if (s.lastTimestamp > 0L) formatWhatsAppTime(s.lastTimestamp) else ""
             tvTime.text = timeStr

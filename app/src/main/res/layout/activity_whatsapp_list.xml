@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="@color/stitch_surface_container_lowest">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/app_toolbar"
-        app:titleTextColor="@color/text_on_dark"
+        android:background="@color/stitch_surface"
+        app:titleTextColor="@color/stitch_on_surface"
         app:title="WhatsApp"
         app:titleTextAppearance="@style/TextAppearance.AppCompat.Title" />
 
@@ -24,7 +24,7 @@
         android:orientation="vertical"
         android:gravity="center"
         android:padding="32dp"
-        android:background="#FFFFFF">
+        android:background="@color/stitch_surface_container_lowest">
 
         <ImageView
             android:layout_width="96dp"
@@ -39,7 +39,7 @@
             android:text="Your WhatsApp Chats"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="#111111"
+            android:textColor="@color/stitch_on_surface"
             android:layout_marginTop="20dp" />
 
         <TextView
@@ -70,7 +70,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="#FFFFFF"
+        android:background="@color/stitch_surface_container_lowest"
         android:visibility="gone">
 
         <ProgressBar
@@ -92,7 +92,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#FFFFFF"
+        android:background="@color/stitch_surface_container_lowest"
         android:visibility="gone">
 
         <!-- Search bar (WA-style pill, gray bg) — hidden until search icon tapped -->
@@ -100,10 +100,10 @@
             android:id="@+id/layoutSearch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#F0F2F5"
+            android:background="@color/stitch_surface"
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
-            android:visibility="gone">
+            android:visibility="visible">
 
             <EditText
                 android:id="@+id/searchInput"
@@ -113,7 +113,7 @@
                 android:paddingHorizontal="16dp"
                 android:background="@drawable/bg_search_input"
                 android:textSize="14sp"
-                android:textColor="#111111"
+                android:textColor="@color/stitch_on_surface"
                 android:textColorHint="#8696A0"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
@@ -121,6 +121,15 @@
         </LinearLayout>
 
         <!-- Stats row -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChangeFolder"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/stitch_space_page_margin"
+            android:text="@string/change_archive_folder"
+            app:icon="@drawable/ic_folder" />
+
         <LinearLayout
             android:id="@+id/layoutStats"
             android:layout_width="match_parent"
@@ -129,7 +138,7 @@
             android:gravity="center_vertical"
             android:paddingHorizontal="16dp"
             android:paddingVertical="6dp"
-            android:background="#FFFFFF">
+            android:background="@color/stitch_surface_container_lowest">
 
             <TextView
                 android:id="@+id/tvCount"
@@ -150,7 +159,7 @@
                 android:id="@+id/recyclerView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="#FFFFFF" />
+                android:background="@color/stitch_surface_container_lowest" />
 
             <TextView
                 android:id="@+id/tvEmpty"

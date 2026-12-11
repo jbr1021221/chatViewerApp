@@ -61,14 +61,14 @@ class InAppFolderPickerActivity : AppCompatActivity() {
 
     private fun navigateTo(dir: File) {
         currentDir = dir
-        supportActionBar?.title = dir.name
+        supportActionBar?.setTitle(R.string.choose_archive_folder)
         binding.tvCurrentPath.text = dir.absolutePath
-        binding.btnSelectThisFolder.text = "Select '${dir.name}'"
+        binding.btnSelectThisFolder.setText(R.string.select_archive_folder)
 
         val items = mutableListOf<FolderItem>()
 
         if (dir.parentFile != null) {
-            items.add(FolderItem(".. (Up)", dir.parentFile!!, isParent = true))
+            items.add(FolderItem(getString(R.string.parent_folder), dir.parentFile!!, isParent = true))
         }
 
         val fileList = dir.listFiles() ?: emptyArray()
@@ -105,16 +105,9 @@ class InAppFolderPickerActivity : AppCompatActivity() {
         val txtCount = allFiles.count { it.name.lowercase().endsWith(".txt") }
         val opusCount = allFiles.count { it.name.lowercase().endsWith(".opus") }
         binding.tvHint.text = when {
-            txtCount > 0 && opusCount > 0 ->
-                "✓ Found $txtCount chat file(s) and $opusCount voice message(s)\n" +
-                "Tap 'Select' to use this folder"
-            txtCount > 0 ->
-                "✓ Found $txtCount chat file(s) — tap Select"
-            opusCount > 0 ->
-                "Found $opusCount voice files but no .txt chat file here.\n" +
-                "The .txt and .opus must be in the SAME folder."
-            else ->
-                "No chat files here — browse into a subfolder"
+            txtCount > 0 -> resources.getQuantityString(R.plurals.whatsapp_exports_found, txtCount, txtCount)
+            opusCount > 0 -> getString(R.string.export_folder_voice_only)
+            else -> getString(R.string.export_folder_no_whatsapp)
         }
         binding.tvHint.setTextColor(
             if (txtCount > 0) 0xFF25D366.toInt() else 0xFFCC4444.toInt()

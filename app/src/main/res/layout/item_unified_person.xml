@@ -6,9 +6,9 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="12dp"
     android:layout_marginVertical="5dp"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="@dimen/stitch_radius_lg"
     app:cardElevation="2dp"
-    app:cardBackgroundColor="#FFFFFF"
+    app:cardBackgroundColor="@color/stitch_surface_container_lowest"
     android:clickable="true"
     android:focusable="true">
 
@@ -73,7 +73,7 @@
                 android:layout_height="wrap_content"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#111111"
+                android:textColor="@color/stitch_on_surface"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="13sp"
-                android:textColor="#888888"
+                android:textColor="@color/stitch_on_surface_variant"
                 android:layout_marginTop="3dp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -94,7 +94,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="11sp"
-            android:textColor="#AAAAAA"
+            android:textColor="@color/stitch_on_surface_variant"
             android:layout_marginStart="8dp" />
 
     </LinearLayout>

@@ -19,6 +19,7 @@ class AllMessagesFragment : Fragment() {
     private var _binding: FragmentAllMessagesBinding? = null
     private val binding get() = _binding!!
     private val viewModel: ConversationViewModel by activityViewModels()
+    private lateinit var searchResults: ChatSearchResults
     private lateinit var adapter: ChatAdapter
 
     private var floatingDateHideRunnable: Runnable? = null
@@ -42,7 +43,7 @@ class AllMessagesFragment : Fragment() {
         binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
         binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
         binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
-        binding.searchInput.background = null
+        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
         if (prefs.getBoolean("has_custom_wallpaper", false)) {
             val file = java.io.File(requireContext().filesDir, "chat_wallpaper.jpg")
             if (file.exists()) {
@@ -148,6 +149,13 @@ class AllMessagesFragment : Fragment() {
         }, 400) // Delay slightly for scroll completion
     }
 
+    fun focusSearch() {
+        val search = _binding?.searchInput ?: return
+        search.requestFocus()
+        androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, search)
+            .show(androidx.core.view.WindowInsetsCompat.Type.ime())
+    }
+
     private fun updateFloatingDate(layoutManager: LinearLayoutManager) {
         val firstVisible = layoutManager.findFirstVisibleItemPosition()
         if (firstVisible < 0) return
@@ -171,6 +179,7 @@ class AllMessagesFragment : Fragment() {
                     it.effectiveSenderName.contains(query, ignoreCase = true)
         }
         
+        adapter.searchQuery = query
         val newItems = buildChatItems(filtered, myName)
         adapter.submitList(newItems) {
             if (query.isEmpty() && newItems.isNotEmpty()) {
@@ -179,6 +188,8 @@ class AllMessagesFragment : Fragment() {
         }
         
         binding.tvEmpty.visibility = if (newItems.isEmpty()) View.VISIBLE else View.GONE
+        if (query.isEmpty()) searchResults.show(query, emptyList())
+        else searchResults.show(query, newItems.indices.filter { newItems[it] is ChatItem.MessageItem })
     }
 
     private fun buildChatItems(messages: List<Message>, myName: String): List<ChatItem> {

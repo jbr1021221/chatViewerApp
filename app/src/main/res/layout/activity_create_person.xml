@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F0F2F5">
+    android:background="@color/stitch_surface">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="#1A1A2E"
-        app:titleTextColor="@android:color/white" />
+        android:background="@color/stitch_surface"
+        app:titleTextColor="@color/stitch_on_surface" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -31,9 +31,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="#FFFFFF">
+                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -46,7 +46,7 @@
                         android:layout_height="wrap_content"
                         android:text="Display Name"
                         android:textSize="12sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:textStyle="bold"
                         android:layout_marginBottom="8dp" />
 
@@ -56,7 +56,7 @@
                         android:layout_height="wrap_content"
                         android:hint="e.g. Alice"
                         android:textSize="16sp"
-                        android:textColor="#111111"
+                        android:textColor="@color/stitch_on_surface"
                         android:inputType="textPersonName"
                         android:maxLines="1"
                         android:background="@null"
@@ -65,14 +65,21 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/stitch_space_gutter_sm"
+                android:text="@string/person_chat_export" android:textAppearance="@style/TextAppearance.Stitch.TitleMd" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/stitch_space_gutter_md"
+                android:text="@string/person_export_summary" android:textAppearance="@style/TextAppearance.Stitch.BodySm" />
+
             <!-- WhatsApp card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="#FFFFFF">
+                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -119,7 +126,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="12sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="6dp"
                         android:maxLines="1"
                         android:ellipsize="middle"
@@ -142,7 +149,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="4dp"
                         android:text="No folder selected"
                         android:visibility="visible" />
@@ -163,7 +170,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="4dp"
                         android:text="No extra media folder selected"
                         android:visibility="visible" />
@@ -176,9 +183,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="#FFFFFF">
+                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -225,7 +232,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="12sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="6dp"
                         android:maxLines="1"
                         android:ellipsize="middle"
@@ -248,7 +255,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="4dp"
                         android:text="No folder selected"
                         android:visibility="visible" />
@@ -269,7 +276,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="4dp"
                         android:text="No extra media folder selected"
                         android:visibility="visible" />
@@ -277,58 +284,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Instagram card (coming soon) -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
-                android:alpha="0.5"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:cardBackgroundColor="#FFFFFF">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_instagram"
-                            android:contentDescription="Instagram" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Instagram"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="#C13584"
-                            android:layout_marginStart="8dp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Coming Soon"
-                            android:textSize="12sp"
-                            android:textColor="#C13584"
-                            android:background="@drawable/bg_date_chip"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="3dp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>
@@ -338,7 +294,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="16dp"
-        android:background="#FFFFFF"
+        android:background="@color/stitch_surface_container_lowest"
         android:elevation="8dp">
 
         <com.google.android.material.button.MaterialButton

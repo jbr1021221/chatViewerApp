@@ -20,7 +20,7 @@
             android:text="Collapse All"
             android:textSize="14sp"
             app:cornerRadius="20dp"
-            android:backgroundTint="@color/primary"
+            android:backgroundTint="@color/stitch_primary"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
     </LinearLayout>
 
@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:text="No image messages"
                 android:textSize="15sp"
-                android:textColor="#888888"
+                android:textColor="@color/stitch_on_surface_variant"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </FrameLayout>

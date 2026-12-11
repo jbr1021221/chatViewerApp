@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
 import java.io.File
@@ -31,6 +32,8 @@ class UnifiedChatAdapter(
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
+
+    var searchQuery = ""
 
     private val styles = mutableMapOf<ChatPlatform, ChatBubbleStyle>()
 
@@ -103,10 +106,12 @@ class UnifiedChatAdapter(
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
                     if (stackedAbove || message.isSent) it.visibility = View.GONE
                     style.sender(it, false)
+                    highlightChatMatches(it, searchQuery)
                 }
                 row.findViewById<TextView>(R.id.tvText)?.let {
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)
+                    highlightChatMatches(it, searchQuery)
                     it.setCompoundDrawablesRelativeWithIntrinsicBounds(
                         if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
                     )

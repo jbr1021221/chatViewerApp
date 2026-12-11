@@ -2,6 +2,8 @@ package com.messengerviewer
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
+import androidx.core.view.WindowCompat
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.widget.EditText
@@ -45,30 +47,30 @@ object ThemeHelper {
     const val AURORA_BUBBLE_RECV  = "#1E1B32"
 
     // ── Palette: Modern Light (New) ──────────────────────────────────────────
-    const val MODERN_LIGHT_BG           = "#F3F4F6"
+    const val MODERN_LIGHT_BG           = "#F9F9FF"
     const val MODERN_LIGHT_SURFACE      = "#FFFFFF"
-    const val MODERN_LIGHT_SURFACE2     = "#E5E7EB"
-    const val MODERN_LIGHT_PRIMARY      = "#0EA5E9" // modern sky blue
-    const val MODERN_LIGHT_PRIMARY_DARK = "#0284C7"
-    const val MODERN_LIGHT_TEXT_PRIMARY = "#111827"
-    const val MODERN_LIGHT_TEXT_SECONDARY="#6B7280"
-    const val MODERN_LIGHT_TEXT_HINT    = "#9CA3AF"
-    const val MODERN_LIGHT_DIVIDER      = "#D1D5DB"
-    const val MODERN_LIGHT_TOOLBAR      = "#FFFFFF"
+    const val MODERN_LIGHT_SURFACE2     = "#EBEDF8"
+    const val MODERN_LIGHT_PRIMARY      = "#005BB3"
+    const val MODERN_LIGHT_PRIMARY_DARK = "#315182"
+    const val MODERN_LIGHT_TEXT_PRIMARY = "#181C23"
+    const val MODERN_LIGHT_TEXT_SECONDARY="#414754"
+    const val MODERN_LIGHT_TEXT_HINT    = "#717786"
+    const val MODERN_LIGHT_DIVIDER      = "#C0C6D6"
+    const val MODERN_LIGHT_TOOLBAR      = "#F9F9FF"
     const val MODERN_LIGHT_BUBBLE_SENT  = "#0EA5E9"
     const val MODERN_LIGHT_BUBBLE_RECV  = "#FFFFFF"
 
     // ── Palette: Modern Dark (New) ───────────────────────────────────────────
-    const val MODERN_DARK_BG           = "#000000" // pure AMOLED black
-    const val MODERN_DARK_SURFACE      = "#1C1C1E" // solid dark gray
-    const val MODERN_DARK_PRIMARY      = "#0A84FF" // modern neon blue
-    const val MODERN_DARK_PRIMARY_LIGHT= "#5E5CE6" 
-    const val MODERN_DARK_PRIMARY_MID  = "#312E81"
-    const val MODERN_DARK_TEXT_PRIMARY = "#FFFFFF"
-    const val MODERN_DARK_TEXT_SECONDARY="#EBEBF5" // alpha white
-    const val MODERN_DARK_TEXT_HINT    = "#8E8E93"
-    const val MODERN_DARK_DIVIDER      = "#38383A"
-    const val MODERN_DARK_TOOLBAR      = "#1C1C1E"
+    const val MODERN_DARK_BG           = "#10131B"
+    const val MODERN_DARK_SURFACE      = "#181C23"
+    const val MODERN_DARK_PRIMARY      = "#A9C7FF"
+    const val MODERN_DARK_PRIMARY_LIGHT= "#97B6EE"
+    const val MODERN_DARK_PRIMARY_MID  = "#264778"
+    const val MODERN_DARK_TEXT_PRIMARY = "#E0E2ED"
+    const val MODERN_DARK_TEXT_SECONDARY="#C0C6D6"
+    const val MODERN_DARK_TEXT_HINT    = "#8A91A0"
+    const val MODERN_DARK_DIVIDER      = "#414754"
+    const val MODERN_DARK_TOOLBAR      = "#10131B"
     const val MODERN_DARK_BUBBLE_SENT  = "#0A84FF"
     const val MODERN_DARK_BUBBLE_RECV  = "#2C2C2E"
 
@@ -80,12 +82,8 @@ object ThemeHelper {
     const val THEME_MODERN_DARK = 3
 
     fun getTheme(context: Context): Int {
-        val prefs = context.getSharedPreferences("settings", 0)
-        // Check new property first
-        val themePref = prefs.getInt("selected_theme", -1)
-        if (themePref != -1) return themePref
-        // Fallback to old property for backward compatibility
-        return if (prefs.getBoolean("use_modern_ui", false)) THEME_AURORA else THEME_UILILY
+        val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return if (nightMode == Configuration.UI_MODE_NIGHT_YES) THEME_MODERN_DARK else THEME_MODERN_LIGHT
     }
 
     /** 
@@ -125,7 +123,7 @@ object ThemeHelper {
     /** Subtle second surface */
     fun surface2(isAurora: Boolean): Int = surface2(if (isAurora) THEME_AURORA else THEME_UILILY)
     fun surface2(theme: Int) = Color.parseColor(when(theme) {
-        THEME_AURORA -> AURORA_SURFACE; THEME_MODERN_DARK -> MODERN_DARK_SURFACE; THEME_MODERN_LIGHT -> MODERN_LIGHT_SURFACE2; else -> UILILY_SURFACE2
+        THEME_AURORA -> AURORA_SURFACE; THEME_MODERN_DARK -> "#262A32"; THEME_MODERN_LIGHT -> MODERN_LIGHT_SURFACE2; else -> UILILY_SURFACE2
     })
 
     /** Primary brand color */
@@ -170,13 +168,14 @@ object ThemeHelper {
         THEME_AURORA -> AURORA_PRIMARY_MID; THEME_MODERN_DARK -> MODERN_DARK_PRIMARY_MID; THEME_MODERN_LIGHT -> MODERN_LIGHT_PRIMARY_DARK; else -> UILILY_PRIMARY_DARK
     })
 
-    /** Toolbar background — always the unified dark navy across all screens */
-    fun toolbarBg(isAurora: Boolean): Int = Color.parseColor("#1A1A2E")
-    fun toolbarBg(theme: Int): Int = Color.parseColor("#1A1A2E")
+    fun toolbarBg(isAurora: Boolean): Int = toolbarBg(if (isAurora) THEME_MODERN_DARK else THEME_MODERN_LIGHT)
+    fun toolbarBg(theme: Int): Int = Color.parseColor(
+        if (theme == THEME_MODERN_DARK || theme == THEME_AURORA) MODERN_DARK_TOOLBAR else MODERN_LIGHT_TOOLBAR
+    )
 
     /** Toolbar title/icon color */
     fun toolbarText(isAurora: Boolean): Int = toolbarText(if (isAurora) THEME_AURORA else THEME_UILILY)
-    fun toolbarText(theme: Int) = if (theme == THEME_UILILY || theme == THEME_AURORA || theme == THEME_MODERN_DARK) Color.WHITE else Color.parseColor(MODERN_LIGHT_TEXT_PRIMARY)
+    fun toolbarText(theme: Int) = textPrimary(theme)
 
     /** Tab indicator / active tab color */
     fun tabIndicator(isAurora: Boolean): Int = tabIndicator(if (isAurora) THEME_AURORA else THEME_UILILY)
@@ -196,17 +195,14 @@ object ThemeHelper {
         actionBar?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(toolbarBg(theme)))
     }
 
-    /** Sets the status bar to the unified dark color across all screens. */
     fun applyStatusBar(window: android.view.Window, isAurora: Boolean) {
-        applyStatusBar(window, 0)
+        applyStatusBar(window, if (isAurora) THEME_MODERN_DARK else THEME_MODERN_LIGHT)
     }
+
     fun applyStatusBar(window: android.view.Window, theme: Int) {
-        window.statusBarColor = Color.parseColor("#12122A")
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            val flags = window.decorView.systemUiVisibility
-            window.decorView.systemUiVisibility =
-                flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-        }
+        window.statusBarColor = toolbarBg(theme)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            theme != THEME_MODERN_DARK && theme != THEME_AURORA
     }
 
     /** Styles an avatar TextView circle for the active theme. */

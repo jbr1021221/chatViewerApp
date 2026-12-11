@@ -1,7 +1,6 @@
 package com.messengerviewer
 
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
@@ -10,9 +9,10 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.tabs.TabLayoutMediator
+import androidx.activity.addCallback
+import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.tabs.TabLayout
 import com.messengerviewer.databinding.ActivityMainBinding
-import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         displayedChatStyle = ChatStylePreference.read(this)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         setupViewPager()
         observeViewModel()
@@ -60,6 +61,16 @@ class MainActivity : AppCompatActivity() {
             viewModel.loadConversation(this, Uri.parse(fileUriStr), Uri.parse(folderUriStr))
         }
 
+        onBackPressedDispatcher.addCallback(this, enabled = false) {
+            binding.viewPager.setCurrentItem(0, false)
+        }.also { callback ->
+            binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    callback.isEnabled = position > 0
+                }
+            })
+        }
+
         viewModel.isJumping.observe(this) { jumping ->
             if (jumping) {
                 binding.jumpOverlay.visibility = View.VISIBLE
@@ -76,13 +87,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViewPager() {
-        val adapter = ConversationPagerAdapter(this)
-        binding.viewPager.adapter = adapter
-        val tabLabels = listOf("All", "Voice", "Video", "Images", "Links", "Starred")
+        binding.viewPager.adapter = ConversationPagerAdapter(this)
+        binding.viewPager.isUserInputEnabled = false
+        val labels = listOf(R.string.shared_voice, R.string.shared_videos, R.string.shared_images,
+            R.string.shared_links, R.string.shared_starred)
+        labels.forEach { binding.tabLayout.addTab(binding.tabLayout.newTab().setText(it)) }
+        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                if (binding.viewPager.currentItem > 0) binding.viewPager.setCurrentItem(tab.position + 1, false)
+            }
 
-        TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = tabLabels[position]
-        }.attach()
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                binding.tabLayout.visibility = if (position > 0) View.VISIBLE else View.GONE
+                if (position > 0) binding.tabLayout.getTabAt(position - 1)?.select()
+                updateHeader()
+                invalidateOptionsMenu()
+            }
+        })
     }
 
     private fun observeViewModel() {
@@ -90,7 +115,7 @@ class MainActivity : AppCompatActivity() {
             when (state) {
                 LoadingState.IDLE -> showLayout(welcome = true)
                 LoadingState.LOADING -> showLayout(loading = true)
-                LoadingState.SUCCESS -> { showLayout(content = true); updateHeader() }
+                LoadingState.SUCCESS -> { showLayout(content = true); updateHeader(); invalidateOptionsMenu() }
                 LoadingState.ERROR -> showLayout(error = true)
                 null -> {}
             }
@@ -104,12 +129,17 @@ class MainActivity : AppCompatActivity() {
     ) {
         binding.layoutWelcome.visibility = if (welcome) View.VISIBLE else View.GONE
         binding.layoutLoading.visibility = if (loading) View.VISIBLE else View.GONE
-        binding.tabLayout.visibility = if (content) View.VISIBLE else View.GONE
+        binding.tabLayout.visibility = if (content && binding.viewPager.currentItem > 0) View.VISIBLE else View.GONE
         binding.viewPager.visibility = if (content) View.VISIBLE else View.GONE
         binding.layoutError.visibility = if (error) View.VISIBLE else View.GONE
     }
 
     private fun updateHeader() {
+        if (binding.viewPager.currentItem > 0) {
+            supportActionBar?.setTitle(R.string.shared_items)
+            supportActionBar?.subtitle = null
+            return
+        }
         val conversation = viewModel.conversation.value ?: return
         val count = viewModel.allMessages.value?.size ?: 0
 
@@ -139,8 +169,8 @@ class MainActivity : AppCompatActivity() {
         // Tab layout
         binding.tabLayout.setBackgroundColor(ThemeHelper.toolbarBg(theme))
         binding.tabLayout.setTabTextColors(
-            Color.parseColor("#B3FFFFFF"), // Unselected: 70% white
-            Color.WHITE                      // Selected: pure white
+            ThemeHelper.textSecondary(theme),
+            ThemeHelper.primary(theme)
         )
         binding.tabLayout.setSelectedTabIndicatorColor(ThemeHelper.tabIndicator(theme))
     }
@@ -150,8 +180,22 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS
+        for (action in listOf(R.id.action_chat_search, R.id.action_shared_items, R.id.action_jump_date, R.id.action_stats)) {
+            menu.findItem(action)?.isVisible = timeline
+        }
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            android.R.id.home -> { onBackPressedDispatcher.onBackPressed(); true }
+            R.id.action_chat_search -> {
+                (supportFragmentManager.findFragmentByTag("f0") as? AllMessagesFragment)?.focusSearch()
+                true
+            }
+            R.id.action_shared_items -> { binding.viewPager.setCurrentItem(1, false); true }
             R.id.action_open_folder -> { folderPickerLauncher.launch(null); true }
             R.id.action_jump_date -> { showDatePicker(); true }
             R.id.action_stats -> { StatsDialogFragment().show(supportFragmentManager, "stats"); true }
@@ -161,31 +205,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showDatePicker() {
-        val allMsg = viewModel.allMessages.value ?: return
-        if (allMsg.isEmpty()) return
-
-        val calendar = Calendar.getInstance()
-        // Default to the last message date
-        calendar.timeInMillis = allMsg.last().effectiveTimestamp
-
-        val minTs = allMsg.first().effectiveTimestamp
-        val maxTs = allMsg.last().effectiveTimestamp
-
-        val dialog = android.app.DatePickerDialog(
-            this,
-            { _, year, month, day ->
-                val selected = Calendar.getInstance().apply {
-                    set(year, month, day, 0, 0, 0)
-                }
-                viewModel.performJump(selected.timeInMillis)
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-        
-        dialog.datePicker.minDate = minTs
-        dialog.datePicker.maxDate = maxTs
-        dialog.show()
+        val timestamps = viewModel.allMessages.value.orEmpty().map(Message::effectiveTimestamp)
+        showArchiveDatePicker(this, timestamps, viewModel::performJump)
     }
 }

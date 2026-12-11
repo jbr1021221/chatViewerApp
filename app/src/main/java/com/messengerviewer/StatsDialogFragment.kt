@@ -1,6 +1,5 @@
 package com.messengerviewer
 
-import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -9,23 +8,30 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.cardview.widget.CardView
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 class StatsDialogFragment : DialogFragment() {
 
     private val viewModel: ConversationViewModel by activityViewModels()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setStyle(STYLE_NORMAL, android.R.style.Theme_Material_Light_NoActionBar)
-    }
-
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.fragment_stats, container, false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -68,16 +74,28 @@ class StatsDialogFragment : DialogFragment() {
 
         tvTotalMessages.text = String.format("%,d", allMsgs.size)
 
-        // Date range
-        val startTs = allMsgs.first().effectiveTimestamp
-        val endTs = allMsgs.last().effectiveTimestamp
-        val startDate = ThemeHelper.formatDate(startTs)
-        val endDate = ThemeHelper.formatDate(endTs)
-        tvDateRange.text = "From $startDate to $endDate"
-
-        val diffDays = ((endTs - startTs) / (1000 * 60 * 60 * 24)).coerceAtLeast(1)
-        val msgsPerDay = allMsgs.size / diffDays
-        tvDuration.text = "Chat duration: $diffDays days\n(Average %d msgs/day)".format(msgsPerDay)
+        val zone = ZoneId.systemDefault()
+        val days = allMsgs.asSequence().map { it.effectiveTimestamp }.filter { it > 0 }
+            .map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+            .groupingBy { it }.eachCount()
+        val first = days.keys.minOrNull()
+        val last = days.keys.maxOrNull()
+        val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        if (first != null && last != null) {
+            tvDateRange.text = getString(R.string.archive_insights_date_range, first.format(dateFormat), last.format(dateFormat))
+            val span = ChronoUnit.DAYS.between(first, last) + 1
+            val busiest = days.maxByOrNull { it.value }?.key
+            tvDuration.text = getString(
+                R.string.archive_insights_activity, span, days.size, busiest?.format(dateFormat).orEmpty(),
+                days.values.sum().toDouble() / days.size
+            )
+        }
+        val title = view.findViewById<TextView>(R.id.insightsConversation)
+        val hidden = requireContext().getSharedPreferences("settings", 0)
+            .getBoolean("hide_participant_name", false)
+        val conversation = viewModel.conversation.value
+        val thread = conversation?.title?.ifBlank { conversation.threadName }.orEmpty()
+        title.text = if (hidden || thread.isBlank()) getString(R.string.archive_conversation) else thread
 
         // Sender Breakdown
         val senderCounts = allMsgs.groupingBy { it.effectiveSenderName }.eachCount()
@@ -102,7 +120,7 @@ class StatsDialogFragment : DialogFragment() {
                 setTextColor(textPrimaryColor)
             }
             v.findViewById<TextView>(R.id.tvPercent).apply {
-                text = String.format("%.1f%%", p)
+                text = String.format(Locale.getDefault(), "%.1f%%", p)
                 setTextColor(textSecondaryColor)
             }
             v.findViewById<TextView>(R.id.tvCount).apply {
@@ -110,9 +128,10 @@ class StatsDialogFragment : DialogFragment() {
                 setTextColor(textSecondaryColor)
             }
             val bar = v.findViewById<View>(R.id.colorBar)
-            val bg = GradientDrawable()
-            bg.setColor(barColor)
-            bg.cornerRadius = 8f * resources.displayMetrics.density
+            val bg = GradientDrawable().apply {
+                setColor(barColor)
+                cornerRadius = resources.getDimension(R.dimen.stitch_radius_sm)
+            }
             bar.background = bg
 
             // Set weight for the bar to represent percentage

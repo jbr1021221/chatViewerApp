@@ -56,7 +56,8 @@ class ConversationListActivity : AppCompatActivity() {
         binding = ActivityConversationListBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "Conversations"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setTitle(R.string.chat_style_messenger)
         applyTheme()
 
         adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick)
@@ -75,6 +76,7 @@ class ConversationListActivity : AppCompatActivity() {
         }
         androidx.recyclerview.widget.ItemTouchHelper(swipeHandler).attachToRecyclerView(binding.recyclerView)
 
+        binding.btnChangeFolder.setOnClickListener { binding.btnSelectFolder.performClick() }
         binding.btnSelectFolder.setOnClickListener {
             try {
                 folderPickerLauncher.launch(null)
@@ -172,7 +174,8 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
-        R.id.action_open_folder -> { try { folderPickerLauncher.launch(null) } catch (e: Exception) { }; true }
+        android.R.id.home -> { onBackPressedDispatcher.onBackPressed(); true }
+        R.id.action_open_folder -> { binding.btnSelectFolder.performClick(); true }
         R.id.action_archived -> {
             isShowingArchived = true
             supportActionBar?.title = "Archived Chats"
@@ -217,7 +220,7 @@ class ConversationListActivity : AppCompatActivity() {
     override fun onBackPressed() {
         if (isShowingArchived) {
             isShowingArchived = false
-            supportActionBar?.title = "Conversations"
+            supportActionBar?.setTitle(R.string.chat_style_messenger)
             refreshList()
         } else {
             super.onBackPressed()

@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.MessengerViewer" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/primary_light</item>
-        <item name="colorSecondaryVariant">@color/primary</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
+    <style name="Theme.MessengerViewer" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/stitch_primary</item>
+        <item name="colorOnPrimary">@color/stitch_on_primary</item>
+        <item name="colorSecondary">@color/stitch_secondary</item>
+        <item name="colorOnSecondary">@color/stitch_on_secondary</item>
+        <item name="colorSurface">@color/stitch_surface</item>
+        <item name="colorOnSurface">@color/stitch_on_surface</item>
+        <item name="colorSurfaceVariant">@color/stitch_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/stitch_on_surface_variant</item>
+        <item name="colorOutline">@color/stitch_outline</item>
+        <item name="colorError">@color/stitch_error</item>
+        <item name="android:windowBackground">@color/stitch_background</item>
+        <item name="android:statusBarColor">@color/stitch_surface</item>
+        <item name="android:navigationBarColor">@color/stitch_surface</item>
+        <item name="android:windowLightStatusBar">@bool/stitch_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/stitch_light_system_bars</item>
     </style>
 
     <style name="Theme.MessengerViewer.ImageViewer" parent="Theme.MaterialComponents.DayNight.NoActionBar">

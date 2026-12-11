@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/stitch_surface"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/stitch_space_section">
+
+    <ImageView
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:background="@drawable/bg_unlock_icon"
+        android:importantForAccessibility="no"
+        android:padding="@dimen/stitch_space_gutter_xl"
+        android:src="@drawable/ic_archive_lock"
+        app:tint="@color/stitch_on_primary_container" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stitch_space_gutter_xl"
+        android:gravity="center"
+        android:text="@string/app_name"
+        android:textAppearance="@style/TextAppearance.Stitch.HeadlineLg"
+        android:textColor="@color/stitch_on_surface" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stitch_space_gutter_sm"
+        android:gravity="center"
+        android:text="@string/archive_unlock_summary"
+        android:textAppearance="@style/TextAppearance.Stitch.BodyMd"
+        android:textColor="@color/stitch_on_surface_variant" />
+
+    <TextView
+        android:id="@+id/unlockError"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stitch_space_gutter_md"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.Stitch.BodySm"
+        android:textColor="@color/stitch_error"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/unlockRetry"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stitch_space_gutter_xl"
+        android:text="@string/archive_unlock_retry"
+        android:visibility="gone" />
+</LinearLayout>

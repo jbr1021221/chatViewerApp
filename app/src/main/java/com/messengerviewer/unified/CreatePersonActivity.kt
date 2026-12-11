@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityCreatePersonBinding
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -26,7 +27,7 @@ class CreatePersonActivity : AppCompatActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = "New Person"
+        supportActionBar?.setTitle(R.string.person_new)
 
         binding.btnSelectWA.setOnClickListener { pickFile(RC_WA, "text/plain") }
         binding.btnSelectWAFolder.setOnClickListener { pickFolder(RC_WA_FOLDER) }
