@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.DiffUtil
@@ -34,7 +35,7 @@ class LinkMessagesFragment : Fragment() {
         binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
         binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
         binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
-        binding.searchInput.background = null
+        binding.searchInput.setHint(R.string.search_link_items)
         binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
 
         val adapter = LinkAdapter { msg ->
@@ -43,11 +44,23 @@ class LinkMessagesFragment : Fragment() {
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        viewModel.linkMessages.observe(viewLifecycleOwner) { links ->
-            adapter.submitList(links)
-            binding.tvEmpty.text = "No links found"
-            binding.tvEmpty.visibility = if (links.isEmpty()) View.VISIBLE else View.GONE
+        fun render(items: List<Pair<Message, String>>) {
+            val query = binding.searchInput.text.toString().trim()
+            val filtered = if (query.isEmpty()) items else items.filter { (message, label) ->
+                message.textContent?.contains(query, ignoreCase = true) == true ||
+                    message.effectiveSenderName.contains(query, ignoreCase = true) ||
+                    label.contains(query, ignoreCase = true)
+            }
+            adapter.submitList(filtered)
+            binding.tvEmpty.setText(
+                if (items.isEmpty()) R.string.empty_link_items else R.string.search_no_matches
+            )
+            binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
         }
+
+        binding.searchInput.doAfterTextChanged { render(viewModel.linkMessages.value.orEmpty()) }
+        viewModel.linkMessages.observe(viewLifecycleOwner, ::render)
+
     }
 
     override fun onDestroyView() {

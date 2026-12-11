@@ -73,4 +73,8 @@
     <string name="archive_insights_duration">Conversation duration</string>
     <string name="archive_insights_date_range">%1$s – %2$s</string>
     <string name="archive_insights_activity">Span: %1$,d days\nActive days: %2$,d\nBusiest day: %3$s\nDaily average: %4$.1f messages</string>
+    <string name="search_link_items">Search links</string>
+    <string name="search_starred_items">Search starred messages</string>
+    <string name="empty_link_items">No links found</string>
+    <string name="empty_starred_items">Long-press a message and choose Star</string>
 </resources>

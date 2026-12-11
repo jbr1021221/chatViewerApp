@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.DiffUtil
@@ -33,7 +34,7 @@ class StarredMessagesFragment : Fragment() {
         binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
         binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
         binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
-        binding.searchInput.background = null
+        binding.searchInput.setHint(R.string.search_starred_items)
         binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
 
         val adapter = StarredAdapter { msg ->
@@ -42,14 +43,24 @@ class StarredMessagesFragment : Fragment() {
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        viewModel.starredMessages.observe(viewLifecycleOwner) { starred ->
-            adapter.submitList(starred)
-            binding.tvEmpty.text = "No starred messages"
-            binding.tvEmpty.visibility = if (starred.isEmpty()) View.VISIBLE else View.GONE
+        fun render(items: List<Pair<Message, String>>) {
+            val query = binding.searchInput.text.toString().trim()
+            val filtered = if (query.isEmpty()) items else items.filter { (message, label) ->
+                message.textContent?.contains(query, ignoreCase = true) == true ||
+                    message.effectiveSenderName.contains(query, ignoreCase = true) ||
+                    label.contains(query, ignoreCase = true)
+            }
+            adapter.submitList(filtered)
+            binding.tvEmpty.setText(
+                if (items.isEmpty()) R.string.empty_starred_items else R.string.search_no_matches
+            )
+            binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
         }
-        
-        // Initial load
+
+        binding.searchInput.doAfterTextChanged { render(viewModel.starredMessages.value.orEmpty()) }
+        viewModel.starredMessages.observe(viewLifecycleOwner, ::render)
         viewModel.loadStarred(requireContext())
+
     }
 
     override fun onDestroyView() {
