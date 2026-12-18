@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
-import androidx.cardview.widget.CardView
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -29,16 +28,17 @@ class StatsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        dialog?.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val metrics = resources.displayMetrics
+            setLayout(minOf((metrics.widthPixels * 0.92f).toInt(), (420 * metrics.density).toInt()),
+                ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val rootLayout = view.findViewById<LinearLayout>(R.id.rootLayout)
-        val headerLayout = view.findViewById<LinearLayout>(R.id.headerLayout)
         val btnClose = view.findViewById<ImageButton>(R.id.btnClose)
         val layoutSenders = view.findViewById<LinearLayout>(R.id.layoutSenders)
         
@@ -46,25 +46,8 @@ class StatsDialogFragment : DialogFragment() {
         val tvDateRange = view.findViewById<TextView>(R.id.tvDateRange)
         val tvDuration = view.findViewById<TextView>(R.id.tvDuration)
         
-        // Theming
-        val theme = ThemeHelper.getTheme(requireContext())
-        rootLayout.setBackgroundColor(ThemeHelper.bg(theme))
-        headerLayout.setBackgroundColor(ThemeHelper.toolbarBg(theme))
-        
-        val cardList = listOf(R.id.cardTotal, R.id.cardSenders, R.id.cardTimeline)
-        for (id in cardList) {
-            view.findViewById<CardView>(id).setCardBackgroundColor(ThemeHelper.surface(theme))
-        }
-
-        val textPrimaryColor = ThemeHelper.textPrimary(theme)
-        val textSecondaryColor = ThemeHelper.textSecondary(theme)
-
-        tvTotalMessages.setTextColor(textPrimaryColor)
-        view.findViewById<TextView>(R.id.tvTotalMessagesLabel).setTextColor(textSecondaryColor)
-        view.findViewById<TextView>(R.id.tvSendersTitle).setTextColor(textPrimaryColor)
-        view.findViewById<TextView>(R.id.tvTimelineTitle).setTextColor(textPrimaryColor)
-        tvDateRange.setTextColor(textSecondaryColor)
-        tvDuration.setTextColor(textPrimaryColor)
+        val textPrimaryColor = requireContext().getColor(R.color.chat_msg_on_surface)
+        val textSecondaryColor = requireContext().getColor(R.color.chat_msg_on_surface_muted)
 
         btnClose.setOnClickListener { dismiss() }
 
@@ -106,9 +89,9 @@ class StatsDialogFragment : DialogFragment() {
             
             // Generate a color for this sender's bar
             val colorChoices = intArrayOf(
-                ThemeHelper.primary(theme),
-                ThemeHelper.primaryLight(theme),
-                ThemeHelper.tabIndicator(theme),
+                requireContext().getColor(R.color.inbox_messenger_action),
+                requireContext().getColor(R.color.inbox_whatsapp_action),
+                requireContext().getColor(R.color.chat_ig_grad_end),
                 Color.parseColor("#10B981"), // Emerald
                 Color.parseColor("#F59E0B")  // Amber
             )

@@ -45,7 +45,13 @@ class ImageViewerActivity : AppCompatActivity() {
         viewPager.adapter = adapter
         if (savedInstanceState == null) viewPager.setCurrentItem(startIndex, false)
         val indexLabel = findViewById<TextView>(R.id.photoIndex)
+        val previous = findViewById<ImageButton>(R.id.previousPhoto)
+        val next = findViewById<ImageButton>(R.id.nextPhoto)
+        previous.setOnClickListener { viewPager.currentItem = viewPager.currentItem - 1 }
+        next.setOnClickListener { viewPager.currentItem = viewPager.currentItem + 1 }
         fun updateIndex(position: Int) {
+            previous.visibility = if (position > 0) View.VISIBLE else View.GONE
+            next.visibility = if (position < uris.lastIndex) View.VISIBLE else View.GONE
             indexLabel.text = getString(R.string.photo_position, position + 1, uris.size)
         }
         updateIndex(viewPager.currentItem)

@@ -3,10 +3,11 @@ package com.messengerviewer
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.Switch
+import com.google.android.material.materialswitch.MaterialSwitch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.button.MaterialButtonToggleGroup
+import android.widget.RadioGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import java.io.File
@@ -25,14 +26,14 @@ class SettingsActivity : AppCompatActivity() {
         setupChatStyle()
 
         // Hide sender name in chat bubbles
-        val switchHideSender = findViewById<Switch>(R.id.switchHideSenderName)
+        val switchHideSender = findViewById<MaterialSwitch>(R.id.switchHideSenderName)
         switchHideSender.isChecked = prefs.getBoolean("hide_sender_name", false)
         switchHideSender.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("hide_sender_name", checked).apply()
         }
 
         // Hide participant name in toolbar
-        val switchHideParticipant = findViewById<Switch>(R.id.switchHideParticipantName)
+        val switchHideParticipant = findViewById<MaterialSwitch>(R.id.switchHideParticipantName)
         switchHideParticipant.isChecked = prefs.getBoolean("hide_participant_name", false)
         switchHideParticipant.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("hide_participant_name", checked).apply()
@@ -81,44 +82,23 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupAppearance() {
-        val label = findViewById<TextView>(R.id.tvThemeLabel)
-        label.setText(AppearancePreference.read(this).label)
-        findViewById<View>(R.id.layoutThemeToggle).setOnClickListener {
-            val options = AppearancePreference.entries
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.archive_theme)
-                .setSingleChoiceItems(
-                    options.map { getString(it.label) }.toTypedArray(),
-                    AppearancePreference.read(this).ordinal
-                ) { dialog, which ->
-                    dialog.dismiss()
-                    options[which].apply(this)
-                    label.setText(options[which].label)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+        val themes = mapOf(R.id.themeSystem to AppearancePreference.SYSTEM,
+            R.id.themeLight to AppearancePreference.LIGHT, R.id.themeDark to AppearancePreference.DARK)
+        val group = findViewById<MaterialButtonToggleGroup>(R.id.themeChoices)
+        group.check(themes.entries.first { it.value == AppearancePreference.read(this) }.key)
+        group.addOnButtonCheckedListener { _, id, checked ->
+            if (checked) themes[id]?.apply(this)
         }
     }
 
     private fun setupChatStyle() {
-        val label = findViewById<TextView>(R.id.tvChatStyle)
-        label.setText(ChatStylePreference.read(this).label)
-        findViewById<View>(R.id.layoutChatStyle).setOnClickListener {
-            val options = ChatStylePreference.entries
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.chat_style)
-                .setSingleChoiceItems(
-                    options.map { getString(it.label) }.toTypedArray(),
-                    ChatStylePreference.read(this).ordinal
-                ) { dialog, which ->
-                    val selection = options[which]
-                    selection.save(this)
-                    label.setText(selection.label)
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        val styles = mapOf(R.id.styleAuto to ChatStylePreference.AUTO,
+            R.id.styleWhatsApp to ChatStylePreference.WHATSAPP,
+            R.id.styleMessenger to ChatStylePreference.MESSENGER,
+            R.id.styleInstagram to ChatStylePreference.INSTAGRAM)
+        val group = findViewById<RadioGroup>(R.id.styleChoices)
+        group.check(styles.entries.first { it.value == ChatStylePreference.read(this) }.key)
+        group.setOnCheckedChangeListener { _, id -> styles[id]?.save(this) }
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }

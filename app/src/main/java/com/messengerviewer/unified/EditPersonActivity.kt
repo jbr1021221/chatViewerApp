@@ -2,7 +2,6 @@ package com.messengerviewer.unified
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
@@ -69,7 +68,7 @@ class EditPersonActivity : AppCompatActivity() {
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked"
         tvWAChatStatus.setTextColor(
-            if (p.whatsappFileUri != null) Color.parseColor("#25D366") else Color.GRAY)
+            if (p.whatsappFileUri != null) getColor(R.color.inbox_whatsapp_action) else getColor(R.color.chat_msg_on_surface_muted))
         findViewById<Button>(R.id.btnWAChangeChat).text =
             if (p.whatsappFileUri == null) "Add File" else "Change File"
 
@@ -78,21 +77,21 @@ class EditPersonActivity : AppCompatActivity() {
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked (optional)"
         tvWAChatFolderStatus.setTextColor(
-            if (p.whatsappFolderUri != null) Color.parseColor("#25D366") else Color.GRAY)
+            if (p.whatsappFolderUri != null) getColor(R.color.inbox_whatsapp_action) else getColor(R.color.chat_msg_on_surface_muted))
 
         // WA dedicated media folder
         tvWAMediaStatus.text = p.whatsappMediaFolderUri
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked (optional)"
         tvWAMediaStatus.setTextColor(
-            if (p.whatsappMediaFolderUri != null) Color.parseColor("#25D366") else Color.GRAY)
+            if (p.whatsappMediaFolderUri != null) getColor(R.color.inbox_whatsapp_action) else getColor(R.color.chat_msg_on_surface_muted))
 
         // Messenger chat file
         tvFBChatStatus.text = p.messengerFileUri
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked"
         tvFBChatStatus.setTextColor(
-            if (p.messengerFileUri != null) Color.parseColor("#0084FF") else Color.GRAY)
+            if (p.messengerFileUri != null) getColor(R.color.inbox_messenger_action) else getColor(R.color.chat_msg_on_surface_muted))
         findViewById<Button>(R.id.btnFBChangeChat).text =
             if (p.messengerFileUri == null) "Add File" else "Change File"
 
@@ -101,14 +100,14 @@ class EditPersonActivity : AppCompatActivity() {
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked (optional)"
         tvFBChatFolderStatus.setTextColor(
-            if (p.messengerFolderUri != null) Color.parseColor("#0084FF") else Color.GRAY)
+            if (p.messengerFolderUri != null) getColor(R.color.inbox_messenger_action) else getColor(R.color.chat_msg_on_surface_muted))
 
         // Messenger dedicated media folder
         tvFBMediaStatus.text = p.messengerMediaFolderUri
             ?.let { displayName(it) }
             ?.let { "✓ $it" } ?: "Not linked (optional)"
         tvFBMediaStatus.setTextColor(
-            if (p.messengerMediaFolderUri != null) Color.parseColor("#0084FF") else Color.GRAY)
+            if (p.messengerMediaFolderUri != null) getColor(R.color.inbox_messenger_action) else getColor(R.color.chat_msg_on_surface_muted))
     }
 
     private fun setupClickListeners() {

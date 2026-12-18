@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/stitch_surface_container_lowest">
+    android:background="@drawable/archive_sheet">
 
     <!-- Header -->
     <LinearLayout
@@ -16,14 +16,14 @@
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
         app:elevation="4dp"
-        android:background="#D81B60">
+        android:background="@android:color/transparent">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/archive_insights"
-            android:textColor="@color/stitch_on_surface"
+            android:textColor="@color/chat_msg_on_surface"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -32,8 +32,8 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="@android:color/white" />
+            android:src="@drawable/chat_close"
+            app:tint="@color/chat_msg_on_surface" />
     </LinearLayout>
 
     <ScrollView
@@ -44,13 +44,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="14dp">
 
             <TextView android:id="@+id/insightsConversation"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/stitch_space_gutter_sm"
                 android:textAppearance="@style/TextAppearance.Stitch.TitleLg"
-                android:textColor="@color/stitch_on_surface" />
+                android:textColor="@color/chat_msg_on_surface" />
 
             <!-- Total Messages Card -->
             <androidx.cardview.widget.CardView
@@ -58,14 +58,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
+                app:cardElevation="0dp" app:cardBackgroundColor="@color/chat_msg_input_pill"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp"
+                    android:padding="14dp"
                     android:gravity="center">
 
                     <TextView
@@ -75,7 +75,7 @@
                         android:text="0"
                         android:textSize="48sp"
                         android:textStyle="bold"
-                        android:textColor="@color/stitch_on_surface" />
+                        android:textColor="@color/chat_msg_on_surface" />
 
                     <TextView
                         android:id="@+id/tvTotalMessagesLabel"
@@ -83,7 +83,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/archive_total_messages"
                         android:textSize="14sp"
-                        android:textColor="@color/stitch_on_surface_variant" />
+                        android:textColor="@color/chat_msg_on_surface_muted" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -93,14 +93,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
+                app:cardElevation="0dp" app:cardBackgroundColor="@color/chat_msg_input_pill"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:id="@+id/tvSendersTitle"
@@ -109,7 +109,7 @@
                         android:text="@string/archive_sender_share"
                         android:textStyle="bold"
                         android:textSize="18sp"
-                        android:textColor="@color/stitch_on_surface"
+                        android:textColor="@color/chat_msg_on_surface"
                         android:layout_marginBottom="16dp" />
 
                     <LinearLayout
@@ -126,14 +126,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
+                app:cardElevation="0dp" app:cardBackgroundColor="@color/chat_msg_input_pill"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:id="@+id/tvTimelineTitle"
@@ -142,7 +142,7 @@
                         android:text="@string/archive_insights_duration"
                         android:textStyle="bold"
                         android:textSize="18sp"
-                        android:textColor="@color/stitch_on_surface"
+                        android:textColor="@color/chat_msg_on_surface"
                         android:layout_marginBottom="16dp" />
 
                     <TextView
@@ -150,7 +150,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
 
-                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textColor="@color/chat_msg_on_surface_muted"
                         android:textSize="14sp"
                         android:layout_marginBottom="8dp" />
 
@@ -159,7 +159,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
 
-                        android:textColor="@color/stitch_on_surface"
+                        android:textColor="@color/chat_msg_on_surface"
                         android:textSize="16sp" />
 
                 </LinearLayout>

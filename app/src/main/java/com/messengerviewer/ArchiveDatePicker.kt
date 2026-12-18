@@ -73,6 +73,9 @@ internal fun showArchiveDatePicker(context: Context, timestamps: List<Long>, onJ
             button.text = number.toString()
             cell.isEnabled = !date.isBefore(oldest) && !date.isAfter(latest)
             cell.isSelected = date == selected
+            button.setTextColor(context.getColor(if (cell.isSelected) R.color.chat_msg_surface else R.color.chat_msg_on_surface))
+            dot.backgroundTintList = android.content.res.ColorStateList.valueOf(context.getColor(
+                if (cell.isSelected) R.color.chat_msg_surface else R.color.inbox_messenger_action))
             button.alpha = if (cell.isEnabled) 1f else 0.38f
             cell.contentDescription = context.getString(
                 R.string.calendar_day_accessibility, date.format(dayFormat),

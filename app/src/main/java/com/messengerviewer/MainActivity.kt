@@ -183,13 +183,10 @@ class MainActivity : AppCompatActivity() {
         binding.layoutLoading.setBackgroundColor(ThemeHelper.bg(theme))
         binding.layoutWelcome.setBackgroundColor(ThemeHelper.bg(theme))
 
-        // Tab layout
-        binding.tabLayout.setBackgroundColor(ThemeHelper.toolbarBg(theme))
-        binding.tabLayout.setTabTextColors(
-            ThemeHelper.textSecondary(theme),
-            ThemeHelper.primary(theme)
-        )
-        binding.tabLayout.setSelectedTabIndicatorColor(ThemeHelper.tabIndicator(theme))
+        val ink = getColor(R.color.chat_msg_on_surface)
+        binding.tabLayout.setBackgroundColor(getColor(R.color.chat_msg_header))
+        binding.tabLayout.setTabTextColors(getColor(R.color.chat_msg_on_surface_muted), ink)
+        binding.tabLayout.setSelectedTabIndicatorColor(ink)
     }
 
     private fun applyTimelineToolbar() {

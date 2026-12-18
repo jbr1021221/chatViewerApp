@@ -44,18 +44,14 @@ class ImageMessagesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val theme = ThemeHelper.getTheme(requireContext())
 
         // Apply theme to the Images tab
-        binding.root.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+        binding.root.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.recyclerView.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
         // Expand/Collapse button bar background
-        binding.layoutActions.setBackgroundColor(ThemeHelper.surface(theme))
-        // Style the expand button
-        binding.btnExpandAll.backgroundTintList =
-            ThemeHelper.tint(ThemeHelper.primary(theme))
+        binding.layoutActions.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
 
-        val adapter = ImageGroupAdapter(viewModel, theme)
+        val adapter = ImageGroupAdapter(viewModel)
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
@@ -95,12 +91,12 @@ class ImageMessagesFragment : Fragment() {
     }
 }
 
-class ImageGroupAdapter(private val viewModel: ConversationViewModel, private val theme: Int = ThemeHelper.THEME_UILILY) :
+class ImageGroupAdapter(private val viewModel: ConversationViewModel) :
     ListAdapter<ImageGroup, ImageGroupAdapter.GroupVH>(DiffCB()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GroupVH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_image_group, parent, false)
-        return GroupVH(v, viewModel, theme)
+        return GroupVH(v, viewModel)
     }
 
     override fun onBindViewHolder(holder: GroupVH, position: Int) {
@@ -112,7 +108,7 @@ class ImageGroupAdapter(private val viewModel: ConversationViewModel, private va
         }
     }
 
-    class GroupVH(view: View, private val viewModel: ConversationViewModel, private val theme: Int) : RecyclerView.ViewHolder(view) {
+    class GroupVH(view: View, private val viewModel: ConversationViewModel) : RecyclerView.ViewHolder(view) {
         private val tvDate: TextView = view.findViewById(R.id.tvDate)
         private val tvCount: TextView = view.findViewById(R.id.tvCount)
         private val tvToggle: TextView = view.findViewById(R.id.tvToggle)
@@ -121,28 +117,10 @@ class ImageGroupAdapter(private val viewModel: ConversationViewModel, private va
 
         fun bind(group: ImageGroup, onToggle: () -> Unit) {
             tvDate.text = group.dateLabel
-            tvCount.text = "${group.items.size} photos"
-            tvToggle.text = if (group.isExpanded) "▲" else "▼"
+            tvCount.text = itemView.resources.getQuantityString(R.plurals.archive_items, group.items.size, group.items.size)
+            tvToggle.text = if (group.isExpanded) "⌄" else "›"
             rvImages.visibility = if (group.isExpanded) View.VISIBLE else View.GONE
             headerLayout.setOnClickListener { onToggle() }
-
-            if (theme == ThemeHelper.THEME_AURORA || theme == ThemeHelper.THEME_MODERN_DARK) {
-                headerLayout.setBackgroundColor(ThemeHelper.primary(theme))
-                rvImages.setBackgroundColor(ThemeHelper.surface(theme))
-                tvDate.setTextColor(android.graphics.Color.WHITE)
-                tvCount.setTextColor(android.graphics.Color.parseColor("#CCFFFFFF"))
-            } else if (theme == ThemeHelper.THEME_MODERN_LIGHT) {
-                headerLayout.setBackgroundColor(ThemeHelper.primary(theme))
-                rvImages.setBackgroundColor(ThemeHelper.surface(theme))
-                tvDate.setTextColor(android.graphics.Color.WHITE)
-                tvCount.setTextColor(android.graphics.Color.parseColor("#CCFFFFFF"))
-            } else {
-                // UIlily light colors for the section header
-                headerLayout.setBackgroundColor(ThemeHelper.primary(theme))
-                rvImages.setBackgroundColor(ThemeHelper.bg(theme))
-                tvDate.setTextColor(android.graphics.Color.WHITE)
-                tvCount.setTextColor(android.graphics.Color.parseColor("#CCFFFFFF"))
-            }
 
             val adapter = ImageThumbnailAdapter(viewModel)
             rvImages.adapter = adapter

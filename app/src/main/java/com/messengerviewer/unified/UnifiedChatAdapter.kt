@@ -108,8 +108,17 @@ class UnifiedChatAdapter(
                     else -> ChatBubbleStyle.Content.TEXT
                 }
                 style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1), bubbleContent)
-                style.time(row.findViewById(R.id.tvTime), message.timestamp, message.isSent,
+                val timestamp = row.findViewById<TextView>(R.id.tvTime)
+                style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
+                row.findViewById<TextView>(R.id.platformBadge).apply {
+                    setText(when (message.platform) {
+                        ChatPlatform.WHATSAPP -> R.string.chat_style_whatsapp
+                        ChatPlatform.MESSENGER -> R.string.chat_style_messenger
+                        ChatPlatform.INSTAGRAM -> R.string.chat_style_instagram
+                    })
+                    setTextColor(timestamp.currentTextColor)
+                }
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
                     if (stackedAbove || message.isSent) it.visibility = View.GONE
                     style.sender(it, false)
@@ -164,8 +173,7 @@ class UnifiedChatAdapter(
     inner class DividerVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvLabel: TextView = view.findViewById(R.id.tvPlatformLabel)
         fun bind(item: UnifiedChatItem.PlatformDivider) {
-            tvLabel.text = item.label
-            try { tvLabel.setTextColor(Color.parseColor(item.colorHex)) } catch (_: Exception) {}
+            tvLabel.text = tvLabel.context.getString(R.string.archive_switched, item.label.substringAfter("Continued on "))
         }
     }
 
@@ -173,13 +181,11 @@ class UnifiedChatAdapter(
 
     inner class TextVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvText: TextView = view.findViewById(R.id.tvText)
-        private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
         private val tvAvatar: TextView? = view.findViewById(R.id.tvAvatar)
         private val tvSenderName: TextView? = view.findViewById(R.id.tvSenderName)
 
         fun bind(msg: UnifiedMessage) {
             tvText.text = msg.textContent ?: "[Message]"
-            ivPlatform.setImageResource(getPlatformIcon(msg.platform))
 
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
@@ -200,14 +206,12 @@ class UnifiedChatAdapter(
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val btnPlay: ImageButton = view.findViewById(R.id.btnPlay)
         private val tvDuration: TextView = view.findViewById(R.id.tvDuration)
-        private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            ivPlatform.setImageResource(getPlatformIcon(msg.platform))
             tvDuration.text = msg.mediaFileName ?: "Voice message"
 
             val uriStr = msg.mediaUri
@@ -246,14 +250,12 @@ class UnifiedChatAdapter(
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val imgPhoto: ImageView = view.findViewById(R.id.imgPhoto)
         private val tvMissing: TextView = view.findViewById(R.id.tvMissingMedia)
-        private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            ivPlatform.setImageResource(getPlatformIcon(msg.platform))
 
             val uriStr = msg.mediaUri
             if (uriStr != null) {
@@ -286,14 +288,12 @@ class UnifiedChatAdapter(
         private val imgThumbnail: ImageView = view.findViewById(R.id.imgThumbnail)
         private val btnOverlay: ImageView = view.findViewById(R.id.btnPlayOverlay)
         private val tvMissing: TextView = view.findViewById(R.id.tvMissingMedia)
-        private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            ivPlatform.setImageResource(getPlatformIcon(msg.platform))
 
             val uriStr = msg.mediaUri
             if (uriStr != null) {
@@ -325,14 +325,12 @@ class UnifiedChatAdapter(
         private val bubble: LinearLayout = view.findViewById(R.id.bubble)
         private val tvSender: TextView = view.findViewById(R.id.tvSenderName)
         private val tvFileName: TextView = view.findViewById(R.id.tvFileName)
-        private val ivPlatform: ImageView = view.findViewById(R.id.ivPlatform)
 
         fun bind(msg: UnifiedMessage) {
             alignBubble(root, bubble, msg.isSent)
 
             tvSender.visibility = if (!msg.isSent) View.VISIBLE else View.GONE
             tvSender.text = msg.senderName
-            ivPlatform.setImageResource(getPlatformIcon(msg.platform))
             tvFileName.text = if (msg.mediaUri == null) missingText(msg.mediaFileName)
             else msg.mediaFileName ?: "Document"
             itemView.setOnClickListener(if (msg.mediaUri != null) {
@@ -347,12 +345,6 @@ class UnifiedChatAdapter(
         root.gravity = if (isSent) Gravity.END else Gravity.START
         (bubble.layoutParams as? LinearLayout.LayoutParams)?.gravity =
             if (isSent) Gravity.END else Gravity.START
-    }
-
-    private fun getPlatformIcon(platform: ChatPlatform): Int = when (platform) {
-        ChatPlatform.MESSENGER -> R.drawable.ic_messenger
-        ChatPlatform.WHATSAPP  -> R.drawable.ic_whatsapp
-        ChatPlatform.INSTAGRAM -> R.drawable.ic_instagram
     }
 
     private fun avatarColorFor(name: String): Int {

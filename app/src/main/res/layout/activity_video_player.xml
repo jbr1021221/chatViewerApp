@@ -11,14 +11,8 @@
         android:layout_height="match_parent"
         android:layout_gravity="center" />
 
-    <ImageButton
-        android:id="@+id/btnClose"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="16dp"
-        android:src="@android:drawable/ic_menu_close_clear_cancel"
-        android:background="@drawable/bg_close_button"
+    <ImageButton android:id="@+id/btnClose" style="@style/ArchiveMediaControl"
+        android:layout_gravity="top|start" android:src="@drawable/chat_close"
         android:contentDescription="Close" />
 
 </FrameLayout>

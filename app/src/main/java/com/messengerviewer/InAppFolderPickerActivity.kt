@@ -61,9 +61,9 @@ class InAppFolderPickerActivity : AppCompatActivity() {
 
     private fun navigateTo(dir: File) {
         currentDir = dir
-        supportActionBar?.setTitle(R.string.choose_archive_folder)
+        supportActionBar?.setTitle(R.string.archive_folder_title)
         binding.tvCurrentPath.text = dir.absolutePath
-        binding.btnSelectThisFolder.setText(R.string.select_archive_folder)
+        binding.btnSelectThisFolder.setText(R.string.archive_use_folder)
 
         val items = mutableListOf<FolderItem>()
 
@@ -110,7 +110,7 @@ class InAppFolderPickerActivity : AppCompatActivity() {
             else -> getString(R.string.export_folder_no_whatsapp)
         }
         binding.tvHint.setTextColor(
-            if (txtCount > 0) 0xFF25D366.toInt() else 0xFFCC4444.toInt()
+            getColor(if (txtCount > 0) R.color.inbox_whatsapp_action else R.color.stitch_error)
         )
     }
 
@@ -264,7 +264,7 @@ class FolderItemAdapter(
             imgIcon.setImageResource(when {
                 item.isParent -> R.drawable.ic_folder_up
                 item.isDirectory -> R.drawable.ic_folder
-                item.name.lowercase().endsWith(".txt") -> R.drawable.ic_whatsapp
+                item.name.lowercase().endsWith(".txt") -> R.drawable.ic_document
                 item.name.lowercase().endsWith(".opus") ||
                 item.name.lowercase().endsWith(".mp3") -> R.drawable.ic_voice_message
                 item.name.lowercase().endsWith(".jpg") ||

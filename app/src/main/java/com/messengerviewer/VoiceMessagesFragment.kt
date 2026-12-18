@@ -1,7 +1,6 @@
 package com.messengerviewer
 
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
@@ -38,11 +37,10 @@ class VoiceMessagesFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         // Apply theme to fragment backgrounds
-        val theme = ThemeHelper.getTheme(requireContext())
-        binding.root.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+        binding.root.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.recyclerView.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
 
-        val adapter = VoiceAdapter(viewModel, theme)
+        val adapter = VoiceAdapter(viewModel)
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
@@ -64,20 +62,19 @@ class VoiceMessagesFragment : Fragment() {
 }
 
 class VoiceAdapter(
-    private val viewModel: ConversationViewModel,
-    private val theme: Int = ThemeHelper.THEME_UILILY
+    private val viewModel: ConversationViewModel
 ) : ListAdapter<Pair<Message, String>, VoiceAdapter.VoiceVH>(DiffCB()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VoiceVH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_voice, parent, false)
-        return VoiceVH(v, theme)
+        return VoiceVH(v)
     }
 
     override fun onBindViewHolder(holder: VoiceVH, position: Int) {
         holder.bind(getItem(position), viewModel)
     }
 
-    class VoiceVH(view: View, private val theme: Int) : RecyclerView.ViewHolder(view) {
+    class VoiceVH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvSender: TextView = view.findViewById(R.id.tvSender)
         private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val tvDuration: TextView = view.findViewById(R.id.tvDuration)
@@ -93,16 +90,13 @@ class VoiceAdapter(
             tvDuration.text = "--:--"
 
             waveform.setSeed(msg.effectiveTimestamp.toInt())
-            waveform.setWaveColor(if (theme == ThemeHelper.THEME_UILILY) android.graphics.Color.parseColor("#D81B60") else ThemeHelper.primary(theme))
-
-            // Apply active theme to item card
-            itemView.setBackgroundColor(ThemeHelper.surface(theme))
-            tvSender.setTextColor(ThemeHelper.primary(theme))
-            tvTime.setTextColor(ThemeHelper.textSecondary(theme))
-            tvDuration.setTextColor(ThemeHelper.textPrimary(theme))
-            // Play button tint
-            val bg = btnPlay.background as? GradientDrawable
-            bg?.setColor(ThemeHelper.primary(theme))
+            val ink = itemView.context.getColor(R.color.chat_msg_on_surface)
+            waveform.setWaveColor(ink)
+            tvSender.setTextColor(ink)
+            tvTime.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface_muted))
+            tvDuration.setTextColor(ink)
+            btnPlay.backgroundTintList = android.content.res.ColorStateList.valueOf(ink)
+            btnPlay.setColorFilter(itemView.context.getColor(R.color.chat_msg_surface))
 
             // Get audio URI — from media array (mp4 voice) or legacy audioFiles
             val resolvedUri = run {

@@ -1,0 +1,4 @@
+<resources>
+    <color name="archive_panel">@color/chat_msg_header</color>
+    <color name="archive_tile">@color/chat_msg_input_pill</color>
+</resources>

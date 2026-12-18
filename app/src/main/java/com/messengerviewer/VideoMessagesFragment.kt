@@ -36,13 +36,12 @@ class VideoMessagesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val theme = ThemeHelper.getTheme(requireContext())
-        binding.root.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+        binding.root.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.recyclerView.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
 
-        val adapter = VideoAdapter(viewModel, theme)
+        val adapter = VideoAdapter(viewModel)
         binding.recyclerView.adapter = adapter
-        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), 2)
+        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), 3)
 
         viewModel.videoMessages.observe(viewLifecycleOwner) { messages ->
             adapter.submitList(messages)
@@ -56,19 +55,19 @@ class VideoMessagesFragment : Fragment() {
     }
 }
 
-class VideoAdapter(private val viewModel: ConversationViewModel, private val theme: Int = ThemeHelper.THEME_UILILY) :
+class VideoAdapter(private val viewModel: ConversationViewModel) :
     ListAdapter<Pair<Message, String>, VideoAdapter.VideoVH>(DiffCB()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VideoVH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_video, parent, false)
-        return VideoVH(v, theme)
+        return VideoVH(v)
     }
 
     override fun onBindViewHolder(holder: VideoVH, position: Int) {
         holder.bind(getItem(position), viewModel)
     }
 
-    class VideoVH(view: View, private val theme: Int) : RecyclerView.ViewHolder(view) {
+    class VideoVH(view: View) : RecyclerView.ViewHolder(view) {
         private val ivThumbnail: ImageView = view.findViewById(R.id.ivThumbnail)
         private val ivPlay: ImageView = view.findViewById(R.id.ivPlayOverlay)
         private val tvSender: TextView = view.findViewById(R.id.tvSender)
@@ -79,13 +78,6 @@ class VideoAdapter(private val viewModel: ConversationViewModel, private val the
             tvSender.text = msg.effectiveSenderName
             tvTime.text = viewModel.formatDate(msg.effectiveTimestamp)
 
-            // Apply active theme to card
-            val cardView = itemView as? androidx.cardview.widget.CardView
-            cardView?.setCardBackgroundColor(ThemeHelper.surface(theme))
-            tvSender.setTextColor(ThemeHelper.primary(theme))
-            tvTime.setTextColor(ThemeHelper.textSecondary(theme))
-
-            // Get first mp4 video URI from media array
             val videoItem = msg.media?.firstOrNull { mediaItem ->
                 val uri = mediaItem.effectiveUri.lowercase()
                 uri.endsWith(".mp4") || uri.endsWith(".mov") || uri.endsWith(".avi") || uri.endsWith(".3gp")

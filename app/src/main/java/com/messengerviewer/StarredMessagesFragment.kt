@@ -29,13 +29,13 @@ class StarredMessagesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val theme = ThemeHelper.getTheme(requireContext())
-        binding.rootLayout.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
-        binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
-        binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
+        binding.tvEmpty.setText(R.string.archive_no_stars)
+        binding.rootLayout.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.searchBar.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.searchInput.setHintTextColor(requireContext().getColor(R.color.chat_msg_on_surface_muted))
+        binding.searchInput.setTextColor(requireContext().getColor(R.color.chat_msg_on_surface))
         binding.searchInput.setHint(R.string.search_starred_items)
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+        binding.recyclerView.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
 
         val adapter = StarredAdapter { msg ->
             viewModel.performJump(msg.effectiveTimestamp)
@@ -87,15 +87,14 @@ class StarredAdapter(private val onClick: (Message) -> Unit) :
 
         fun bind(pair: Pair<Message, String>) {
             val msg = pair.first
-            val theme = ThemeHelper.getTheme(itemView.context)
             
             tvContent.text = msg.textContent ?: (if (msg.hasMedia()) "[Media]" else "[System Message]")
             tvSender.text = "from ${msg.effectiveSenderName}"
             tvDate.text = ThemeHelper.formatDate(msg.effectiveTimestamp)
             
-            tvContent.setTextColor(ThemeHelper.textPrimary(theme))
-            tvSender.setTextColor(ThemeHelper.textSecondary(theme))
-            tvDate.setTextColor(ThemeHelper.textHint(theme))
+            tvContent.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface))
+            tvSender.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface_muted))
+            tvDate.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface_muted))
             
             imgIcon.setImageResource(R.drawable.ic_star)
             

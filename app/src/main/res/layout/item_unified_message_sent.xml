@@ -40,14 +40,10 @@
             android:gravity="center_vertical"
             android:layout_marginTop="3dp">
 
-            <ImageView
-                android:id="@+id/ivPlatform"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:layout_marginEnd="4dp"
-                android:alpha="0.75"
-                android:scaleType="fitCenter"
-                android:contentDescription="Platform" />
+            <TextView android:id="@+id/platformBadge"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp" android:textAppearance="@style/TextAppearance.Stitch.LabelSm"
+                    android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:id="@+id/tvTime"

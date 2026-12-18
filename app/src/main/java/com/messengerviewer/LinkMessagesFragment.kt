@@ -30,13 +30,13 @@ class LinkMessagesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val theme = ThemeHelper.getTheme(requireContext())
-        binding.rootLayout.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.searchBar.setBackgroundColor(ThemeHelper.surface(theme))
-        binding.searchInput.setHintTextColor(ThemeHelper.textHint(theme))
-        binding.searchInput.setTextColor(ThemeHelper.textPrimary(theme))
+        binding.tvEmpty.setText(R.string.archive_no_links)
+        binding.rootLayout.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.searchBar.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
+        binding.searchInput.setHintTextColor(requireContext().getColor(R.color.chat_msg_on_surface_muted))
+        binding.searchInput.setTextColor(requireContext().getColor(R.color.chat_msg_on_surface))
         binding.searchInput.setHint(R.string.search_link_items)
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
+        binding.recyclerView.setBackgroundColor(requireContext().getColor(R.color.chat_msg_surface))
 
         val adapter = LinkAdapter { msg ->
             viewModel.performJump(msg.effectiveTimestamp)
@@ -82,7 +82,6 @@ class LinkAdapter(private val onClick: (Message) -> Unit) :
     inner class LinkVH(val binding: ItemLinkBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(pair: Pair<Message, String>) {
             val msg = pair.first
-            val theme = ThemeHelper.getTheme(itemView.context)
             
             // Extract URL from text (simple)
             val urlRegex = Regex("(https?://[\\w\\d\\.#\\?&%\\-=/]+)")
@@ -92,9 +91,9 @@ class LinkAdapter(private val onClick: (Message) -> Unit) :
             binding.tvSender.text = "from ${msg.effectiveSenderName}"
             binding.tvDate.text = ThemeHelper.formatDate(msg.effectiveTimestamp)
             
-            binding.tvUrl.setTextColor(if (theme == ThemeHelper.THEME_UILILY) ThemeHelper.primary(theme) else ThemeHelper.primaryLight(theme))
-            binding.tvSender.setTextColor(ThemeHelper.textSecondary(theme))
-            binding.tvDate.setTextColor(ThemeHelper.textHint(theme))
+            binding.tvUrl.setTextColor(itemView.context.getColor(R.color.inbox_messenger_action))
+            binding.tvSender.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface_muted))
+            binding.tvDate.setTextColor(itemView.context.getColor(R.color.chat_msg_on_surface_muted))
             
             binding.imgIcon.setImageResource(R.drawable.ic_link)
             

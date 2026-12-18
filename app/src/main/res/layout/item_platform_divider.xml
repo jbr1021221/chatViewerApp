@@ -12,10 +12,10 @@
         android:layout_width="0dp"
         android:layout_height="1dp"
         android:layout_weight="1"
-        android:background="#DDDDDD" />
+        android:background="@color/chat_msg_divider" />
 
     <TextView
-        android:id="@+id/tvPlatformLabel"
+        android:id="@+id/tvPlatformLabel" android:background="@drawable/archive_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:paddingHorizontal="12dp"
@@ -23,12 +23,12 @@
         android:textSize="11sp"
         android:textStyle="bold"
         android:letterSpacing="0.03"
-        android:textColor="@color/stitch_on_surface_variant" />
+        android:textColor="@color/chat_msg_on_surface_muted" />
 
     <View
         android:layout_width="0dp"
         android:layout_height="1dp"
         android:layout_weight="1"
-        android:background="#DDDDDD" />
+        android:background="@color/chat_msg_divider" />
 
 </LinearLayout>

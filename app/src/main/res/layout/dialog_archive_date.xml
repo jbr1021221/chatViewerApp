@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:fillViewport="true">
+    android:background="@drawable/archive_sheet" android:fillViewport="true">
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="@dimen/stitch_space_page_margin">
@@ -9,13 +9,13 @@
             android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="@string/calendar_jump"
-                android:textAppearance="@style/TextAppearance.Stitch.TitleLg" />
+                android:textAppearance="@style/ArchiveHeading" />
             <ImageButton android:id="@+id/closeCalendar" style="@style/Archive.IconButton"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                android:src="@drawable/chat_close"
                 android:contentDescription="@string/close_archive_panel" />
         </LinearLayout>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/calendar_activity_hint" android:textAppearance="@style/TextAppearance.Stitch.BodySm" />
+            android:text="@string/calendar_activity_hint" android:textAppearance="@style/ArchiveNote" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center_vertical" android:orientation="horizontal">
             <ImageButton android:id="@+id/previousMonth" style="@style/Archive.IconButton"
@@ -32,7 +32,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/stitch_space_gutter_md"
             android:textAppearance="@style/TextAppearance.Stitch.BodyMd" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/jumpToSelectedDay"
+        <com.google.android.material.button.MaterialButton android:id="@+id/jumpToSelectedDay" style="@style/ArchiveAction"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/stitch_space_gutter_sm" />
     </LinearLayout>

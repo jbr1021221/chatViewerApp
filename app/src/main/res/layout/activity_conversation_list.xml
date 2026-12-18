@@ -25,44 +25,21 @@
         android:gravity="center"
         android:padding="32dp">
 
-        <ImageView
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_gravity="center_horizontal"
-            android:src="@drawable/ic_chat_welcome"
-            android:contentDescription="Messenger" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Messenger Viewer"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/stitch_on_surface"
-            android:layout_marginTop="16dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Select the folder containing your exported conversation .json files"
-            android:textSize="14sp"
-            android:textColor="@color/stitch_on_surface_variant"
-            android:gravity="center"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="32dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSelectFolder"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Open Conversations Folder"
-            android:textSize="15sp"
-            android:backgroundTint="@color/stitch_primary"
-            app:cornerRadius="24dp"
-            android:paddingHorizontal="32dp" />
+        <ImageView android:layout_width="88dp" android:layout_height="88dp"
+            android:padding="22dp" android:background="@drawable/archive_round"
+            android:src="@drawable/ic_folder" app:tint="@color/chat_msg_on_surface"
+            android:importantForAccessibility="no" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:textAppearance="@style/ArchiveHeading"
+            android:gravity="center" android:text="@string/archive_empty_title" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/ArchiveNote"
+            android:text="@string/archive_empty_messenger" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectFolder"
+            style="@style/ArchiveAction" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" app:icon="@drawable/ic_folder" android:text="@string/archive_browse" />
     </LinearLayout>
 
-    <!-- Loading state -->
     <LinearLayout
         android:id="@+id/layoutLoading"
         android:layout_width="match_parent"

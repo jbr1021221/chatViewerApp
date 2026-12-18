@@ -14,9 +14,6 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityUnifiedPersonListBinding
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class UnifiedPersonListActivity : AppCompatActivity() {
 
@@ -28,7 +25,8 @@ class UnifiedPersonListActivity : AppCompatActivity() {
         binding = ActivityUnifiedPersonListBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "Unified Chat"
+        supportActionBar?.setTitle(R.string.person_unified_label)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         adapter = PersonAdapter { profile ->
             startActivity(Intent(this, UnifiedChatActivity::class.java).apply {
@@ -43,10 +41,13 @@ class UnifiedPersonListActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
     override fun onResume() {
         super.onResume()
         val profiles = PersonProfileStore.getAll(this)
         adapter.submitList(profiles)
+        binding.editHint.visibility = if (profiles.isEmpty()) View.GONE else View.VISIBLE
         binding.tvEmpty.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -77,7 +78,6 @@ private class PersonAdapter(
         private val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         private val tvName: TextView = view.findViewById(R.id.tvName)
         private val tvPreview: TextView = view.findViewById(R.id.tvPreview)
-        private val tvTime: TextView = view.findViewById(R.id.tvTime)
         private val dotWA: View = view.findViewById(R.id.dotWA)
         private val dotMSG: View = view.findViewById(R.id.dotMessenger)
 
@@ -90,15 +90,8 @@ private class PersonAdapter(
 
             tvName.text = p.displayName
 
-            val parts = listOfNotNull(
-                if (p.whatsappFileUri != null) "WhatsApp" else null,
-                if (p.messengerFileUri != null) "Messenger" else null
-            )
-            tvPreview.text = if (parts.isEmpty()) "No platforms linked"
-            else parts.joinToString(" · ")
-
-            val fmt = SimpleDateFormat("MMM d", Locale.getDefault())
-            tvTime.text = fmt.format(Date(p.createdAt))
+            tvPreview.visibility = if (p.whatsappFileUri == null && p.messengerFileUri == null)
+                View.VISIBLE else View.GONE
 
             dotWA.visibility = if (p.whatsappFileUri != null) View.VISIBLE else View.GONE
             dotMSG.visibility = if (p.messengerFileUri != null) View.VISIBLE else View.GONE

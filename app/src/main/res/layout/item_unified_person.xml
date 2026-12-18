@@ -1,102 +1,23 @@
-<?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="5dp"
-    app:cardCornerRadius="@dimen/stitch_radius_lg"
-    app:cardElevation="2dp"
-    app:cardBackgroundColor="@color/stitch_surface_container_lowest"
-    android:clickable="true"
-    android:focusable="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="14dp">
-
-        <!-- Avatar with platform badge dots -->
-        <FrameLayout
-            android:layout_width="54dp"
-            android:layout_height="54dp">
-
-            <TextView
-                android:id="@+id/tvAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="top|start"
-                android:gravity="center"
-                android:textSize="20sp"
-                android:textColor="@android:color/white"
-                android:textStyle="bold"
-                android:background="@drawable/bg_wa_avatar" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/dotWA"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:background="@drawable/bg_badge_green"
-                    android:visibility="gone" />
-
-                <View
-                    android:id="@+id/dotMessenger"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/bg_badge_blue"
-                    android:visibility="gone" />
-
-            </LinearLayout>
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginStart="14dp">
-
-            <TextView
-                android:id="@+id/tvName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="@color/stitch_on_surface"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <TextView
-                android:id="@+id/tvPreview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="13sp"
-                android:textColor="@color/stitch_on_surface_variant"
-                android:layout_marginTop="3dp"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvTime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="11sp"
-            android:textColor="@color/stitch_on_surface_variant"
-            android:layout_marginStart="8dp" />
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+    android:paddingHorizontal="16dp" android:paddingVertical="12dp" android:foreground="?attr/selectableItemBackground">
+    <TextView android:id="@+id/tvAvatar" android:layout_width="52dp" android:layout_height="52dp"
+        android:gravity="center" android:background="@drawable/bg_wa_avatar"
+        android:textAppearance="@style/ArchiveHeading" android:textColor="@android:color/white" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/tvName" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/ArchiveHeading" android:maxLines="1" android:ellipsize="end" />
+        <com.google.android.material.chip.ChipGroup android:layout_width="match_parent" android:layout_height="wrap_content"
+            xmlns:app="http://schemas.android.com/apk/res-auto" app:chipSpacingVertical="0dp">
+            <TextView android:id="@+id/dotWA" style="@style/ArchiveSource"
+                android:text="@string/chat_style_whatsapp" android:textColor="@color/inbox_whatsapp_action" />
+            <TextView android:id="@+id/dotMessenger" style="@style/ArchiveSource"
+                android:text="@string/chat_style_messenger" android:textColor="@color/inbox_messenger_action" />
+        </com.google.android.material.chip.ChipGroup>
+        <TextView android:id="@+id/tvPreview" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textAppearance="@style/ArchiveNote" android:text="@string/archive_no_sources" />
     </LinearLayout>
-
-</com.google.android.material.card.MaterialCardView>
+    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_archive_next"
+        android:importantForAccessibility="no" android:tint="@color/chat_msg_on_surface_muted" />
+</LinearLayout>
