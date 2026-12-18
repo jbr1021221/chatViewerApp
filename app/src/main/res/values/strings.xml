@@ -12,7 +12,13 @@
     <string name="archive_home">Chat Archives</string>
     <string name="archive_home_summary">Open an exported chat or combine chats for one person.</string>
     <string name="archive_settings">Settings</string>
-    <string name="archive_appearance">Appearance</string>
+    <string name="archive_appearance">App theme</string>
+    <string name="settings_system">App &amp; system</string>
+    <string name="settings_chats">Chats</string>
+    <string name="settings_android">Android app settings</string>
+    <string name="settings_android_summary">Permissions, storage and battery</string>
+    <string name="settings_android_error">Open Android Settings and find Messenger Viewer under Apps.</string>
+    <string name="settings_version">%1$s · Version %2$s</string>
     <string name="archive_privacy">Privacy</string>
     <string name="archive_theme">Theme</string>
     <string name="archive_theme_summary">Choose light, dark, or follow system</string>

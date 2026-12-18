@@ -1,6 +1,10 @@
 package com.messengerviewer
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import android.view.View
 import android.widget.LinearLayout
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -79,6 +83,21 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         setupAppearance()
+        setupSystemSettings()
+    }
+
+    private fun setupSystemSettings() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        findViewById<TextView>(R.id.appVersion).text =
+            getString(R.string.settings_version, getString(R.string.app_name), version)
+        findViewById<View>(R.id.androidSettings).setOnClickListener {
+            val uri = Uri.fromParts("package", packageName, null)
+            try {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.settings_android_error, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun setupAppearance() {

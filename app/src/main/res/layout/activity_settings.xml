@@ -7,23 +7,56 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:padding="16dp" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginVertical="12dp" android:textAppearance="@style/ArchiveHeading" android:text="@string/archive_appearance" />
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/themeChoices" android:layout_width="match_parent" android:layout_height="wrap_content"
-                app:singleSelection="true" app:selectionRequired="true">
-                <com.google.android.material.button.MaterialButton android:id="@+id/themeSystem"
-                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1"
-                    android:paddingHorizontal="4dp" android:text="@string/theme_system" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/themeLight"
-                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1"
-                    android:paddingHorizontal="4dp" android:text="@string/theme_light" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/themeDark"
-                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1"
-                    android:paddingHorizontal="4dp" android:text="@string/theme_dark" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                android:layout_marginBottom="12dp" android:text="@string/settings_system"
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                android:textColor="@color/chat_msg_on_surface" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/archive_panel">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp" android:layout_marginTop="16dp"
+                    android:text="@string/archive_appearance" android:textAppearance="@style/ArchiveHeading" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/themeChoices" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp" android:layout_marginVertical="8dp"
+                    app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/themeSystem"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_weight="1"
+                        android:paddingHorizontal="4dp" android:text="@string/theme_system" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/themeLight"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_weight="1"
+                        android:paddingHorizontal="4dp" android:text="@string/theme_light" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/themeDark"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_weight="1"
+                        android:paddingHorizontal="4dp" android:text="@string/theme_dark" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <View android:layout_width="match_parent" android:layout_height="1dp"
+                    android:layout_marginHorizontal="16dp" android:background="@color/chat_msg_divider" />
+                <LinearLayout android:id="@+id/androidSettings" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:padding="16dp"
+                    android:focusable="true" android:gravity="center_vertical"
+                    android:background="?attr/selectableItemBackground">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="@string/settings_android" android:textAppearance="@style/ArchiveHeading" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="@string/settings_android_summary" android:textAppearance="@style/ArchiveNote" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:src="@drawable/ic_archive_next" android:importantForAccessibility="no"
+                        app:tint="@color/chat_msg_on_surface_muted" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/appVersion" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:layout_marginHorizontal="16dp" android:textAppearance="@style/ArchiveNote" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:text="@string/settings_chats"
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                android:textColor="@color/chat_msg_on_surface" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginVertical="12dp" android:textAppearance="@style/ArchiveHeading" android:text="@string/chat_style" />
             <RadioGroup android:id="@+id/styleChoices" android:layout_width="match_parent"

@@ -3,9 +3,12 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@color/chat_msg_surface">
     <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar" style="@style/ArchiveToolbar">
-        <ImageButton android:id="@+id/btnSettings" style="@style/Archive.IconButton"
-            android:layout_gravity="end" android:src="@drawable/ic_settings"
-            app:tint="@color/chat_msg_on_surface" android:contentDescription="@string/archive_settings" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSettings" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical" android:minHeight="48dp"
+            android:text="@string/archive_settings" android:textColor="@color/chat_msg_on_surface"
+            app:icon="@drawable/ic_settings" app:iconTint="@color/chat_msg_on_surface" />
     </androidx.appcompat.widget.Toolbar>
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
