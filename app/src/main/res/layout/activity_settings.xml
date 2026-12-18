@@ -7,6 +7,19 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:padding="16dp" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:text="@string/settings_folders"
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                android:textColor="@color/chat_msg_on_surface" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp" android:orientation="vertical"
+                android:background="@drawable/archive_panel" android:showDividers="middle"
+                android:divider="?android:attr/listDivider" android:dividerPadding="16dp">
+                <TextView android:id="@+id/messengerFolder" style="@style/SettingsFolderRow" />
+                <TextView android:id="@+id/whatsappFolders" style="@style/SettingsFolderRow" />
+                <TextView android:id="@+id/unifiedFolders" style="@style/SettingsFolderRow"
+                    android:text="@string/settings_unified_folders" />
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp" android:text="@string/settings_system"
                 android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                 android:textColor="@color/chat_msg_on_surface" />

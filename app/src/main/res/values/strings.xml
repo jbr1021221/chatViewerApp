@@ -129,4 +129,15 @@
     <string name="chat_empty_archive">No messages</string>
     <string name="chat_missing_media">Media not found</string>
     <string name="chat_relink_media">Media not found\nLink attachment folder</string>
+    <string name="settings_folders">Archive folders</string>
+    <string name="settings_messenger_choose">Messenger · Choose folder</string>
+    <string name="settings_messenger_change">Messenger · Change folder\n%1$s</string>
+    <string name="settings_whatsapp_choose">WhatsApp · Add folder</string>
+    <plurals name="settings_whatsapp_add">
+        <item quantity="one">WhatsApp · Add folder\n%1$d folder linked</item>
+        <item quantity="other">WhatsApp · Add folder\n%1$d folders linked</item>
+    </plurals>
+    <string name="settings_unified_folders">Unified Chat · Manage folders by person</string>
+    <string name="settings_choose_person">Choose a person to edit their folders</string>
+    <string name="folder_picker_unavailable">No folder picker is available on this device.</string>
 </resources>

@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.addCallback
@@ -26,17 +25,6 @@ class MainActivity : AppCompatActivity() {
     private val chrome by lazy { ChatChrome(this, displayedChatStyle.forSource(ChatPlatform.MESSENGER)) }
     private val owners by lazy { getSharedPreferences("messenger_chat_owners", MODE_PRIVATE) }
 
-    private val folderPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        uri?.let {
-            contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            archiveFile = null
-            viewModel.setArchiveOwner("")
-            viewModel.loadFromFolder(this, it)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -50,8 +38,8 @@ class MainActivity : AppCompatActivity() {
         observeViewModel()
         applyTheme()
 
-        binding.btnSelectFolder.setOnClickListener { folderPickerLauncher.launch(null) }
-        binding.btnTryAgain.setOnClickListener { folderPickerLauncher.launch(null) }
+        binding.btnSelectFolder.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        binding.btnTryAgain.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         // Launched from ConversationListActivity — load specific file directly
         val fileUriStr = intent.getStringExtra("file_uri")
@@ -245,7 +233,6 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             R.id.action_shared_items -> { binding.viewPager.setCurrentItem(1, false); true }
-            R.id.action_open_folder -> { folderPickerLauncher.launch(null); true }
             R.id.action_jump_date -> { showDatePicker(); true }
             R.id.action_stats -> { StatsDialogFragment().show(supportFragmentManager, "stats"); true }
             R.id.action_messenger_owner -> { chooseArchiveOwner(); true }

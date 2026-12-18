@@ -1,7 +1,6 @@
 package com.messengerviewer.whatsapp
 
 import com.messengerviewer.measureFirstLoad
-import android.app.Activity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.net.Uri
@@ -14,14 +13,14 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.messengerviewer.InAppFolderPickerActivity
+import com.messengerviewer.ArchiveFolders
+import com.messengerviewer.SettingsActivity
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.R
 import com.messengerviewer.InboxStyle
@@ -32,35 +31,13 @@ import java.util.*
 
 class WhatsAppConversationListActivity : AppCompatActivity() {
 
-    companion object {
-        private const val PREFS_WA = "wa_folders"
-        private const val KEY_FOLDERS = "folder_entries"
-        // Entry format: "tree|content://..." or "path|/storage/..."
-    }
-
     private lateinit var inbox: InboxStyle
     private lateinit var binding: ActivityWhatsappListBinding
     private val viewModel: WhatsAppConversationListViewModel by viewModels()
     private lateinit var adapter: WhatsAppConversationListAdapter
 
-    private val systemFolderPicker = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        uri?.let {
-            contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            saveAndLoadFolder(it.toString(), useTreeUri = true)
-        }
-    }
-
-    private val inAppFolderPicker = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val path = result.data?.getStringExtra(
-                InAppFolderPickerActivity.RESULT_FOLDER_PATH) ?: return@registerForActivityResult
-            saveAndLoadFolder(path, useTreeUri = false)
-        }
-    }
+    private val folders by lazy { ArchiveFolders(this) }
+    private var loadedEntries = emptySet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,8 +53,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
 
-        binding.btnChangeFolder.setOnClickListener { launchFolderPicker() }
-        binding.btnSelectFolder.setOnClickListener { launchFolderPicker() }
+        binding.btnSettings.setOnClickListener { openSettings() }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) { refreshList(s.toString().trim().lowercase()) }
@@ -102,60 +78,18 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
                 androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("Folder Scan Result")
                     .setMessage(msg)
-                    .setPositiveButton("Pick Different Folder") { _, _ -> launchFolderPicker() }
+                    .setPositiveButton(R.string.archive_settings) { _, _ -> openSettings() }
                     .setNegativeButton("OK", null)
                     .show()
             }
         }
-
-        val hasSaved = getSharedPreferences(PREFS_WA, 0)
-            .getStringSet(KEY_FOLDERS, emptySet())?.isNotEmpty() == true
-        if (hasSaved) {
-            reloadAllSavedFolders()
-        } else {
-            showState(welcome = true)
-        }
     }
 
-    private fun launchFolderPicker() {
-        val canUseSystem = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-            .resolveActivity(packageManager) != null
-        if (canUseSystem) {
-            try {
-                systemFolderPicker.launch(null)
-            } catch (e: Exception) {
-                launchInAppPicker()
-            }
-        } else {
-            launchInAppPicker()
-        }
-    }
-
-    private fun launchInAppPicker() {
-        inAppFolderPicker.launch(Intent(this, InAppFolderPickerActivity::class.java))
-    }
-
-    private fun saveFolder(pathOrUri: String, isTree: Boolean) {
-        val prefs = getSharedPreferences(PREFS_WA, 0)
-        val existing = prefs.getStringSet(KEY_FOLDERS, emptySet())?.toMutableSet()
-            ?: mutableSetOf()
-        existing.add("${if (isTree) "tree" else "path"}|$pathOrUri")
-        prefs.edit().putStringSet(KEY_FOLDERS, existing).apply()
-    }
-
-    private fun saveAndLoadFolder(pathOrUri: String, useTreeUri: Boolean) {
-        saveFolder(pathOrUri, useTreeUri)
-        if (useTreeUri) {
-            viewModel.loadFolder(this, Uri.parse(pathOrUri))
-        } else {
-            viewModel.loadFolderFromPath(this, pathOrUri)
-        }
-    }
-
-    private fun reloadAllSavedFolders() {
-        val entries = getSharedPreferences(PREFS_WA, 0)
-            .getStringSet(KEY_FOLDERS, emptySet()) ?: return
-        entries.forEach { entry ->
+    private fun loadNewFolders() {
+        val entries = folders.whatsappEntries
+        val added = entries - loadedEntries
+        loadedEntries = entries
+        added.forEach { entry ->
             val isTree = entry.startsWith("tree|")
             val value = entry.substringAfter("|")
             if (isTree) viewModel.loadFolder(this, Uri.parse(value))
@@ -164,7 +98,8 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
     }
 
     private fun clearAllFolders() {
-        getSharedPreferences(PREFS_WA, 0).edit().clear().apply()
+        folders.clearWhatsApp()
+        loadedEntries = emptySet()
         viewModel.clearConversations()
     }
 
@@ -214,7 +149,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         inbox = InboxStyle(this, whatsapp = true)
         supportActionBar?.setTitle(inbox.title(false))
         with(binding) {
-            inbox.apply(this@WhatsAppConversationListActivity, toolbar, searchInput, btnChangeFolder)
+            inbox.apply(this@WhatsAppConversationListActivity, toolbar, searchInput)
             root.setBackgroundColor(inbox.surface)
             layoutContent.setBackgroundColor(inbox.surface)
             recyclerView.setBackgroundColor(inbox.surface)
@@ -223,8 +158,13 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         }
     }
 
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
     override fun onResume() {
         super.onResume()
+        loadNewFolders()
         val instagram = ChatStylePreference.read(this) == ChatStylePreference.INSTAGRAM
         if (instagram != inbox.instagram) {
             applyTheme()
@@ -257,7 +197,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
                 }
                 true
             }
-            R.id.action_add_folder -> { launchFolderPicker(); true }
+            R.id.action_settings -> { openSettings(); true }
             R.id.action_clear_wa_chats -> {
                 MaterialAlertDialogBuilder(this, R.style.InboxDialog)
                     .setTitle(R.string.inbox_clear_title)

@@ -13,7 +13,6 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
-import com.google.android.material.button.MaterialButton
 
 /** The inbox identifies the export source. Instagram is an optional presentation for both sources. */
 internal class InboxStyle(private val context: Context, private val whatsapp: Boolean) {
@@ -38,7 +37,7 @@ internal class InboxStyle(private val context: Context, private val whatsapp: Bo
         else -> R.string.inbox_chats
     }
 
-    fun apply(activity: Activity, toolbar: Toolbar, input: EditText, folder: MaterialButton) {
+    fun apply(activity: Activity, toolbar: Toolbar, input: EditText) {
         toolbar.setTitleTextAppearance(context, R.style.ChatHeaderTitle)
         toolbar.setTitleTextColor(headerText)
         toolbar.setSubtitleTextAppearance(context, R.style.ChatHeaderSubtitle)
@@ -56,8 +55,6 @@ internal class InboxStyle(private val context: Context, private val whatsapp: Bo
         input.setTextColor(text)
         input.setHintTextColor(muted)
         input.compoundDrawableTintList = ColorStateList.valueOf(muted)
-        folder.setTextColor(accent)
-        folder.iconTint = ColorStateList.valueOf(accent)
     }
 
     private val avatarColors = intArrayOf(0xff00796b.toInt(), 0xff7041be.toInt(),

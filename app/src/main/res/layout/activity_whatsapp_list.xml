@@ -38,9 +38,9 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/ArchiveNote"
             android:text="@string/export_folder_whatsapp_with_media" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectFolder"
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings"
             style="@style/ArchiveAction" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" app:icon="@drawable/ic_folder" android:text="@string/archive_browse" />
+            android:layout_marginTop="24dp" app:icon="@drawable/ic_settings" android:text="@string/archive_settings" />
     </LinearLayout>
 
     <LinearLayout
@@ -101,6 +101,7 @@
 
         <LinearLayout
             android:id="@+id/layoutStats"
+            android:minHeight="40dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="16dp"
@@ -114,15 +115,6 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnChangeFolder"
-                style="@style/Widget.Material3.Button.TextButton.Icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/inbox_add_folder"
-                app:icon="@drawable/ic_folder"
-                app:iconSize="18dp" />
         </LinearLayout>
 
         <FrameLayout

@@ -23,13 +23,8 @@
         android:icon="@drawable/ic_archive_insights"
         app:showAsAction="never" />
     <item
-        android:id="@+id/action_open_folder"
-        android:title="@string/chat_change_folder"
-        android:icon="@drawable/ic_folder"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/action_settings"
-        android:title="Settings"
+        android:title="@string/archive_settings"
         android:icon="@drawable/ic_settings"
         app:showAsAction="never" />
     <item android:id="@+id/action_messenger_owner" android:title="@string/messenger_choose_sender" app:showAsAction="never" />

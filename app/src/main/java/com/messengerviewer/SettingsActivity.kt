@@ -84,6 +84,7 @@ class SettingsActivity : AppCompatActivity() {
 
         setupAppearance()
         setupSystemSettings()
+        FolderSettings(this)
     }
 
     private fun setupSystemSettings() {

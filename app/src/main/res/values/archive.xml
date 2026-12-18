@@ -87,4 +87,19 @@
         <item name="chipStrokeWidth">0dp</item>
         <item name="checkedIconVisible">false</item>
     </style>
+    <style name="SettingsFolderRow" parent="Widget.AppCompat.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.BodyLarge</item>
+        <item name="android:textColor">@color/chat_msg_on_surface</item>
+        <item name="android:drawableEnd">@drawable/ic_archive_next</item>
+        <item name="android:drawableTint">@color/chat_msg_on_surface_muted</item>
+        <item name="android:drawablePadding">8dp</item>
+    </style>
 </resources>

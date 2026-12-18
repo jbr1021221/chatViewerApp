@@ -12,7 +12,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.DiffUtil
@@ -43,15 +42,7 @@ class ConversationListActivity : AppCompatActivity() {
     private lateinit var adapter: ConversationListAdapter
     private var isShowingArchived = false
 
-    private val folderPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        uri?.let {
-            contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            getSharedPreferences("app", 0).edit().putString("last_folder", it.toString()).apply()
-            viewModel.loadFolder(this, it)
-        }
-    }
+    private val folders by lazy { ArchiveFolders(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,25 +77,7 @@ class ConversationListActivity : AppCompatActivity() {
         }
         androidx.recyclerview.widget.ItemTouchHelper(swipeHandler).attachToRecyclerView(binding.recyclerView)
 
-        binding.btnChangeFolder.setOnClickListener { binding.btnSelectFolder.performClick() }
-        binding.btnSelectFolder.setOnClickListener {
-            try {
-                folderPickerLauncher.launch(null)
-            } catch (e: android.content.ActivityNotFoundException) {
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Folder Picker Not Available")
-                    .setMessage(
-                        "Your device does not support folder picking.\n\n" +
-                        "Please copy your Messenger JSON export folder to " +
-                        "Downloads and try again."
-                    )
-                    .setPositiveButton("Try Again") { _, _ ->
-                        try { folderPickerLauncher.launch(null) } catch (e: Exception) { }
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }
-        }
+        binding.btnSettings.setOnClickListener { openSettings() }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -130,9 +103,6 @@ class ConversationListActivity : AppCompatActivity() {
         }
 
         viewModel.errorMessage.observe(this) { binding.tvError.text = it }
-
-        val lastFolder = getSharedPreferences("app", 0).getString("last_folder", null)
-        if (lastFolder != null) viewModel.loadFolder(this, Uri.parse(lastFolder))
     }
 
     private fun onConversationClick(summary: ConversationSummary) {
@@ -157,7 +127,7 @@ class ConversationListActivity : AppCompatActivity() {
         inbox = InboxStyle(this, whatsapp = false)
         supportActionBar?.setTitle(inbox.title(isShowingArchived))
         with(binding) {
-            inbox.apply(this@ConversationListActivity, toolbar, searchInput, btnChangeFolder)
+            inbox.apply(this@ConversationListActivity, toolbar, searchInput)
             root.setBackgroundColor(inbox.surface)
             layoutContent.setBackgroundColor(inbox.surface)
             recyclerView.setBackgroundColor(inbox.surface)
@@ -166,8 +136,15 @@ class ConversationListActivity : AppCompatActivity() {
         }
     }
 
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
     override fun onResume() {
         super.onResume()
+        folders.messengerTree?.let { tree ->
+            if (tree != viewModel.folderUri.value) viewModel.loadFolder(this, tree)
+        }
         val instagram = ChatStylePreference.read(this) == ChatStylePreference.INSTAGRAM
         if (instagram != inbox.instagram) {
             applyTheme()
@@ -183,14 +160,13 @@ class ConversationListActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
         android.R.id.home -> { onBackPressed(); true }
-        R.id.action_open_folder -> { binding.btnSelectFolder.performClick(); true }
         R.id.action_archived -> {
             isShowingArchived = true
             supportActionBar?.setTitle(inbox.title(true))
             refreshList(binding.searchInput.text.toString().trim().lowercase())
             true
         }
-        R.id.action_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
+        R.id.action_settings -> { openSettings(); true }
         else -> super.onOptionsItemSelected(item)
     }
 

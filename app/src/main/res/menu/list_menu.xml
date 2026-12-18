@@ -3,19 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/action_open_folder"
-        android:title="@string/change_archive_folder"
-        android:icon="@drawable/ic_folder"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/action_archived"
         android:title="@string/inbox_archived"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_settings"
-        android:title="Settings"
+        android:title="@string/archive_settings"
         android:icon="@drawable/ic_settings"
         app:showAsAction="never" />
 </menu>

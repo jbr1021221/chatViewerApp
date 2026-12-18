@@ -7,8 +7,8 @@
         android:icon="@drawable/ic_archive_search"
         app:showAsAction="always" />
     <item
-        android:id="@+id/action_add_folder"
-        android:title="@string/inbox_add_folder"
+        android:id="@+id/action_settings"
+        android:title="@string/archive_settings"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_clear_wa_chats"
