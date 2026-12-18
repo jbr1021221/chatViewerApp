@@ -131,7 +131,7 @@ class ChatAdapter(
             tvSender.text = msg.effectiveSenderName
 
             clearMedia()
-            val text = if (msg.isUnsent) ctx.getString(R.string.messenger_unsent_message) else msg.textContent
+            val text = if (msg.isUnsent) style.unsentLabel(item.isSent) else msg.textContent
             val messenger = chatPlatform == ChatPlatform.MESSENGER
             val emojiOnly = messenger && text != null && isStandaloneMessengerEmoji(text) &&
                 !msg.hasMedia() && msg.repliedTo == null
@@ -143,11 +143,15 @@ class ChatAdapter(
                 if (msg.type == "link" && archivedLink == null) ctx.getString(R.string.messenger_unavailable_link) else ""
             }
             val missedCall = ChatBubbleStyle.isMissedCall(text)
-            tvContent.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
-            )
             style.body(tvContent, item.isSent, linkify = archivedLink == null && !msg.isUnsent, missedCall = missedCall)
-            tvContent.setTypeface(tvContent.typeface, if (msg.isUnsent) Typeface.ITALIC else Typeface.NORMAL)
+            if (msg.isUnsent && chatPlatform == ChatPlatform.WHATSAPP) {
+                style.messageNotice(tvContent, item.isSent, deleted = true, missedCall = false)
+            } else {
+                tvContent.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
+                )
+                tvContent.setTypeface(tvContent.typeface, if (msg.isUnsent) Typeface.ITALIC else Typeface.NORMAL)
+            }
             if (emojiOnly) {
                 tvContent.textSize = 32f
                 TextViewCompat.setLineHeight(tvContent, dp(36))

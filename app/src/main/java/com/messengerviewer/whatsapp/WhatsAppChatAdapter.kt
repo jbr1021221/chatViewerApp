@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.highlightChatMatches
+import com.messengerviewer.isWhatsAppDeletion
+import com.messengerviewer.showDeletedNotice
 import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
@@ -114,7 +116,9 @@ class WhatsAppChatAdapter(
                 (holder as SystemMsgVH).bind(item)
                 val text = row.findViewById<TextView>(R.id.tvSystemText)
                 style.separator(text, system = true)
+                text.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
                 if (ChatBubbleStyle.isMissedCall(item.text)) style.body(text, false, missedCall = true)
+                if (isWhatsAppDeletion(item.text)) text.showDeletedNotice()
             }
             is WhatsAppChatItem.MessageItem -> {
                 val media = item.message.mediaType
@@ -141,10 +145,8 @@ class WhatsAppChatAdapter(
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)
                     style.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
+                    style.messageNotice(text, item.isSent, isWhatsAppDeletion(item.message.textContent), missedCall)
                     highlightChatMatches(text, searchQuery)
-                    text.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                        if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
-                    )
                 }
                 row.findViewById<TextView>(R.id.tvSender)?.let { sender ->
                     if (stackedAbove) sender.visibility = View.GONE

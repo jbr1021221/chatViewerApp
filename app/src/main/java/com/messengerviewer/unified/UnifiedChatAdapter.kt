@@ -21,6 +21,7 @@ import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.highlightChatMatches
+import com.messengerviewer.isWhatsAppDeletion
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
 import java.io.File
@@ -127,10 +128,10 @@ class UnifiedChatAdapter(
                 row.findViewById<TextView>(R.id.tvText)?.let {
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)
+                    val deleted = message.isUnsent ||
+                        (message.platform == ChatPlatform.WHATSAPP && isWhatsAppDeletion(message.textContent))
+                    style.messageNotice(it, message.isSent, deleted, missedCall)
                     highlightChatMatches(it, searchQuery)
-                    it.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                        if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
-                    )
                 }
                 val reply = row.findViewById<View>(R.id.unifiedReply)
                 reply.visibility = if (message.reply == null) View.GONE else View.VISIBLE
@@ -185,7 +186,8 @@ class UnifiedChatAdapter(
         private val tvSenderName: TextView? = view.findViewById(R.id.tvSenderName)
 
         fun bind(msg: UnifiedMessage) {
-            tvText.text = msg.textContent ?: "[Message]"
+            tvText.text = if (msg.isUnsent) style(itemView, msg.platform).unsentLabel(msg.isSent)
+                else msg.textContent ?: "[Message]"
 
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }

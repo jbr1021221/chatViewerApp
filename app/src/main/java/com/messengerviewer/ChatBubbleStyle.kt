@@ -133,6 +133,23 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
     }
 
+    fun unsentLabel(sent: Boolean): String = context.getString(when {
+        !whatsApp -> R.string.messenger_unsent_message
+        sent -> R.string.wa_deleted_sent
+        else -> R.string.wa_deleted_received
+    })
+
+    fun messageNotice(view: TextView, sent: Boolean, deleted: Boolean, missedCall: Boolean) {
+        if (deleted) {
+            view.setTextColor(if (sent && !whatsApp) white else secondary)
+            view.showDeletedNotice()
+        } else {
+            view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
+            )
+        }
+    }
+
     fun sender(view: TextView, sent: Boolean) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
         view.setTextColor(if (whatsApp) color(R.color.stitch_wa_quote_purple) else textColor(sent))

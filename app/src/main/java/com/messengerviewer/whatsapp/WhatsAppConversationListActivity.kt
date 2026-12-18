@@ -24,6 +24,8 @@ import com.messengerviewer.SettingsActivity
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.R
 import com.messengerviewer.InboxStyle
+import com.messengerviewer.isWhatsAppDeletion
+import com.messengerviewer.showDeletedNotice
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.databinding.ActivityWhatsappListBinding
 import java.text.SimpleDateFormat
@@ -244,6 +246,8 @@ internal class WhatsAppConversationListAdapter(
             tvTime.text = timeStr
 
             style().row(itemView, tvAvatar, tvName, tvPreview, tvTime, s.messageCount)
+            tvPreview.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            if (isWhatsAppDeletion(s.lastMessage)) tvPreview.showDeletedNotice()
             itemView.setOnClickListener { onClick(s) }
         }
 

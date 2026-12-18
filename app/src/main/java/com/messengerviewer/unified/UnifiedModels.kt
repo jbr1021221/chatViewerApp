@@ -18,7 +18,8 @@ data class UnifiedMessage(
     val mediaFileName: String?,
     val mediaUri: String?,
     val reply: ReplyTo? = null,
-    val reactions: List<String> = emptyList()
+    val reactions: List<String> = emptyList(),
+    val isUnsent: Boolean = false
 )
 
 data class PersonProfile(

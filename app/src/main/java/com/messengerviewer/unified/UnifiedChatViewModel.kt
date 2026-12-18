@@ -110,6 +110,17 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     }
 
                     conversation.messages.forEach { msg ->
+                        if (msg.isUnsent) {
+                            messages.add(UnifiedMessage(
+                                platform = ChatPlatform.MESSENGER,
+                                timestamp = msg.effectiveTimestamp,
+                                senderName = msg.effectiveSenderName,
+                                isSent = !msg.effectiveSenderName.equals(myName, ignoreCase = true),
+                                textContent = null, mediaType = UnifiedMediaType.NONE,
+                                mediaFileName = null, mediaUri = null, isUnsent = true
+                            ))
+                            return@forEach
+                        }
                         val audioUri = msg.effectiveAudio?.firstOrNull()?.effectiveUri
                         val imageUri = msg.effectivePhotos?.firstOrNull()?.effectiveUri
                             ?: msg.gifs?.firstOrNull()?.effectiveUri

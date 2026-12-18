@@ -140,4 +140,6 @@
     <string name="settings_unified_folders">Unified Chat · Manage folders by person</string>
     <string name="settings_choose_person">Choose a person to edit their folders</string>
     <string name="folder_picker_unavailable">No folder picker is available on this device.</string>
+    <string name="wa_deleted_sent">You deleted this message</string>
+    <string name="wa_deleted_received">This message was deleted</string>
 </resources>
