@@ -32,7 +32,7 @@
     <dimen name="stitch_space_page_margin">16dp</dimen>
     <dimen name="stitch_radius_xs">4dp</dimen>
     <dimen name="stitch_radius_sm">8dp</dimen>
-    <dimen name="stitch_radius_wa">10dp</dimen>
+    <dimen name="stitch_radius_wa">8dp</dimen>
     <dimen name="stitch_radius_md">12dp</dimen>
     <dimen name="stitch_radius_lg">16dp</dimen>
     <dimen name="stitch_radius_msg">18dp</dimen>
@@ -42,4 +42,8 @@
     <dimen name="stitch_outline_width">1dp</dimen>
     <dimen name="stitch_floating_elevation">6dp</dimen>
     <dimen name="stitch_wa_tail_width">7dp</dimen>
+    <dimen name="chat_avatar">40dp</dimen>
+    <dimen name="chat_avatar_list">52dp</dimen>
+    <dimen name="chat_avatar_large">56dp</dimen>
+    <dimen name="chat_top_bar">56dp</dimen>
 </resources>

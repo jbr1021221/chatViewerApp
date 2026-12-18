@@ -112,7 +112,7 @@ class WhatsAppChatAdapter(
             is WhatsAppChatItem.SystemMessage -> {
                 (holder as SystemMsgVH).bind(item)
                 val text = row.findViewById<TextView>(R.id.tvSystemText)
-                style.separator(text)
+                style.separator(text, system = true)
                 style.body(text, false, missedCall = ChatBubbleStyle.isMissedCall(item.text))
             }
             is WhatsAppChatItem.MessageItem -> {

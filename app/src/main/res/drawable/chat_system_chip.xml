@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/chat_system_chip" />
+    <corners android:radius="@dimen/stitch_radius_sm" />
+</shape>

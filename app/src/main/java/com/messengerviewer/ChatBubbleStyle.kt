@@ -48,15 +48,24 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         ChatPlatform.MESSENGER -> R.color.stitch_msg_text
         ChatPlatform.INSTAGRAM -> R.color.stitch_ig_text
     })
-    private val secondary = color(if (whatsApp) R.color.stitch_wa_secondary else R.color.stitch_msg_secondary)
+    private val secondary = color(when (platform) {
+        ChatPlatform.WHATSAPP -> R.color.chat_timestamp
+        ChatPlatform.MESSENGER -> R.color.chat_msg_on_surface_muted
+        ChatPlatform.INSTAGRAM -> R.color.chat_ig_on_surface_muted
+    })
     private val whatsappSent = color(R.color.stitch_wa_sent)
     private val whatsappAccent = color(R.color.stitch_wa_green)
-    private val linkAccent = color(if (whatsApp) R.color.stitch_wa_green else R.color.stitch_msg_blue)
-    private val instagramGradient = intArrayOf(color(R.color.stitch_ig_purple), color(R.color.stitch_ig_blue))
-    private val messengerGradient = arrayOf(
-        intArrayOf(color(R.color.stitch_msg_blue), color(R.color.stitch_msg_gradient_upper)),
-        intArrayOf(color(R.color.stitch_msg_gradient_middle), color(R.color.stitch_msg_violet)),
-        intArrayOf(color(R.color.stitch_msg_gradient_lower), color(R.color.stitch_msg_pink))
+    private val linkAccent = color(when (platform) {
+        ChatPlatform.WHATSAPP -> R.color.chat_mic_action
+        ChatPlatform.MESSENGER -> R.color.chat_msg_accent
+        ChatPlatform.INSTAGRAM -> R.color.chat_ig_accent
+    })
+    private val gradientStart = color(if (messenger) R.color.chat_msg_grad_start else R.color.chat_ig_accent)
+    private val gradientEnd = color(if (messenger) R.color.chat_msg_grad_end else R.color.chat_ig_grad_end)
+    private val sentGradient = arrayOf(
+        intArrayOf(gradientStart, ColorUtils.blendARGB(gradientStart, gradientEnd, 0.65f)),
+        intArrayOf(gradientStart, gradientEnd),
+        intArrayOf(ColorUtils.blendARGB(gradientStart, gradientEnd, 0.35f), gradientEnd)
     )
     private val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
 
@@ -75,7 +84,7 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         content: Content = Content.TEXT
     ) {
         val bubbleRadius = if (!whatsApp && content == Content.VOICE) pillRadius else radius
-        val canStack = !whatsApp && content == Content.TEXT
+        val canStack = messenger && content == Content.TEXT
         val start = if (canStack && stackedAbove) smallRadius else bubbleRadius
         val end = if (canStack && stackedBelow) smallRadius else bubbleRadius
         val radii = if (sent) {
@@ -85,17 +94,12 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         }
         view.background = when {
             !whatsApp && content == Content.VISUAL -> null
-            messenger && sent -> ScrollGradient(row, messengerGradient).apply {
+            !whatsApp && sent -> ScrollGradient(row, sentGradient).apply {
                 (row.parent as? RecyclerView)?.let(::update)
             }
             whatsApp && !stackedAbove -> BubbleTail(sent, if (sent) whatsappSent else received, tailWidth, tailHeight)
             else -> GradientDrawable().apply {
-                if (sent && !whatsApp) {
-                    orientation = GradientDrawable.Orientation.TL_BR
-                    colors = instagramGradient
-                } else {
-                    setColor(if (sent) whatsappSent else received)
-                }
+                setColor(if (sent) whatsappSent else received)
             }
         }?.apply { cornerRadii = radii }
 
@@ -174,10 +178,18 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         view.setPadding(padding * 2, padding, padding * 2, padding)
     }
 
-    fun separator(view: TextView) {
+    fun separator(view: TextView, system: Boolean = false) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
-        view.setTextColor(secondary)
-        view.background = if (whatsApp) rounded(color(R.color.stitch_wa_pill), radius) else null
+        view.setTextColor(when {
+            !whatsApp -> secondary
+            system -> color(R.color.chat_on_system_chip)
+            else -> color(R.color.chat_on_date_pill)
+        })
+        view.setBackgroundResource(when {
+            !whatsApp -> 0
+            system -> R.drawable.chat_system_chip
+            else -> R.drawable.chat_date_pill
+        })
     }
 
     fun mediaPreview(view: View, sent: Boolean) {
