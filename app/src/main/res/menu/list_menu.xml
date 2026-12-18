@@ -4,13 +4,13 @@
 
     <item
         android:id="@+id/action_open_folder"
-        android:title="Change Folder"
+        android:title="@string/change_archive_folder"
         android:icon="@drawable/ic_folder"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_archived"
-        android:title="Archived Chats"
+        android:title="@string/inbox_archived"
         app:showAsAction="never" />
 
     <item

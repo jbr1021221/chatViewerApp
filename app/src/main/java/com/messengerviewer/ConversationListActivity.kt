@@ -1,5 +1,6 @@
 package com.messengerviewer
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -36,6 +37,7 @@ data class ConversationSummary(
 
 class ConversationListActivity : AppCompatActivity() {
 
+    private lateinit var inbox: InboxStyle
     private lateinit var binding: ActivityConversationListBinding
     private val viewModel: ConversationListViewModel by viewModels()
     private lateinit var adapter: ConversationListAdapter
@@ -58,10 +60,9 @@ class ConversationListActivity : AppCompatActivity() {
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.setTitle(R.string.chat_style_messenger)
         applyTheme()
 
-        adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick)
+        adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick) { inbox }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -69,6 +70,14 @@ class ConversationListActivity : AppCompatActivity() {
         val swipeHandler = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(0, 
             androidx.recyclerview.widget.ItemTouchHelper.LEFT or androidx.recyclerview.widget.ItemTouchHelper.RIGHT) {
             override fun onMove(r: RecyclerView, v: RecyclerView.ViewHolder, t: RecyclerView.ViewHolder) = false
+            override fun onChildDraw(
+                c: android.graphics.Canvas, recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder,
+                dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean
+            ) {
+                inbox.drawSwipe(c, viewHolder.itemView, dX, isShowingArchived)
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val position = viewHolder.adapterPosition
                 val summary = adapter.currentList[position]
@@ -145,28 +154,26 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     private fun applyTheme() {
-        val theme = ThemeHelper.getTheme(this)
-        ThemeHelper.applyStatusBar(window, theme)
+        inbox = InboxStyle(this, whatsapp = false)
+        supportActionBar?.setTitle(inbox.title(isShowingArchived))
+        with(binding) {
+            inbox.apply(this@ConversationListActivity, toolbar, searchInput, btnChangeFolder)
+            root.setBackgroundColor(inbox.surface)
+            layoutContent.setBackgroundColor(inbox.surface)
+            recyclerView.setBackgroundColor(inbox.surface)
+            tvConversationCount.setTextColor(inbox.muted)
+            tvEmpty.setTextColor(inbox.muted)
+        }
+    }
 
-        // Toolbar
-        binding.toolbar.setBackgroundColor(ThemeHelper.toolbarBg(theme))
-
-        // Root / containers
-        binding.root.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.layoutWelcome.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.layoutLoading.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.layoutContent.setBackgroundColor(ThemeHelper.bg(theme))
-        binding.recyclerView.setBackgroundColor(ThemeHelper.bg(theme))
-
-        // Stats bar & Search area
-        binding.layoutStats.setBackgroundColor(ThemeHelper.surface(theme))
-        binding.layoutSearch.setBackgroundColor(ThemeHelper.surface(theme))
-
-        // Search bar background
-        ThemeHelper.applySearchField(binding.searchInput, theme)
-
-        // Conversation count label
-        binding.tvConversationCount.setTextColor(ThemeHelper.textSecondary(theme))
+    override fun onResume() {
+        super.onResume()
+        val instagram = ChatStylePreference.read(this) == ChatStylePreference.INSTAGRAM
+        if (instagram != inbox.instagram) {
+            applyTheme()
+            adapter.notifyDataSetChanged()
+            invalidateOptionsMenu()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -175,12 +182,12 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
-        android.R.id.home -> { onBackPressedDispatcher.onBackPressed(); true }
+        android.R.id.home -> { onBackPressed(); true }
         R.id.action_open_folder -> { binding.btnSelectFolder.performClick(); true }
         R.id.action_archived -> {
             isShowingArchived = true
-            supportActionBar?.title = "Archived Chats"
-            refreshList()
+            supportActionBar?.setTitle(inbox.title(true))
+            refreshList(binding.searchInput.text.toString().trim().lowercase())
             true
         }
         R.id.action_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
@@ -199,39 +206,43 @@ class ConversationListActivity : AppCompatActivity() {
         }
 
         adapter.submitList(filtered)
-        binding.tvConversationCount.text = if (isShowingArchived) "${filtered.size} archived" else "${filtered.size} conversations"
+        binding.tvConversationCount.text = if (isShowingArchived) "${filtered.size} archived" else
+            resources.getQuantityString(R.plurals.inbox_conversations, filtered.size, filtered.size)
         binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun onConversationLongClick(summary: ConversationSummary) {
-        val title = if (isShowingArchived) "Unarchive chat?" else "Archive chat?"
-        val message = if (isShowingArchived) "Move this chat back to the main list." else "Hide this chat from the main list."
-        val btn = if (isShowingArchived) "Unarchive" else "Archive"
+        val title = if (isShowingArchived) R.string.inbox_unarchive_title else R.string.inbox_archive_title
+        val detail = if (isShowingArchived) R.string.inbox_unarchive_detail else R.string.inbox_archive_detail
+        val action = if (isShowingArchived) R.string.inbox_unarchive else R.string.inbox_archive
 
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this, R.style.InboxDialog)
             .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(btn) { _, _ ->
+            .setMessage(getString(detail, summary.name))
+            .setPositiveButton(action) { _, _ ->
                 viewModel.toggleArchive(this, summary.fileName)
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            .setNegativeButton(android.R.string.cancel, null)
+            .show().apply {
+                getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(inbox.accent)
+            }
     }
 
     override fun onBackPressed() {
         if (isShowingArchived) {
             isShowingArchived = false
-            supportActionBar?.setTitle(R.string.chat_style_messenger)
-            refreshList()
+            supportActionBar?.setTitle(inbox.title(false))
+            refreshList(binding.searchInput.text.toString().trim().lowercase())
         } else {
             super.onBackPressed()
         }
     }
 }
 
-class ConversationListAdapter(
+internal class ConversationListAdapter(
     private val onClick: (ConversationSummary) -> Unit,
-    private val onLongClick: (ConversationSummary) -> Unit
+    private val onLongClick: (ConversationSummary) -> Unit,
+    private val style: () -> InboxStyle
 ) : ListAdapter<ConversationSummary, ConversationListAdapter.VH>(DiffCB()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -241,32 +252,23 @@ class ConversationListAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) = holder.bind(getItem(position), onClick, onLongClick)
 
-    class VH(view: View) : RecyclerView.ViewHolder(view) {
+    inner class VH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         private val tvName: TextView = view.findViewById(R.id.tvName)
         private val tvPreview: TextView = view.findViewById(R.id.tvPreview)
         private val tvTime: TextView = view.findViewById(R.id.tvTime)
-        private val tvCount: TextView = view.findViewById(R.id.tvCount)
 
         fun bind(s: ConversationSummary, onClick: (ConversationSummary) -> Unit, onLongClick: (ConversationSummary) -> Unit) {
             tvAvatar.text = s.participantInitial.uppercase()
             tvName.text = s.name
             tvPreview.text = s.lastMessage
-            tvCount.text = "${s.messageCount} msgs"
             tvTime.text = if (s.lastTimestamp > 0)
                 SimpleDateFormat("dd/MM/yy", Locale.getDefault()).format(Date(s.lastTimestamp))
             else ""
             itemView.setOnClickListener { onClick(s) }
             itemView.setOnLongClickListener { onLongClick(s); true }
 
-            // Apply active theme to list item
-            val theme = ThemeHelper.getTheme(itemView.context)
-            itemView.setBackgroundColor(ThemeHelper.surface(theme))
-            tvName.setTextColor(ThemeHelper.textPrimary(theme))
-            tvPreview.setTextColor(ThemeHelper.textSecondary(theme))
-            tvTime.setTextColor(ThemeHelper.textHint(theme))
-            tvCount.setTextColor(ThemeHelper.textHint(theme))
-            ThemeHelper.applyAvatar(tvAvatar, theme)
+            style().row(itemView, tvAvatar, tvName, tvPreview, tvTime, s.messageCount)
         }
     }
 

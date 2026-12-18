@@ -2,6 +2,7 @@ package com.messengerviewer.whatsapp
 
 import com.messengerviewer.measureFirstLoad
 import android.app.Activity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -23,7 +24,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.InAppFolderPickerActivity
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.R
-import com.messengerviewer.ThemeHelper
+import com.messengerviewer.InboxStyle
+import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.databinding.ActivityWhatsappListBinding
 import java.text.SimpleDateFormat
 import java.util.*
@@ -36,6 +38,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         // Entry format: "tree|content://..." or "path|/storage/..."
     }
 
+    private lateinit var inbox: InboxStyle
     private lateinit var binding: ActivityWhatsappListBinding
     private val viewModel: WhatsAppConversationListViewModel by viewModels()
     private lateinit var adapter: WhatsAppConversationListAdapter
@@ -65,11 +68,11 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         setContentView(binding.root)
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "WhatsApp"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         applyTheme()
 
-        adapter = WhatsAppConversationListAdapter(::onItemClick)
+        binding.layoutSearch.visibility = if (inbox.instagram) View.VISIBLE else View.GONE
+        adapter = WhatsAppConversationListAdapter(::onItemClick) { inbox }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -208,14 +211,32 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
     }
 
     private fun applyTheme() {
-        val theme = ThemeHelper.getTheme(this)
-        ThemeHelper.applyStatusBar(window, theme)
-        ThemeHelper.applySearchField(binding.searchInput, theme)
-        binding.tvCount.setTextColor(ThemeHelper.textSecondary(theme))
+        inbox = InboxStyle(this, whatsapp = true)
+        supportActionBar?.setTitle(inbox.title(false))
+        with(binding) {
+            inbox.apply(this@WhatsAppConversationListActivity, toolbar, searchInput, btnChangeFolder)
+            root.setBackgroundColor(inbox.surface)
+            layoutContent.setBackgroundColor(inbox.surface)
+            recyclerView.setBackgroundColor(inbox.surface)
+            tvCount.setTextColor(inbox.muted)
+            tvEmpty.setTextColor(inbox.muted)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val instagram = ChatStylePreference.read(this) == ChatStylePreference.INSTAGRAM
+        if (instagram != inbox.instagram) {
+            applyTheme()
+            if (inbox.instagram) binding.layoutSearch.visibility = View.VISIBLE
+            adapter.notifyDataSetChanged()
+            invalidateOptionsMenu()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_wa_list, menu)
+        menu.findItem(R.id.action_search_toggle).icon?.mutate()?.setTint(inbox.headerText)
         return true
     }
 
@@ -231,17 +252,22 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
                 } else {
                     search.visibility = View.VISIBLE
                     binding.searchInput.requestFocus()
+                    androidx.core.view.WindowCompat.getInsetsController(window, binding.searchInput)
+                        .show(androidx.core.view.WindowInsetsCompat.Type.ime())
                 }
                 true
             }
             R.id.action_add_folder -> { launchFolderPicker(); true }
             R.id.action_clear_wa_chats -> {
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Clear All Chats")
-                    .setMessage("Remove all loaded conversations? Your files won't be deleted.")
-                    .setPositiveButton("Clear") { _, _ -> clearAllFolders() }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                MaterialAlertDialogBuilder(this, R.style.InboxDialog)
+                    .setTitle(R.string.inbox_clear_title)
+                    .setMessage(R.string.inbox_clear_detail)
+                    .setPositiveButton(R.string.inbox_clear) { _, _ -> clearAllFolders() }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show().apply {
+                        getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(
+                            context.getColor(R.color.stitch_error))
+                    }
                 true
             }
             else -> super.onOptionsItemSelected(item)
@@ -249,53 +275,35 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
     }
 }
 
-class WhatsAppConversationListAdapter(
-    private val onClick: (WhatsAppConversationSummary) -> Unit
+internal class WhatsAppConversationListAdapter(
+    private val onClick: (WhatsAppConversationSummary) -> Unit,
+    private val style: () -> InboxStyle
 ) : ListAdapter<WhatsAppConversationSummary, WhatsAppConversationListAdapter.VH>(DiffCB()) {
 
-    companion object {
-        private val AVATAR_COLORS = intArrayOf(
-            0xFFE57373.toInt(), 0xFFBA68C8.toInt(), 0xFF64B5F6.toInt(),
-            0xFF4DB6AC.toInt(), 0xFF81C784.toInt(), 0xFFFFB74D.toInt(),
-            0xFFFF8A65.toInt(), 0xFF90A4AE.toInt(), 0xFFF06292.toInt(),
-            0xFF4FC3F7.toInt(), 0xFFCE93D8.toInt(), 0xFF80CBC4.toInt()
-        )
-        fun avatarColorFor(name: String) =
-            AVATAR_COLORS[Math.abs(name.hashCode()) % AVATAR_COLORS.size]
-    }
+    override fun getItemViewType(position: Int) =
+        if (style().instagram) R.layout.item_conversation else R.layout.item_whatsapp_conversation
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_whatsapp_conversation, parent, false)
+        val v = LayoutInflater.from(parent.context).inflate(viewType, parent, false)
         return VH(v)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) = holder.bind(getItem(position), onClick)
 
-    class VH(view: View) : RecyclerView.ViewHolder(view) {
+    inner class VH(view: View) : RecyclerView.ViewHolder(view) {
         private val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         private val tvName: TextView = view.findViewById(R.id.tvName)
         private val tvPreview: TextView = view.findViewById(R.id.tvPreview)
         private val tvTime: TextView = view.findViewById(R.id.tvTime)
-        private val tvCount: TextView = view.findViewById(R.id.tvCount)
 
         fun bind(s: WhatsAppConversationSummary, onClick: (WhatsAppConversationSummary) -> Unit) {
             tvAvatar.text = s.contactInitial
-            // Color avatar based on contact name (consistent hash)
-            (tvAvatar.background.mutate() as? android.graphics.drawable.GradientDrawable)
-                ?.setColor(avatarColorFor(s.contactName))
-
             tvName.text = s.contactName
             tvPreview.text = s.lastMessage.ifEmpty { "No messages" }
-            tvCount.text = itemView.resources.getQuantityString(R.plurals.archived_message_count, s.messageCount, s.messageCount)
-
             val timeStr = if (s.lastTimestamp > 0L) formatWhatsAppTime(s.lastTimestamp) else ""
             tvTime.text = timeStr
 
-            // Green time for recent (within last 7 days), gray otherwise
-            val isRecent = s.lastTimestamp > 0L &&
-                (System.currentTimeMillis() - s.lastTimestamp) < 7 * 24 * 60 * 60 * 1000L
-            tvTime.setTextColor(if (isRecent) 0xFF25D366.toInt() else 0xFF8696A0.toInt())
-
+            style().row(itemView, tvAvatar, tvName, tvPreview, tvTime, s.messageCount)
             itemView.setOnClickListener { onClick(s) }
         }
 

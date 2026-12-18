@@ -1,0 +1,31 @@
+<resources>
+    <dimen name="inbox_swipe_label">13sp</dimen>
+    <string name="inbox_chats">Chats</string>
+    <string name="inbox_messages">Messages</string>
+    <string name="inbox_archived">Archived chats</string>
+    <string name="inbox_archived_short">Archived</string>
+    <string name="inbox_add_folder">Add folder</string>
+    <string name="inbox_archive">Archive</string>
+    <string name="inbox_unarchive">Unarchive</string>
+    <string name="inbox_archive_title">Archive this conversation?</string>
+    <string name="inbox_unarchive_title">Unarchive this conversation?</string>
+    <string name="inbox_archive_detail">%1$s will move to Archived chats.</string>
+    <string name="inbox_unarchive_detail">%1$s will return to your main Chats list.</string>
+    <string name="inbox_clear_title">Clear all chats?</string>
+    <string name="inbox_clear_detail">Remove all loaded WhatsApp conversations from Messenger Viewer? The original export files will stay on your device.</string>
+    <string name="inbox_clear">Clear all</string>
+    <color name="inbox_whatsapp_surface">#FFFFFF</color>
+    <color name="inbox_whatsapp_action">#00725F</color>
+    <color name="inbox_messenger_action">#0866D7</color>
+    <color name="inbox_instagram_action">#126DB7</color>
+    <style name="InboxDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/InboxDialogShape</item>
+    </style>
+    <style name="InboxDialogShape" parent="">
+        <item name="cornerSize">24dp</item>
+    </style>
+    <plurals name="inbox_conversations">
+        <item quantity="one">%d conversation</item>
+        <item quantity="other">%d conversations</item>
+    </plurals>
+</resources>

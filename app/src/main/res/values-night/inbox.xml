@@ -1,0 +1,6 @@
+<resources>
+    <color name="inbox_whatsapp_surface">@color/chat_wallpaper</color>
+    <color name="inbox_whatsapp_action">#47D6B6</color>
+    <color name="inbox_messenger_action">#78B7FF</color>
+    <color name="inbox_instagram_action">#72C2FF</color>
+</resources>
