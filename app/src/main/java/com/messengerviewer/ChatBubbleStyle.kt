@@ -199,6 +199,18 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         view.setPadding(padding * 2, padding, padding * 2, padding)
     }
 
+    fun floatingDate(view: TextView) {
+        separator(view)
+        if (!messenger) return
+
+        view.background = rounded(color(R.color.chat_msg_input_pill), pillRadius)
+        view.setTextColor(color(R.color.chat_msg_on_surface))
+        val horizontal = dimension(R.dimen.stitch_space_gutter_md).toInt()
+        val vertical = dimension(R.dimen.stitch_space_gutter_xs).toInt()
+        view.setPadding(horizontal, vertical, horizontal, vertical)
+        view.elevation = dimension(R.dimen.stitch_space_gutter_2xs)
+    }
+
     fun separator(view: TextView, system: Boolean = false) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
         view.setTextColor(when {

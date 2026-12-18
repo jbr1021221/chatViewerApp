@@ -45,7 +45,7 @@ class AllMessagesFragment : Fragment() {
         binding.btnScrollTop.backgroundTintList = ColorStateList.valueOf(chrome.panel)
         binding.btnScrollTop.imageTintList = ColorStateList.valueOf(chrome.accent)
         chrome.empty(binding.tvEmpty)
-        chatStyle.separator(binding.tvFloatingDate)
+        chatStyle.floatingDate(binding.tvFloatingDate)
         searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
         chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
         if (prefs.getBoolean("has_custom_wallpaper", false)) {

@@ -55,7 +55,7 @@ class WhatsAppChatFragment : Fragment() {
         chrome.empty(binding.chatEmpty)
         binding.fabScrollDown.backgroundTintList = ColorStateList.valueOf(chrome.panel)
         binding.fabScrollDown.imageTintList = ColorStateList.valueOf(chrome.accent)
-        style.separator(binding.tvFloatingDate)
+        style.floatingDate(binding.tvFloatingDate)
         chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform, activity::linkAttachmentFolder)
 
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
@@ -65,6 +65,8 @@ class WhatsAppChatFragment : Fragment() {
             this.layoutManager = layoutManager
 
         }
+
+        val hideDate = Runnable { _binding?.tvFloatingDate?.visibility = View.GONE }
 
         // Scroll to bottom FAB
         binding.fabScrollDown.hide()
@@ -79,6 +81,10 @@ class WhatsAppChatFragment : Fragment() {
                 // Update floating date label
                 val first = lm.findFirstVisibleItemPosition()
                 if (first >= 0) updateFloatingDate(first)
+                if (platform == ChatPlatform.MESSENGER) {
+                    binding.tvFloatingDate.removeCallbacks(hideDate)
+                    binding.tvFloatingDate.postDelayed(hideDate, 1500)
+                }
             }
         })
         binding.fabScrollDown.setOnClickListener {
