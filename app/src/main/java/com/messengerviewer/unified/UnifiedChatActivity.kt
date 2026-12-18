@@ -1,5 +1,6 @@
 package com.messengerviewer.unified
 
+import com.messengerviewer.measureFirstLoad
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
@@ -21,6 +22,7 @@ class UnifiedChatActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityUnifiedChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        measureFirstLoad(viewModel.loadingState, UnifiedLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 

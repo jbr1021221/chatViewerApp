@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
@@ -34,12 +33,12 @@ public final class FragmentImagesBinding implements ViewBinding {
   public final LinearLayout rootLayout;
 
   @NonNull
-  public final TextView tvEmpty;
+  public final LinearLayout tvEmpty;
 
   private FragmentImagesBinding(@NonNull LinearLayout rootView,
       @NonNull MaterialButton btnExpandAll, @NonNull LinearLayout layoutActions,
       @NonNull RecyclerView recyclerView, @NonNull LinearLayout rootLayout,
-      @NonNull TextView tvEmpty) {
+      @NonNull LinearLayout tvEmpty) {
     this.rootView = rootView;
     this.btnExpandAll = btnExpandAll;
     this.layoutActions = layoutActions;
@@ -96,7 +95,7 @@ public final class FragmentImagesBinding implements ViewBinding {
       LinearLayout rootLayout = (LinearLayout) rootView;
 
       id = R.id.tvEmpty;
-      TextView tvEmpty = ViewBindings.findChildViewById(rootView, id);
+      LinearLayout tvEmpty = ViewBindings.findChildViewById(rootView, id);
       if (tvEmpty == null) {
         break missingId;
       }

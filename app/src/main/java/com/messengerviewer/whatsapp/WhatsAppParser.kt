@@ -29,7 +29,11 @@ object WhatsAppParser {
     private val VIDEO_EXTS = setOf("mp4", "mov", "avi", "3gp")
 
     fun parse(reader: Reader, exportFileName: String = ""): WhatsAppConversation {
-        val lines = BufferedReader(reader).readLines()
+        // Date formats are mutable, so keep them local to each export.
+        val usFormats = listOf("M/d/yy, h:mm a", "M/d/yyyy, h:mm a", "M/d/yy, h:mm:ss a", "M/d/yyyy, h:mm:ss a")
+            .map { SimpleDateFormat(it, Locale.US) }
+        val euFormats = listOf("dd/MM/yy, HH:mm", "dd/MM/yyyy, HH:mm", "dd/MM/yy, HH:mm:ss", "dd/MM/yyyy, HH:mm:ss")
+            .map { SimpleDateFormat(it, Locale.US) }
         val messages = mutableListOf<WhatsAppMessage>()
         val participants = linkedSetOf<String>()
 
@@ -59,7 +63,7 @@ object WhatsAppParser {
             )
         }
 
-        for (line in lines) {
+        BufferedReader(reader).forEachLine { line ->
             val (matched, usFormat) = matchLine(line)
             if (matched != null) {
                 flush()
@@ -68,7 +72,8 @@ object WhatsAppParser {
                 val timeStr = matched.groupValues[2]
                 val rest    = matched.groupValues[3].trim()
 
-                curTs = if (usFormat) parseUs(dateStr, timeStr) else parseEu(dateStr, timeStr)
+                val time = if (usFormat) timeStr.replace(US_DAY_PERIOD, " $1") else timeStr
+                curTs = parseTime("$dateStr, $time", if (usFormat) usFormats else euFormats)
                 curContent = StringBuilder()
 
                 val senderMatch = SENDER_REGEX.matchEntire(rest)
@@ -113,25 +118,11 @@ object WhatsAppParser {
         }
     }
 
-    private fun parseUs(dateStr: String, timeStr: String): Long {
-        val formats = listOf("M/d/yy, h:mm a", "M/d/yyyy, h:mm a", "M/d/yy, h:mm:ss a", "M/d/yyyy, h:mm:ss a")
-        val normalizedTime = timeStr.replace(US_DAY_PERIOD, " $1")
-        val combined = "$dateStr, $normalizedTime"
-        for (fmt in formats) {
+    private fun parseTime(combined: String, formats: List<SimpleDateFormat>): Long {
+        for (format in formats) {
             try {
-                return SimpleDateFormat(fmt, Locale.US).parse(combined)?.time ?: continue
-            } catch (_: Exception) {}
-        }
-        return 0L
-    }
-
-    private fun parseEu(dateStr: String, timeStr: String): Long {
-        val formats = listOf("dd/MM/yy, HH:mm", "dd/MM/yyyy, HH:mm", "dd/MM/yy, HH:mm:ss", "dd/MM/yyyy, HH:mm:ss")
-        val combined = "$dateStr, $timeStr"
-        for (fmt in formats) {
-            try {
-                return SimpleDateFormat(fmt, Locale.US).parse(combined)?.time ?: continue
-            } catch (_: Exception) {}
+                return format.parse(combined)?.time ?: continue
+            } catch (_: java.text.ParseException) {}
         }
         return 0L
     }

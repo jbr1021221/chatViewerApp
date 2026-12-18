@@ -8,6 +8,7 @@
         android:minSdkVersion="26"
         android:targetSdkVersion="34" />
 
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -24,6 +25,7 @@
     <uses-permission android:name="com.messengerviewer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 
     <application
+        android:name="com.messengerviewer.MessengerViewerApplication"
         android:allowBackup="true"
         android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:debuggable="true"
@@ -33,7 +35,6 @@
         android:largeHeap="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:testOnly="true"
         android:theme="@style/Theme.MessengerViewer" >
 
         <!-- Biometric gate — THIS is the real launcher -->
@@ -60,9 +61,55 @@
             android:exported="false"
             android:parentActivityName="com.messengerviewer.ConversationListActivity"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Platform selector, shown after biometric auth -->
+        <activity
+            android:name="com.messengerviewer.PlatformHomeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="com.messengerviewer.SettingsActivity"
-            android:parentActivityName="com.messengerviewer.ConversationListActivity" />
+            android:parentActivityName="com.messengerviewer.PlatformHomeActivity" />
+
+        <!-- In-app folder browser (fallback for Huawei/Honor devices) -->
+        <activity
+            android:name="com.messengerviewer.InAppFolderPickerActivity"
+            android:exported="false"
+            android:label="Select Folder" />
+
+        <!-- Unified Chat -->
+        <activity
+            android:name="com.messengerviewer.unified.UnifiedPersonListActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.PlatformHomeActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.messengerviewer.unified.CreatePersonActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.unified.UnifiedPersonListActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.messengerviewer.unified.UnifiedChatActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.unified.UnifiedPersonListActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.messengerviewer.unified.EditPersonActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.unified.UnifiedPersonListActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- WhatsApp viewer -->
+        <activity
+            android:name="com.messengerviewer.whatsapp.WhatsAppConversationListActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.PlatformHomeActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.messengerviewer.whatsapp.WhatsAppChatActivity"
+            android:exported="false"
+            android:parentActivityName="com.messengerviewer.whatsapp.WhatsAppConversationListActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="com.messengerviewer.ImageViewerActivity"
             android:exported="false"

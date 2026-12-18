@@ -2,23 +2,21 @@ package com.messengerviewer
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.gson.Gson
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
 
 enum class ListLoadingState { IDLE, LOADING, SUCCESS, ERROR }
 
 class ConversationListViewModel : ViewModel() {
+
+    private companion object {
+        val summaries = SummaryCache<ConversationSummary>()
+    }
 
     private val _state = MutableLiveData(ListLoadingState.IDLE)
     val state: LiveData<ListLoadingState> = _state
@@ -39,79 +37,17 @@ class ConversationListViewModel : ViewModel() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    val docFolder = DocumentFile.fromTreeUri(context, folderUri)
-                        ?: throw Exception("Could not access folder")
-
-                    val jsonFiles = docFolder.listFiles().filter { file ->
-                        file.isFile && file.name?.endsWith(".json") == true
+                    val jsonFiles = context.archiveChildren(folderUri, includeMetadata = true).filter {
+                        !it.isDirectory && it.name.endsWith(".json")
                     }
 
                     if (jsonFiles.isEmpty()) {
                         throw Exception("No .json conversation files found.\n\nMake sure to select the folder containing all conversation .json files.")
                     }
 
-                    val summaries = mutableListOf<ConversationSummary>()
-                    val gson = Gson()
-
-                    jsonFiles.forEach { file ->
-                        try {
-                            val inputStream = context.contentResolver.openInputStream(file.uri) ?: return@forEach
-                            val jsonText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
-
-                            // Fast parse — only read what we need
-                            val root = JsonParser.parseString(jsonText).asJsonObject
-
-                            val threadName = root.get("threadName")?.asString
-                                ?: root.get("thread_name")?.asString
-                                ?: file.name?.removeSuffix(".json")?.replace("_", " ") ?: "Unknown"
-
-                            val messagesArray = root.getAsJsonArray("messages")
-                            val count = messagesArray?.size() ?: 0
-
-                            // Get last message preview
-                            val lastMsg = messagesArray?.lastOrNull()?.let { el ->
-                                val obj = el.asJsonObject
-                                obj.get("text")?.asString
-                                    ?: obj.get("content")?.asString
-                                    ?: if (obj.getAsJsonArray("media")?.size() ?: 0 > 0) "📎 Media" else null
-                                    ?: "..."
-                            } ?: "..."
-
-                            val lastTs = messagesArray?.lastOrNull()?.asJsonObject?.let { obj ->
-                                obj.get("timestamp")?.asLong
-                                    ?: obj.get("timestamp_ms")?.asLong
-                                    ?: 0L
-                            } ?: 0L
-
-                            // Get initial from participants
-                            val participants = root.getAsJsonArray("participants")
-                            val firstParticipant = participants?.firstOrNull()?.let { el ->
-                                if (el.isJsonObject) el.asJsonObject.get("name")?.asString
-                                else el.asString
-                            } ?: threadName
-
-                            val initial = firstParticipant.firstOrNull()?.toString() ?: "?"
-
-                            // Clean display name: remove trailing _49 style numbers
-                            val displayName = threadName.replace(Regex("_\\d+$"), "").replace("_", " ")
-
-                            summaries.add(ConversationSummary(
-                                name = displayName,
-                                fileName = file.name ?: "",
-                                fileUri = file.uri,
-                                folderUri = folderUri,
-                                messageCount = count,
-                                lastMessage = lastMsg.take(80),
-                                lastTimestamp = lastTs,
-                                participantInitial = initial
-                            ))
-                        } catch (e: Exception) {
-                            android.util.Log.w("LIST", "Skip ${file.name}: ${e.message}")
-                        }
-                    }
-
-                    // Sort by most recent message
-                    val sorted = summaries.sortedByDescending { it.lastTimestamp }
+                    val sorted = jsonFiles.mapNotNull { file ->
+                        summaries.read(file) { parseJsonUri(context, file.uri, folderUri, file.name) }
+                    }.sortedByDescending { it.lastTimestamp }
 
                     withContext(Dispatchers.Main) {
                         _conversations.value = sorted
@@ -152,47 +88,26 @@ class ConversationListViewModel : ViewModel() {
         }
     }
 
-    private fun parseJsonUri(context: Context, uri: Uri): ConversationSummary? {
+    private fun parseJsonUri(
+        context: Context,
+        uri: Uri,
+        folder: Uri = uri,
+        fileName: String = uri.lastPathSegment.orEmpty()
+    ): ConversationSummary? {
         return try {
-            val inputStream = context.contentResolver.openInputStream(uri) ?: return null
-            val jsonText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
-            val root = JsonParser.parseString(jsonText).asJsonObject
-
-            val threadName = root.get("threadName")?.asString
-                ?: root.get("thread_name")?.asString
-                ?: uri.lastPathSegment?.removeSuffix(".json")?.replace("_", " ") ?: "Unknown"
-
-            val messagesArray = root.getAsJsonArray("messages")
-            val count = messagesArray?.size() ?: 0
-
-            val lastMsg = messagesArray?.lastOrNull()?.let { el ->
-                val obj = el.asJsonObject
-                obj.get("text")?.asString
-                    ?: obj.get("content")?.asString
-                    ?: if (obj.getAsJsonArray("media")?.size() ?: 0 > 0) "📎 Media" else null
-                    ?: "..."
-            } ?: "..."
-
-            val lastTs = messagesArray?.lastOrNull()?.asJsonObject?.let { obj ->
-                obj.get("timestamp")?.asLong ?: obj.get("timestamp_ms")?.asLong ?: 0L
-            } ?: 0L
-
-            val participants = root.getAsJsonArray("participants")
-            val firstParticipant = participants?.firstOrNull()?.let { el ->
-                if (el.isJsonObject) el.asJsonObject.get("name")?.asString else el.asString
-            } ?: threadName
-            val initial = firstParticipant.firstOrNull()?.toString() ?: "?"
-            val displayName = threadName.replace(Regex("_\\d+$"), "").replace("_", " ")
-
+            val fallback = fileName.ifEmpty { "Unknown" }.removeSuffix(".json").replace("_", " ")
+            val preview = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                readPreview(it, fallback)
+            } ?: return null
             ConversationSummary(
-                name = displayName,
-                fileName = uri.lastPathSegment ?: "",
+                name = preview.title.replace(Regex("_\\d+$"), "").replace("_", " "),
+                fileName = fileName,
                 fileUri = uri,
-                folderUri = uri, // no tree access in fallback; media won't resolve
-                messageCount = count,
-                lastMessage = lastMsg.take(80),
-                lastTimestamp = lastTs,
-                participantInitial = initial
+                folderUri = folder,
+                messageCount = preview.count,
+                lastMessage = preview.text,
+                lastTimestamp = preview.timestamp,
+                participantInitial = preview.initial
             )
         } catch (e: Exception) {
             android.util.Log.w("LIST", "Skip $uri: ${e.message}")

@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/stitch_background">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        style="@style/App.Toolbar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_md"
+            android:paddingBottom="@dimen/spacing_lg">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/personDisplayName"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/person_display_name">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editDisplayName"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textPersonName" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/saveDisplayName"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/stitch_space_gutter_sm"
+                android:text="@string/person_save_name" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginVertical="@dimen/stitch_space_gutter_md"
+                android:text="@string/person_sources" android:textAppearance="@style/TextAppearance.Stitch.TitleMd" />
+
+            <!-- ═══════════ WHATSAPP SECTION ═══════════ -->
+
+            <!-- WA section header with accent bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_marginBottom="@dimen/spacing_sm">
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="20dp"
+                    android:background="@color/wa_green"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="WhatsApp"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/stitch_on_surface" />
+
+            </LinearLayout>
+
+            <!-- WA section card -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- WA chat file -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Chat Export File (.txt)"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvWAChatStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWAChangeChat"
+                            style="@style/App.Button.WhatsApp"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Change File"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWARemoveChat"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/stitch_outline_variant"
+                        android:layout_marginVertical="@dimen/spacing_md" />
+
+                    <!-- WA chat media folder -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Chat Media Folder"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvWAChatFolderStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWAChangeChatFolder"
+                            style="@style/App.Button.WhatsApp"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Change Folder"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWARemoveChatFolder"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/stitch_outline_variant"
+                        android:layout_marginVertical="@dimen/spacing_md" />
+
+                    <!-- WA dedicated media folder -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Extra Media Folder (optional)"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvWAMediaStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWAAddMedia"
+                            style="@style/App.Button.WhatsApp"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Set Folder"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWARemoveMedia"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ═══════════ MESSENGER SECTION ═══════════ -->
+
+            <!-- FB section header with accent bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:layout_marginBottom="@dimen/spacing_sm">
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="20dp"
+                    android:background="@color/fb_blue"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Facebook Messenger"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/stitch_on_surface" />
+
+            </LinearLayout>
+
+            <!-- FB section card -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- FB chat file -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Chat Export File (.json)"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvFBChatStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBChangeChat"
+                            style="@style/App.Button.Messenger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Change File"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBRemoveChat"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/stitch_outline_variant"
+                        android:layout_marginVertical="@dimen/spacing_md" />
+
+                    <!-- FB chat media folder -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Chat Media Folder"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvFBChatFolderStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBChangeChatFolder"
+                            style="@style/App.Button.Messenger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Change Folder"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBRemoveChatFolder"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/stitch_outline_variant"
+                        android:layout_marginVertical="@dimen/spacing_md" />
+
+                    <!-- FB dedicated media folder -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Extra Media Folder (optional)"
+                        android:textSize="12sp"
+                        android:textColor="@color/stitch_on_surface_variant"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:id="@+id/tvFBMediaStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginBottom="@dimen/spacing_sm" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBAddMedia"
+                            style="@style/App.Button.Messenger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Set Folder"
+                            android:layout_marginEnd="@dimen/spacing_sm" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFBRemoveMedia"
+                            style="@style/App.Button.Danger"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="Remove" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ═══════════ DANGER ZONE ═══════════ -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteProfile"
+                style="@style/App.Button.Danger"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Delete This Person Profile"
+                android:layout_marginTop="@dimen/spacing_sm" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

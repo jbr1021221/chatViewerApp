@@ -4,6 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -20,23 +21,23 @@ public final class ItemStarredBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final ImageView imgIcon;
+
+  @NonNull
   public final TextView tvContent;
 
   @NonNull
   public final TextView tvDate;
 
   @NonNull
-  public final TextView tvIcon;
-
-  @NonNull
   public final TextView tvSender;
 
-  private ItemStarredBinding(@NonNull LinearLayout rootView, @NonNull TextView tvContent,
-      @NonNull TextView tvDate, @NonNull TextView tvIcon, @NonNull TextView tvSender) {
+  private ItemStarredBinding(@NonNull LinearLayout rootView, @NonNull ImageView imgIcon,
+      @NonNull TextView tvContent, @NonNull TextView tvDate, @NonNull TextView tvSender) {
     this.rootView = rootView;
+    this.imgIcon = imgIcon;
     this.tvContent = tvContent;
     this.tvDate = tvDate;
-    this.tvIcon = tvIcon;
     this.tvSender = tvSender;
   }
 
@@ -67,6 +68,12 @@ public final class ItemStarredBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.imgIcon;
+      ImageView imgIcon = ViewBindings.findChildViewById(rootView, id);
+      if (imgIcon == null) {
+        break missingId;
+      }
+
       id = R.id.tvContent;
       TextView tvContent = ViewBindings.findChildViewById(rootView, id);
       if (tvContent == null) {
@@ -79,19 +86,13 @@ public final class ItemStarredBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvIcon;
-      TextView tvIcon = ViewBindings.findChildViewById(rootView, id);
-      if (tvIcon == null) {
-        break missingId;
-      }
-
       id = R.id.tvSender;
       TextView tvSender = ViewBindings.findChildViewById(rootView, id);
       if (tvSender == null) {
         break missingId;
       }
 
-      return new ItemStarredBinding((LinearLayout) rootView, tvContent, tvDate, tvIcon, tvSender);
+      return new ItemStarredBinding((LinearLayout) rootView, imgIcon, tvContent, tvDate, tvSender);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

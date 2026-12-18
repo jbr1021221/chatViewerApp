@@ -55,6 +55,7 @@ class ConversationListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityConversationListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setTitle(R.string.chat_style_messenger)

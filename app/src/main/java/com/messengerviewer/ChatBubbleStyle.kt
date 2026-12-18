@@ -261,8 +261,11 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
             fun update() {
                 for (index in 0 until viewport.childCount) {
                     val row = viewport.getChildAt(index)
-                    val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
-                    (bubble?.background as? ScrollGradient)?.update(viewport)
+                    // Date headers and system rows have no message bubble.
+                    val bubble = row.findViewById<View>(R.id.bubbleContainer)
+                        ?: row.findViewById<View>(R.id.bubble)
+                        ?: continue
+                    (bubble.background as? ScrollGradient)?.update(viewport)
                 }
             }
 

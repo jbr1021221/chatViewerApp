@@ -37,6 +37,9 @@ public final class FragmentStatsBinding implements ViewBinding {
   public final LinearLayout headerLayout;
 
   @NonNull
+  public final TextView insightsConversation;
+
+  @NonNull
   public final LinearLayout layoutSenders;
 
   @NonNull
@@ -62,16 +65,18 @@ public final class FragmentStatsBinding implements ViewBinding {
 
   private FragmentStatsBinding(@NonNull LinearLayout rootView, @NonNull ImageButton btnClose,
       @NonNull CardView cardSenders, @NonNull CardView cardTimeline, @NonNull CardView cardTotal,
-      @NonNull LinearLayout headerLayout, @NonNull LinearLayout layoutSenders,
-      @NonNull LinearLayout rootLayout, @NonNull TextView tvDateRange, @NonNull TextView tvDuration,
-      @NonNull TextView tvSendersTitle, @NonNull TextView tvTimelineTitle,
-      @NonNull TextView tvTotalMessages, @NonNull TextView tvTotalMessagesLabel) {
+      @NonNull LinearLayout headerLayout, @NonNull TextView insightsConversation,
+      @NonNull LinearLayout layoutSenders, @NonNull LinearLayout rootLayout,
+      @NonNull TextView tvDateRange, @NonNull TextView tvDuration, @NonNull TextView tvSendersTitle,
+      @NonNull TextView tvTimelineTitle, @NonNull TextView tvTotalMessages,
+      @NonNull TextView tvTotalMessagesLabel) {
     this.rootView = rootView;
     this.btnClose = btnClose;
     this.cardSenders = cardSenders;
     this.cardTimeline = cardTimeline;
     this.cardTotal = cardTotal;
     this.headerLayout = headerLayout;
+    this.insightsConversation = insightsConversation;
     this.layoutSenders = layoutSenders;
     this.rootLayout = rootLayout;
     this.tvDateRange = tvDateRange;
@@ -139,6 +144,12 @@ public final class FragmentStatsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.insightsConversation;
+      TextView insightsConversation = ViewBindings.findChildViewById(rootView, id);
+      if (insightsConversation == null) {
+        break missingId;
+      }
+
       id = R.id.layoutSenders;
       LinearLayout layoutSenders = ViewBindings.findChildViewById(rootView, id);
       if (layoutSenders == null) {
@@ -184,8 +195,8 @@ public final class FragmentStatsBinding implements ViewBinding {
       }
 
       return new FragmentStatsBinding((LinearLayout) rootView, btnClose, cardSenders, cardTimeline,
-          cardTotal, headerLayout, layoutSenders, rootLayout, tvDateRange, tvDuration,
-          tvSendersTitle, tvTimelineTitle, tvTotalMessages, tvTotalMessagesLabel);
+          cardTotal, headerLayout, insightsConversation, layoutSenders, rootLayout, tvDateRange,
+          tvDuration, tvSendersTitle, tvTimelineTitle, tvTotalMessages, tvTotalMessagesLabel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

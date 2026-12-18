@@ -5,7 +5,7 @@ import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
 import android.util.Log
-import androidx.documentfile.provider.DocumentFile
+import com.messengerviewer.archiveChildren
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
@@ -42,6 +42,10 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             loadingState.postValue(UnifiedLoadingState.LOADING)
             val messages = mutableListOf<UnifiedMessage>()
+            val indexes = mutableMapOf<String, Lazy<Map<String, Uri>>>()
+            fun index(folder: String) = indexes.getOrPut(folder) {
+                lazy { indexMedia(context, Uri.parse(folder)) }
+            }
 
             profile.whatsappFileUri?.let { uriStr ->
                 try {
@@ -55,10 +59,10 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     val ownerName = detectWaOwner(nonSystem.map { it.senderName }, profile.displayName)
 
                     val mediaFolderDoc = profile.whatsappMediaFolderUri?.let {
-                        treeDocument(context, it, "WhatsApp media folder")
+                        index(it)
                     }
                     val chatFolderDoc = profile.whatsappFolderUri?.let {
-                        treeDocument(context, it, "WhatsApp chat folder")
+                        index(it)
                     }
 
                     nonSystem.forEach { msg ->
@@ -99,10 +103,10 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     val myName = conversation.participants.lastOrNull()?.name ?: ""
 
                     val msgrMediaFolderDoc = profile.messengerMediaFolderUri?.let {
-                        treeDocument(context, it, "Messenger media folder")
+                        index(it)
                     }
                     val msgrChatFolderDoc = profile.messengerFolderUri?.let {
-                        treeDocument(context, it, "Messenger chat folder")
+                        index(it)
                     }
 
                     conversation.messages.forEach { msg ->
@@ -224,32 +228,31 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
             .maxByOrNull { it.value }?.key ?: ""
     }
 
-    private fun treeDocument(context: Context, uriStr: String, label: String): DocumentFile? {
-        return try {
-            DocumentFile.fromTreeUri(context, Uri.parse(uriStr)).also {
-                if (it == null || !it.canRead()) {
-                    Log.w(TAG, "$label is not readable. User may need to reselect it.")
-                }
+    // Index on first access. Preserve direct-file priority and the original depth limit.
+    private fun indexMedia(context: Context, root: Uri): Map<String, Uri> = buildMap {
+        fun visit(folder: Uri, depth: Int) {
+            val children = context.archiveChildren(folder)
+            for (child in children) {
+                if (!child.isDirectory) putIfAbsent(normalizeFileName(child.name), child.uri)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "$label could not be opened: ${e.message}")
-            null
+            if (depth < 3) children.filter { it.isDirectory }.forEach { visit(it.uri, depth + 1) }
         }
+        visit(root, 0)
     }
 
     private fun resolveMedia(
         context: Context,
         fileName: String?,
         rawUri: String?,
-        primaryFolder: DocumentFile?,
-        fallbackFolder: DocumentFile?,
+        primaryFolder: Lazy<Map<String, Uri>>?,
+        fallbackFolder: Lazy<Map<String, Uri>>?,
         sourceLabel: String
     ): String? {
         val candidates = listOfNotNull(fileName, fileNameFrom(rawUri)).distinct()
         for (candidate in candidates) {
-            val found = primaryFolder?.let { findInFolder(it, candidate) }
-                ?: fallbackFolder?.let { findInFolder(it, candidate) }
-            if (found != null) return found.uri.toString()
+            val key = normalizeFileName(candidate)
+            val found = primaryFolder?.value?.get(key) ?: fallbackFolder?.value?.get(key)
+            if (found != null) return found.toString()
         }
 
         usableRawUri(context, rawUri)?.let { return it }
@@ -258,33 +261,6 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
             Log.w(TAG, "$sourceLabel media could not be resolved. fileName=$fileName rawUri=$rawUri")
         }
         return null
-    }
-
-    private fun findInFolder(dir: DocumentFile, fileName: String, maxDepth: Int = 3): DocumentFile? {
-        val wanted = normalizeFileName(fileName)
-
-        fun walk(folder: DocumentFile, depth: Int): DocumentFile? {
-            if (depth < 0) return null
-            val children = try {
-                folder.listFiles()
-            } catch (e: Exception) {
-                Log.w(TAG, "Cannot list folder ${folder.uri}: ${e.message}")
-                return null
-            }
-
-            for (child in children) {
-                val childName = child.name ?: continue
-                if (normalizeFileName(childName) == wanted) return child
-            }
-            for (child in children) {
-                if (child.isDirectory) {
-                    walk(child, depth - 1)?.let { return it }
-                }
-            }
-            return null
-        }
-
-        return walk(dir, maxDepth)
     }
 
     private fun usableRawUri(context: Context, rawUri: String?): String? {

@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5">
+    android:background="@color/stitch_surface"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        style="@style/App.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,14 +27,56 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="APPEARANCE"
+            android:text="@string/archive_appearance"
             android:textSize="11sp"
-            android:textColor="#900C3F"
+            android:textColor="@color/stitch_primary"
             android:textStyle="bold"
             android:letterSpacing="0.15"
             android:paddingHorizontal="16dp"
             android:paddingTop="20dp"
             android:paddingBottom="8dp" />
+
+        <LinearLayout
+            android:id="@+id/layoutChatStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/stitch_space_page_margin"
+            android:paddingVertical="@dimen/stitch_space_gutter_sm">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chat_style"
+                    android:textAppearance="@style/TextAppearance.Stitch.TitleMd" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chat_style_summary"
+                    android:textAppearance="@style/TextAppearance.Stitch.BodySm" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvChatStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/stitch_space_gutter_md"
+                android:textAppearance="@style/TextAppearance.Stitch.LabelMd" />
+
+        </LinearLayout>
 
         <!-- UI Theme toggle -->
         <LinearLayout
@@ -30,7 +84,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp"
-            android:background="@android:color/white">
+            android:background="@color/stitch_surface_container_lowest">
 
             <LinearLayout
                 android:id="@+id/layoutThemeToggle"
@@ -51,134 +105,33 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="UI Theme"
+                        android:text="@string/archive_theme"
                         android:textSize="16sp"
-                        android:textColor="#111111"
+                        android:textColor="@color/stitch_on_surface"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvThemeLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="UIlily — classic"
+                        android:text="@string/theme_system"
                         android:textSize="13sp"
-                        android:textColor="#900C3F"
+                        android:textColor="@color/stitch_primary"
                         android:layout_marginTop="2dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tap to cycle through available themes"
+                        android:text="@string/archive_theme_summary"
                         android:textSize="12sp"
-                        android:textColor="#888888"
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Change"
-                    android:textSize="14sp"
-                    android:textColor="#900C3F"
-                    android:textStyle="bold"
-                    android:padding="8dp"/>
             </LinearLayout>
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEEEEE" />
-
-        <!-- Section: Privacy -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="PRIVACY"
-            android:textSize="11sp"
-            android:textColor="#900C3F"
-            android:textStyle="bold"
-            android:letterSpacing="0.15"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="20dp"
-            android:paddingBottom="8dp" />
-
-        <!-- Hide participant name in toolbar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="16dp"
-            android:background="@android:color/white">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Hide Conversation Name"
-                    android:textSize="16sp"
-                    android:textColor="#111111"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Hides Jasmin Tarannum_27 from the top toolbar"
-                    android:textSize="12sp"
-                    android:textColor="#888888"
-                    android:layout_marginTop="4dp" />
-            </LinearLayout>
-
-            <Switch
-                android:id="@+id/switchHideParticipantName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEEEEE" />
-
-        <!-- Hide sender name in bubbles -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="16dp"
-            android:background="@android:color/white">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Hide Sender Name in Chat"
-                    android:textSize="16sp"
-                    android:textColor="#111111"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Don't show names inside chat bubbles"
-                    android:textSize="12sp"
-                    android:textColor="#888888"
-                    android:layout_marginTop="4dp" />
-            </LinearLayout>
-
-            <Switch
-                android:id="@+id/switchHideSenderName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEEEEE" />
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stitch_outline_variant" />
 
         <!-- Chat Wallpaper -->
         <LinearLayout
@@ -188,7 +141,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:padding="16dp"
-            android:background="@android:color/white"
+            android:background="@color/stitch_surface_container_lowest"
             android:clickable="true"
             android:focusable="true">
 
@@ -204,7 +157,7 @@
                     android:layout_height="wrap_content"
                     android:text="Chat Wallpaper"
                     android:textSize="16sp"
-                    android:textColor="#111111"
+                    android:textColor="@color/stitch_on_surface"
                     android:textStyle="bold" />
 
                 <TextView
@@ -213,7 +166,7 @@
                     android:layout_height="wrap_content"
                     android:text="Default (Theme)"
                     android:textSize="12sp"
-                    android:textColor="#888888"
+                    android:textColor="@color/stitch_on_surface_variant"
                     android:layout_marginTop="4dp" />
             </LinearLayout>
 
@@ -226,17 +179,105 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEEEEE" />
-
-        <!-- Restart note -->
+        <!-- Section: Privacy -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="⚠  Changes apply next time you open the chat tab."
-            android:textSize="12sp"
-            android:textColor="#888888"
+            android:text="@string/archive_privacy"
+            android:textSize="11sp"
+            android:textColor="@color/stitch_primary"
+            android:textStyle="bold"
+            android:letterSpacing="0.15"
             android:paddingHorizontal="16dp"
-            android:paddingTop="16dp" />
+            android:paddingTop="20dp"
+            android:paddingBottom="8dp" />
+
+        <!-- Hide participant name in toolbar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="16dp"
+            android:background="@color/stitch_surface_container_lowest">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hide Conversation Name"
+                    android:textSize="16sp"
+                    android:textColor="@color/stitch_on_surface"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hide_conversation_name_summary"
+                    android:textSize="12sp"
+                    android:textColor="@color/stitch_on_surface_variant"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/switchHideParticipantName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stitch_outline_variant" />
+
+        <!-- Hide sender name in bubbles -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="16dp"
+            android:background="@color/stitch_surface_container_lowest">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hide Sender Name in Chat"
+                    android:textSize="16sp"
+                    android:textColor="@color/stitch_on_surface"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Don't show names inside chat bubbles"
+                    android:textSize="12sp"
+                    android:textColor="@color/stitch_on_surface_variant"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/switchHideSenderName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stitch_outline_variant" />
+
+
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stitch_outline_variant" />
+
+        <!-- Restart note -->
 
     </LinearLayout>
 </ScrollView>
+</LinearLayout>

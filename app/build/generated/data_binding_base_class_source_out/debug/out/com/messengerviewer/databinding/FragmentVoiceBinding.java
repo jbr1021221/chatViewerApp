@@ -5,7 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.TextView;
+import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
@@ -27,10 +27,10 @@ public final class FragmentVoiceBinding implements ViewBinding {
   public final FrameLayout rootLayout;
 
   @NonNull
-  public final TextView tvEmpty;
+  public final LinearLayout tvEmpty;
 
   private FragmentVoiceBinding(@NonNull FrameLayout rootView, @NonNull RecyclerView recyclerView,
-      @NonNull FrameLayout rootLayout, @NonNull TextView tvEmpty) {
+      @NonNull FrameLayout rootLayout, @NonNull LinearLayout tvEmpty) {
     this.rootView = rootView;
     this.recyclerView = recyclerView;
     this.rootLayout = rootLayout;
@@ -73,7 +73,7 @@ public final class FragmentVoiceBinding implements ViewBinding {
       FrameLayout rootLayout = (FrameLayout) rootView;
 
       id = R.id.tvEmpty;
-      TextView tvEmpty = ViewBindings.findChildViewById(rootView, id);
+      LinearLayout tvEmpty = ViewBindings.findChildViewById(rootView, id);
       if (tvEmpty == null) {
         break missingId;
       }

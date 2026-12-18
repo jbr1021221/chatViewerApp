@@ -2,7 +2,6 @@ package com.messengerviewer
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -12,8 +11,6 @@ import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -216,45 +213,23 @@ class ConversationViewModel : ViewModel() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    val docFolder = DocumentFile.fromTreeUri(context, folderUri)
-                        ?: throw Exception("Could not access folder")
+                    val entries = if (android.provider.DocumentsContract.isTreeUri(folderUri)) {
+                        context.archiveChildren(folderUri)
+                    } else emptyList()
+                    val jsonUri = fileUri ?: entries.firstOrNull {
+                        !it.isDirectory && it.name.endsWith(".json")
+                    }?.uri ?: throw Exception("No .json file found in selected folder.")
 
-                    val jsonFile = if (fileUri != null) {
-                        // Direct file URI provided from conversation list
-                        DocumentFile.fromSingleUri(context, fileUri)
-                            ?: throw Exception("Could not access conversation file")
-                    } else {
-                        // Legacy: scan folder for first json
-                        docFolder.listFiles().firstOrNull { file ->
-                            file.name?.let { name ->
-                                name.endsWith(".json")
-                            } == true
-                        } ?: throw Exception("No .json file found in selected folder.")
-                    }
-
-                    buildMediaMap(context, docFolder)
-
-                    val inputStream = context.contentResolver.openInputStream(jsonFile.uri)
+                    val input = context.contentResolver.openInputStream(jsonUri)
                         ?: throw Exception("Cannot read conversation file")
-
-                    val jsonText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
-
-                    val gson = Gson()
-                    val conversation = gson.fromJson(jsonText, Conversation::class.java)
+                    val conversation = input.bufferedReader().use {
+                        Gson().fromJson(it, Conversation::class.java)
+                    }
                         ?: throw Exception("Failed to parse message.json")
 
                     val sorted = conversation.messages.sortedBy { it.effectiveTimestamp }
 
-                    // DEBUG
-                    val withMedia = sorted.count { !it.media.isNullOrEmpty() }
-                    val withPhotos = sorted.count { !it.effectivePhotos.isNullOrEmpty() }
-                    val withVideos = sorted.count { !it.effectiveVideos.isNullOrEmpty() }
-                    val withAudio = sorted.count { !it.effectiveAudio.isNullOrEmpty() }
-                    android.util.Log.d("MEDIA2", "Raw media field msgs: $withMedia")
-                    android.util.Log.d("MEDIA2", "Photos: $withPhotos, Videos: $withVideos, Audio: $withAudio")
-                    sorted.firstOrNull { !it.media.isNullOrEmpty() }?.let { m ->
-                        android.util.Log.d("MEDIA2", "First media msg type=${m.type} uri=${m.media?.firstOrNull()?.effectiveUri}")
-                    }
+                    buildMediaMap(context, entries)
 
                     // Detect mp4 types (video vs voice) using MediaMetadataRetriever
                     val allMp4Uris = sorted.flatMap { msg ->
@@ -303,8 +278,6 @@ class ConversationViewModel : ViewModel() {
                         msg.textContent?.let { urlRegex.containsMatchIn(it) } == true
                     }.map { Pair(it, folderUri.toString()) }
 
-                    android.util.Log.d("MEDIA2", "Voice: ${voice.size}, Video: ${video.size}, Images: ${images.size}, Links: ${links.size}")
-
                     withContext(Dispatchers.Main) {
                         _baseFolderUri.value = folderUri.toString()
                         _conversation.value = conversation
@@ -331,26 +304,15 @@ class ConversationViewModel : ViewModel() {
         }
     }
 
-    private fun buildMediaMap(context: Context, folder: DocumentFile) {
+    private fun buildMediaMap(context: Context, entries: List<ArchiveEntry>) {
         mediaMap.clear()
-        folder.listFiles().forEach { file ->
-            file.name?.let { name -> mediaMap[name] = file.uri.toString() }
+        entries.forEach { mediaMap[it.name] = it.uri.toString() }
+        val media = entries.firstOrNull { it.isDirectory && it.name == "media" } ?: return
+        context.archiveChildren(media.uri).forEach { file ->
+            mediaMap[file.name] = file.uri.toString()
+            mediaMap["media/${file.name}"] = file.uri.toString()
         }
-        folder.findFile("media")?.let { mediaFolder ->
-            if (mediaFolder.isDirectory) {
-                mediaFolder.listFiles().forEach { file ->
-                    file.name?.let { name ->
-                        mediaMap[name] = file.uri.toString()
-                        mediaMap["media/$name"] = file.uri.toString()
-                    }
-                }
-            }
-        }
-        android.util.Log.d("MEDIA", "Total files in mediaMap: ${mediaMap.size}")
-        android.util.Log.d("MEDIA", "Sample keys: ${mediaMap.keys.take(5)}")
-        android.util.Log.d("MEDIA", "media/ subfolder found: ${folder.findFile("media") != null}")
     }
-
 
     // Cache for mp4 type detection (video vs voice)
     val mp4TypeCache = mutableMapOf<String, Boolean>()

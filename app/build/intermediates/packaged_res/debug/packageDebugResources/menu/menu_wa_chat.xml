@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_wa_chat_search"
+        android:title="Search"
+        android:icon="@drawable/ic_archive_search"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_wa_jump_date"
+        android:title="@string/calendar_jump"
+        app:showAsAction="never" />
+    <item android:id="@+id/action_wa_settings" android:title="@string/archive_settings" app:showAsAction="never" />
+    <item android:id="@+id/action_wa_link_media" android:title="@string/choose_whatsapp_media_folder" app:showAsAction="never" />
+    <item android:id="@+id/action_wa_choose_owner" android:title="@string/whatsapp_choose_owner" app:showAsAction="never" />
+</menu>

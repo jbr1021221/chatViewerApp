@@ -30,6 +30,12 @@ public final class ItemMessageModernBinding implements ViewBinding {
   public final LinearLayout mediaContainer;
 
   @NonNull
+  public final LinearLayout messageColumn;
+
+  @NonNull
+  public final LinearLayout messageMetadata;
+
+  @NonNull
   public final LinearLayout repliedToContainer;
 
   @NonNull
@@ -55,7 +61,8 @@ public final class ItemMessageModernBinding implements ViewBinding {
 
   private ItemMessageModernBinding(@NonNull LinearLayout rootView,
       @NonNull LinearLayout bubbleContainer, @NonNull ImageView ivStar,
-      @NonNull LinearLayout mediaContainer, @NonNull LinearLayout repliedToContainer,
+      @NonNull LinearLayout mediaContainer, @NonNull LinearLayout messageColumn,
+      @NonNull LinearLayout messageMetadata, @NonNull LinearLayout repliedToContainer,
       @NonNull TextView tvAvatar, @NonNull TextView tvContent, @NonNull TextView tvReactions,
       @NonNull TextView tvRepliedContent, @NonNull TextView tvRepliedSender,
       @NonNull TextView tvSender, @NonNull TextView tvTime) {
@@ -63,6 +70,8 @@ public final class ItemMessageModernBinding implements ViewBinding {
     this.bubbleContainer = bubbleContainer;
     this.ivStar = ivStar;
     this.mediaContainer = mediaContainer;
+    this.messageColumn = messageColumn;
+    this.messageMetadata = messageMetadata;
     this.repliedToContainer = repliedToContainer;
     this.tvAvatar = tvAvatar;
     this.tvContent = tvContent;
@@ -118,6 +127,18 @@ public final class ItemMessageModernBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.messageColumn;
+      LinearLayout messageColumn = ViewBindings.findChildViewById(rootView, id);
+      if (messageColumn == null) {
+        break missingId;
+      }
+
+      id = R.id.messageMetadata;
+      LinearLayout messageMetadata = ViewBindings.findChildViewById(rootView, id);
+      if (messageMetadata == null) {
+        break missingId;
+      }
+
       id = R.id.repliedToContainer;
       LinearLayout repliedToContainer = ViewBindings.findChildViewById(rootView, id);
       if (repliedToContainer == null) {
@@ -167,8 +188,8 @@ public final class ItemMessageModernBinding implements ViewBinding {
       }
 
       return new ItemMessageModernBinding((LinearLayout) rootView, bubbleContainer, ivStar,
-          mediaContainer, repliedToContainer, tvAvatar, tvContent, tvReactions, tvRepliedContent,
-          tvRepliedSender, tvSender, tvTime);
+          mediaContainer, messageColumn, messageMetadata, repliedToContainer, tvAvatar, tvContent,
+          tvReactions, tvRepliedContent, tvRepliedSender, tvSender, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

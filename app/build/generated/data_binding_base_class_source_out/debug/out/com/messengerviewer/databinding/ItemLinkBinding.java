@@ -4,6 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -20,10 +21,10 @@ public final class ItemLinkBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
-  public final TextView tvDate;
+  public final ImageView imgIcon;
 
   @NonNull
-  public final TextView tvIcon;
+  public final TextView tvDate;
 
   @NonNull
   public final TextView tvSender;
@@ -31,11 +32,11 @@ public final class ItemLinkBinding implements ViewBinding {
   @NonNull
   public final TextView tvUrl;
 
-  private ItemLinkBinding(@NonNull LinearLayout rootView, @NonNull TextView tvDate,
-      @NonNull TextView tvIcon, @NonNull TextView tvSender, @NonNull TextView tvUrl) {
+  private ItemLinkBinding(@NonNull LinearLayout rootView, @NonNull ImageView imgIcon,
+      @NonNull TextView tvDate, @NonNull TextView tvSender, @NonNull TextView tvUrl) {
     this.rootView = rootView;
+    this.imgIcon = imgIcon;
     this.tvDate = tvDate;
-    this.tvIcon = tvIcon;
     this.tvSender = tvSender;
     this.tvUrl = tvUrl;
   }
@@ -67,15 +68,15 @@ public final class ItemLinkBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.tvDate;
-      TextView tvDate = ViewBindings.findChildViewById(rootView, id);
-      if (tvDate == null) {
+      id = R.id.imgIcon;
+      ImageView imgIcon = ViewBindings.findChildViewById(rootView, id);
+      if (imgIcon == null) {
         break missingId;
       }
 
-      id = R.id.tvIcon;
-      TextView tvIcon = ViewBindings.findChildViewById(rootView, id);
-      if (tvIcon == null) {
+      id = R.id.tvDate;
+      TextView tvDate = ViewBindings.findChildViewById(rootView, id);
+      if (tvDate == null) {
         break missingId;
       }
 
@@ -91,7 +92,7 @@ public final class ItemLinkBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemLinkBinding((LinearLayout) rootView, tvDate, tvIcon, tvSender, tvUrl);
+      return new ItemLinkBinding((LinearLayout) rootView, imgIcon, tvDate, tvSender, tvUrl);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_search_toggle"
+        android:title="Search"
+        android:icon="@android:drawable/ic_menu_search"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_add_folder"
+        android:title="Add Export Folder"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_clear_wa_chats"
+        android:title="Clear All Chats"
+        app:showAsAction="never" />
+</menu>

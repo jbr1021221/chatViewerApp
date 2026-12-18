@@ -2,7 +2,9 @@ package com.messengerviewer.whatsapp
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
+import com.messengerviewer.ArchiveEntry
+import com.messengerviewer.SummaryCache
+import com.messengerviewer.archiveChildren
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -10,9 +12,12 @@ import androidx.lifecycle.viewModelScope
 import com.messengerviewer.ListLoadingState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.InputStreamReader
 
 class WhatsAppConversationListViewModel : ViewModel() {
+
+    private companion object {
+        val summaries = SummaryCache<WhatsAppConversationSummary>()
+    }
 
     private val _state = MutableLiveData(ListLoadingState.IDLE)
     val state: LiveData<ListLoadingState> = _state
@@ -48,11 +53,8 @@ class WhatsAppConversationListViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             _state.postValue(ListLoadingState.LOADING)
             try {
-                val dir = DocumentFile.fromTreeUri(context, folderUri)
-                    ?: throw Exception("Cannot access folder")
-
-                val txtFiles = dir.listFiles().filter {
-                    it.isFile && it.name?.lowercase()?.endsWith(".txt") == true
+                val txtFiles = context.archiveChildren(folderUri, includeMetadata = true).filter {
+                    !it.isDirectory && it.name.endsWith(".txt", ignoreCase = true)
                 }
 
                 if (txtFiles.isEmpty()) {
@@ -63,27 +65,7 @@ class WhatsAppConversationListViewModel : ViewModel() {
 
                 val newSummaries = txtFiles.mapNotNull { txtFile ->
                     try {
-                        val stream = context.contentResolver.openInputStream(txtFile.uri)
-                            ?: return@mapNotNull null
-                        val reader = InputStreamReader(stream, Charsets.UTF_8)
-                        val conv = WhatsAppParser.parse(reader, txtFile.name ?: "")
-                        val contactName = WhatsAppParser.extractContactName(txtFile.name ?: "")
-                        val ownerName = detectOwner(conv.participants, contactName)
-                        android.util.Log.d("WA_Owner", "Contact: $contactName, Owner: $ownerName, Participants: ${conv.participants}")
-                        val lastNonSystem = conv.messages.lastOrNull { !it.isSystem }
-                        WhatsAppConversationSummary(
-                            contactName = contactName,
-                            ownerName = ownerName,
-                            contactInitial = contactName.firstOrNull { it.isLetterOrDigit() }
-                                ?.uppercaseChar()?.toString() ?: "?",
-                            fileUri = txtFile.uri,
-                            folderUri = folderUri,
-                            folderPath = "",
-                            messageCount = conv.messages.count { !it.isSystem },
-                            lastMessage = buildPreview(lastNonSystem),
-                            lastTimestamp = lastNonSystem?.timestamp ?: 0L,
-                            participantNames = conv.participants
-                        )
+                        summaries.read(txtFile) { readSummary(context, txtFile, folderUri) }
                     } catch (e: Exception) {
                         android.util.Log.w("WA_LIST", "Skip ${txtFile.name}: ${e.message}")
                         null
@@ -144,28 +126,11 @@ class WhatsAppConversationListViewModel : ViewModel() {
 
                 val newSummaries = txtFiles.mapNotNull { txtFile ->
                     try {
-                        android.util.Log.d("WA_Scan", "Parsing: ${txtFile.name}")
-                        val reader = InputStreamReader(txtFile.inputStream(), Charsets.UTF_8)
-                        val conv = WhatsAppParser.parse(reader, txtFile.name)
-                        val contactName = WhatsAppParser.extractContactName(txtFile.name)
-                        val ownerName = detectOwner(conv.participants, contactName)
-                        android.util.Log.d("WA_Owner", "Contact: $contactName, Owner: $ownerName, Participants: ${conv.participants}")
-                        val lastNonSystem = conv.messages.lastOrNull { !it.isSystem }
-                        val folderUri = Uri.fromFile(dir)
-
-                        WhatsAppConversationSummary(
-                            contactName = contactName,
-                            ownerName = ownerName,
-                            contactInitial = contactName.firstOrNull { it.isLetterOrDigit() }
-                                ?.uppercaseChar()?.toString() ?: "?",
-                            fileUri = Uri.fromFile(txtFile),
-                            folderUri = folderUri,
-                            folderPath = dir.absolutePath,
-                            messageCount = conv.messages.count { !it.isSystem },
-                            lastMessage = buildPreview(lastNonSystem),
-                            lastTimestamp = lastNonSystem?.timestamp ?: 0L,
-                            participantNames = conv.participants
-                        )
+                        val entry = ArchiveEntry(txtFile.name, Uri.fromFile(txtFile), false,
+                            txtFile.length(), txtFile.lastModified())
+                        summaries.read(entry) {
+                            readSummary(context, entry, Uri.fromFile(dir), dir.absolutePath)
+                        }
                     } catch (e: Exception) {
                         android.util.Log.e("WA_Scan", "Failed to parse ${txtFile.name}: ${e.message}")
                         null
@@ -213,6 +178,30 @@ class WhatsAppConversationListViewModel : ViewModel() {
             _conversations.postValue(emptyList())
             _state.postValue(ListLoadingState.IDLE)
         }
+    }
+
+    private fun readSummary(
+        context: Context,
+        file: ArchiveEntry,
+        folder: Uri,
+        folderPath: String = ""
+    ): WhatsAppConversationSummary? {
+        val stream = context.contentResolver.openInputStream(file.uri) ?: return null
+        val conv = stream.reader().use { WhatsAppParser.parse(it, file.name) }
+        val contactName = WhatsAppParser.extractContactName(file.name)
+        val last = conv.messages.lastOrNull { !it.isSystem }
+        return WhatsAppConversationSummary(
+            contactName = contactName,
+            ownerName = detectOwner(conv.participants, contactName),
+            contactInitial = contactName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?",
+            fileUri = file.uri,
+            folderUri = folder,
+            folderPath = folderPath,
+            messageCount = conv.messages.count { !it.isSystem },
+            lastMessage = buildPreview(last),
+            lastTimestamp = last?.timestamp ?: 0L,
+            participantNames = conv.participants
+        )
     }
 
     private fun detectOwner(participants: List<String>, contactName: String): String =

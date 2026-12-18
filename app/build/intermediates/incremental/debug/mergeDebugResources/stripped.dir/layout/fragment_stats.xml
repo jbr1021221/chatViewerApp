@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@android:color/white">
+    android:background="@color/stitch_surface_container_lowest">
 
     <!-- Header -->
     <LinearLayout
@@ -22,8 +22,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Chat Insights"
-            android:textColor="@android:color/white"
+            android:text="@string/archive_insights"
+            android:textColor="@color/stitch_on_surface"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -46,12 +46,18 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <TextView android:id="@+id/insightsConversation"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/stitch_space_gutter_sm"
+                android:textAppearance="@style/TextAppearance.Stitch.TitleLg"
+                android:textColor="@color/stitch_on_surface" />
+
             <!-- Total Messages Card -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardTotal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
                 android:layout_marginBottom="16dp">
 
@@ -69,15 +75,15 @@
                         android:text="0"
                         android:textSize="48sp"
                         android:textStyle="bold"
-                        android:textColor="#111111" />
+                        android:textColor="@color/stitch_on_surface" />
 
                     <TextView
                         android:id="@+id/tvTotalMessagesLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Messages exchanged"
+                        android:text="@string/archive_total_messages"
                         android:textSize="14sp"
-                        android:textColor="#666666" />
+                        android:textColor="@color/stitch_on_surface_variant" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -86,7 +92,7 @@
                 android:id="@+id/cardSenders"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
                 android:layout_marginBottom="16dp">
 
@@ -100,10 +106,10 @@
                         android:id="@+id/tvSendersTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Who talks the most?"
+                        android:text="@string/archive_sender_share"
                         android:textStyle="bold"
                         android:textSize="18sp"
-                        android:textColor="#111111"
+                        android:textColor="@color/stitch_on_surface"
                         android:layout_marginBottom="16dp" />
 
                     <LinearLayout
@@ -119,7 +125,7 @@
                 android:id="@+id/cardTimeline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="@dimen/stitch_radius_lg"
                 app:cardElevation="2dp"
                 android:layout_marginBottom="16dp">
 
@@ -133,18 +139,18 @@
                         android:id="@+id/tvTimelineTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Conversation Timeline"
+                        android:text="@string/archive_insights_duration"
                         android:textStyle="bold"
                         android:textSize="18sp"
-                        android:textColor="#111111"
+                        android:textColor="@color/stitch_on_surface"
                         android:layout_marginBottom="16dp" />
 
                     <TextView
                         android:id="@+id/tvDateRange"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Started on: ..."
-                        android:textColor="#666666"
+
+                        android:textColor="@color/stitch_on_surface_variant"
                         android:textSize="14sp"
                         android:layout_marginBottom="8dp" />
 
@@ -152,8 +158,8 @@
                         android:id="@+id/tvDuration"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Chat duration: ..."
-                        android:textColor="#111111"
+
+                        android:textColor="@color/stitch_on_surface"
                         android:textSize="16sp" />
 
                 </LinearLayout>

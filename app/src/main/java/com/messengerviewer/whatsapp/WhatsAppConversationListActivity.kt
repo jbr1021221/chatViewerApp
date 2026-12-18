@@ -1,5 +1,6 @@
 package com.messengerviewer.whatsapp
 
+import com.messengerviewer.measureFirstLoad
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -62,6 +63,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityWhatsappListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "WhatsApp"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

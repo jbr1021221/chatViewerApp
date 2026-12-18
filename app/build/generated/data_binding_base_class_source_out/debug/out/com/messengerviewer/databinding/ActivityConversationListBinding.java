@@ -24,6 +24,9 @@ public final class ActivityConversationListBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final MaterialButton btnChangeFolder;
+
+  @NonNull
   public final MaterialButton btnSelectFolder;
 
   @NonNull
@@ -60,12 +63,14 @@ public final class ActivityConversationListBinding implements ViewBinding {
   public final TextView tvError;
 
   private ActivityConversationListBinding(@NonNull LinearLayout rootView,
-      @NonNull MaterialButton btnSelectFolder, @NonNull LinearLayout layoutContent,
-      @NonNull LinearLayout layoutLoading, @NonNull LinearLayout layoutSearch,
-      @NonNull LinearLayout layoutStats, @NonNull LinearLayout layoutWelcome,
-      @NonNull RecyclerView recyclerView, @NonNull EditText searchInput, @NonNull Toolbar toolbar,
+      @NonNull MaterialButton btnChangeFolder, @NonNull MaterialButton btnSelectFolder,
+      @NonNull LinearLayout layoutContent, @NonNull LinearLayout layoutLoading,
+      @NonNull LinearLayout layoutSearch, @NonNull LinearLayout layoutStats,
+      @NonNull LinearLayout layoutWelcome, @NonNull RecyclerView recyclerView,
+      @NonNull EditText searchInput, @NonNull Toolbar toolbar,
       @NonNull TextView tvConversationCount, @NonNull TextView tvEmpty, @NonNull TextView tvError) {
     this.rootView = rootView;
+    this.btnChangeFolder = btnChangeFolder;
     this.btnSelectFolder = btnSelectFolder;
     this.layoutContent = layoutContent;
     this.layoutLoading = layoutLoading;
@@ -107,6 +112,12 @@ public final class ActivityConversationListBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnChangeFolder;
+      MaterialButton btnChangeFolder = ViewBindings.findChildViewById(rootView, id);
+      if (btnChangeFolder == null) {
+        break missingId;
+      }
+
       id = R.id.btnSelectFolder;
       MaterialButton btnSelectFolder = ViewBindings.findChildViewById(rootView, id);
       if (btnSelectFolder == null) {
@@ -179,9 +190,9 @@ public final class ActivityConversationListBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityConversationListBinding((LinearLayout) rootView, btnSelectFolder,
-          layoutContent, layoutLoading, layoutSearch, layoutStats, layoutWelcome, recyclerView,
-          searchInput, toolbar, tvConversationCount, tvEmpty, tvError);
+      return new ActivityConversationListBinding((LinearLayout) rootView, btnChangeFolder,
+          btnSelectFolder, layoutContent, layoutLoading, layoutSearch, layoutStats, layoutWelcome,
+          recyclerView, searchInput, toolbar, tvConversationCount, tvEmpty, tvError);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

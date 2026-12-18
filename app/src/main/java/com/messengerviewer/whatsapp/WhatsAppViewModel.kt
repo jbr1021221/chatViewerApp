@@ -7,7 +7,7 @@ import android.media.AudioAttributes
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.widget.Toast
-import androidx.documentfile.provider.DocumentFile
+import com.messengerviewer.archiveChildren
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -85,7 +85,8 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
                     val conv = InputStreamReader(inputStream, Charsets.UTF_8).use { WhatsAppParser.parse(it) }
                     check(conv.messages.isNotEmpty()) { "No WhatsApp messages parsed" }
                     val mediaNames = conv.messages.mapNotNull { it.mediaFileName }.distinct()
-                    val files = runCatching { indexFolder(context, folderUri) }.getOrDefault(emptyMap()).toMutableMap()
+                    val files = if (mediaNames.isEmpty()) mutableMapOf() else
+                        runCatching { indexFolder(context, folderUri) }.getOrDefault(emptyMap()).toMutableMap()
                     val missing = mediaNames.count { name ->
                         val key = name.lowercase(Locale.ROOT)
                         if (key in files) return@count false
@@ -232,8 +233,8 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     private fun indexFolder(context: Context, folder: Uri?): Map<String, Uri> {
         if (folder == null) return emptyMap()
         val files = when (folder.scheme) {
-            "content" -> DocumentFile.fromTreeUri(context, folder)?.listFiles().orEmpty().asSequence()
-                .filter { it.isFile }.mapNotNull { file -> file.name?.let { it to file.uri } }
+            "content" -> context.archiveChildren(folder).asSequence()
+                .filterNot { it.isDirectory }.map { it.name to it.uri }
             "file", null -> folder.path?.let { java.io.File(it).listFiles().orEmpty() }.orEmpty().asSequence()
                 .filter { it.isFile }.map { it.name to Uri.fromFile(it) }
             else -> emptySequence()

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/unifiedReply"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/stitch_space_gutter_xs"
+    android:orientation="vertical"
+    android:padding="@dimen/stitch_space_gutter_xs"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/unifiedReplySender"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/unifiedReplyQuote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2" />
+
+</LinearLayout>

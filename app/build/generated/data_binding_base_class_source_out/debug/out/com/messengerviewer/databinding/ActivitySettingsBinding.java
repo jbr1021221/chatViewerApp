@@ -5,11 +5,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
@@ -20,10 +20,13 @@ import java.lang.String;
 
 public final class ActivitySettingsBinding implements ViewBinding {
   @NonNull
-  private final ScrollView rootView;
+  private final LinearLayout rootView;
 
   @NonNull
   public final MaterialButton btnResetWallpaper;
+
+  @NonNull
+  public final LinearLayout layoutChatStyle;
 
   @NonNull
   public final LinearLayout layoutThemeToggle;
@@ -38,6 +41,12 @@ public final class ActivitySettingsBinding implements ViewBinding {
   public final Switch switchHideSenderName;
 
   @NonNull
+  public final Toolbar toolbar;
+
+  @NonNull
+  public final TextView tvChatStyle;
+
+  @NonNull
   public final TextView tvThemeLabel;
 
   @NonNull
@@ -46,17 +55,21 @@ public final class ActivitySettingsBinding implements ViewBinding {
   @NonNull
   public final TextView tvWallpaperTitle;
 
-  private ActivitySettingsBinding(@NonNull ScrollView rootView,
-      @NonNull MaterialButton btnResetWallpaper, @NonNull LinearLayout layoutThemeToggle,
-      @NonNull LinearLayout layoutWallpaper, @NonNull Switch switchHideParticipantName,
-      @NonNull Switch switchHideSenderName, @NonNull TextView tvThemeLabel,
+  private ActivitySettingsBinding(@NonNull LinearLayout rootView,
+      @NonNull MaterialButton btnResetWallpaper, @NonNull LinearLayout layoutChatStyle,
+      @NonNull LinearLayout layoutThemeToggle, @NonNull LinearLayout layoutWallpaper,
+      @NonNull Switch switchHideParticipantName, @NonNull Switch switchHideSenderName,
+      @NonNull Toolbar toolbar, @NonNull TextView tvChatStyle, @NonNull TextView tvThemeLabel,
       @NonNull TextView tvWallpaperStatus, @NonNull TextView tvWallpaperTitle) {
     this.rootView = rootView;
     this.btnResetWallpaper = btnResetWallpaper;
+    this.layoutChatStyle = layoutChatStyle;
     this.layoutThemeToggle = layoutThemeToggle;
     this.layoutWallpaper = layoutWallpaper;
     this.switchHideParticipantName = switchHideParticipantName;
     this.switchHideSenderName = switchHideSenderName;
+    this.toolbar = toolbar;
+    this.tvChatStyle = tvChatStyle;
     this.tvThemeLabel = tvThemeLabel;
     this.tvWallpaperStatus = tvWallpaperStatus;
     this.tvWallpaperTitle = tvWallpaperTitle;
@@ -64,7 +77,7 @@ public final class ActivitySettingsBinding implements ViewBinding {
 
   @Override
   @NonNull
-  public ScrollView getRoot() {
+  public LinearLayout getRoot() {
     return rootView;
   }
 
@@ -95,6 +108,12 @@ public final class ActivitySettingsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.layoutChatStyle;
+      LinearLayout layoutChatStyle = ViewBindings.findChildViewById(rootView, id);
+      if (layoutChatStyle == null) {
+        break missingId;
+      }
+
       id = R.id.layoutThemeToggle;
       LinearLayout layoutThemeToggle = ViewBindings.findChildViewById(rootView, id);
       if (layoutThemeToggle == null) {
@@ -119,6 +138,18 @@ public final class ActivitySettingsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.toolbar;
+      Toolbar toolbar = ViewBindings.findChildViewById(rootView, id);
+      if (toolbar == null) {
+        break missingId;
+      }
+
+      id = R.id.tvChatStyle;
+      TextView tvChatStyle = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatStyle == null) {
+        break missingId;
+      }
+
       id = R.id.tvThemeLabel;
       TextView tvThemeLabel = ViewBindings.findChildViewById(rootView, id);
       if (tvThemeLabel == null) {
@@ -137,9 +168,10 @@ public final class ActivitySettingsBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivitySettingsBinding((ScrollView) rootView, btnResetWallpaper,
-          layoutThemeToggle, layoutWallpaper, switchHideParticipantName, switchHideSenderName,
-          tvThemeLabel, tvWallpaperStatus, tvWallpaperTitle);
+      return new ActivitySettingsBinding((LinearLayout) rootView, btnResetWallpaper,
+          layoutChatStyle, layoutThemeToggle, layoutWallpaper, switchHideParticipantName,
+          switchHideSenderName, toolbar, tvChatStyle, tvThemeLabel, tvWallpaperStatus,
+          tvWallpaperTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

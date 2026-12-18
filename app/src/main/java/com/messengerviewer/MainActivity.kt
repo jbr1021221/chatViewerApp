@@ -49,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        measureFirstLoad(viewModel.loadingState, LoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         displayedChatStyle = ChatStylePreference.read(this)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

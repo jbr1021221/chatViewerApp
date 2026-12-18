@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
@@ -24,12 +25,16 @@ public final class ActivityImageViewerBinding implements ViewBinding {
   public final ImageButton btnClose;
 
   @NonNull
+  public final TextView photoIndex;
+
+  @NonNull
   public final ViewPager2 viewPager;
 
   private ActivityImageViewerBinding(@NonNull FrameLayout rootView, @NonNull ImageButton btnClose,
-      @NonNull ViewPager2 viewPager) {
+      @NonNull TextView photoIndex, @NonNull ViewPager2 viewPager) {
     this.rootView = rootView;
     this.btnClose = btnClose;
+    this.photoIndex = photoIndex;
     this.viewPager = viewPager;
   }
 
@@ -66,13 +71,20 @@ public final class ActivityImageViewerBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.photoIndex;
+      TextView photoIndex = ViewBindings.findChildViewById(rootView, id);
+      if (photoIndex == null) {
+        break missingId;
+      }
+
       id = R.id.viewPager;
       ViewPager2 viewPager = ViewBindings.findChildViewById(rootView, id);
       if (viewPager == null) {
         break missingId;
       }
 
-      return new ActivityImageViewerBinding((FrameLayout) rootView, btnClose, viewPager);
+      return new ActivityImageViewerBinding((FrameLayout) rootView, btnClose, photoIndex,
+          viewPager);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

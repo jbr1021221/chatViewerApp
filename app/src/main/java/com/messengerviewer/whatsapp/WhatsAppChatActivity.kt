@@ -1,5 +1,6 @@
 package com.messengerviewer.whatsapp
 
+import com.messengerviewer.measureFirstLoad
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.content.Intent
@@ -59,6 +60,7 @@ class WhatsAppChatActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityWhatsappChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        measureFirstLoad(viewModel.loadingState, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)

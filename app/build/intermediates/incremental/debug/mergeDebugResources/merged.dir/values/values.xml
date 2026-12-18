@@ -657,6 +657,7 @@
     <bool name="abc_action_bar_embed_tabs">true</bool>
     <bool name="abc_config_actionMenuItemAllCaps">true</bool>
     <bool name="mtrl_btn_textappearance_all_caps">true</bool>
+    <bool name="stitch_light_system_bars">true</bool>
     <color name="abc_decor_view_status_guard">#ff000000</color>
     <color name="abc_decor_view_status_guard_light">#ffffffff</color>
     <color name="abc_search_url_text_normal">#7fa87f</color>
@@ -666,6 +667,12 @@
     <color name="accent_material_light">@color/material_deep_teal_500</color>
     <color name="androidx_core_ripple_material_light">#1f000000</color>
     <color name="androidx_core_secondary_text_default_material_light">#8a000000</color>
+    <color name="app_accent">#E91E8C</color>
+    <color name="app_bg">#F5F5F5</color>
+    <color name="app_divider">#EEEEEE</color>
+    <color name="app_surface">#FFFFFF</color>
+    <color name="app_toolbar">#1A1A2E</color>
+    <color name="app_toolbar_dark">#12122A</color>
     <color name="background_floating_material_dark">@color/material_grey_800</color>
     <color name="background_floating_material_light">@android:color/white</color>
     <color name="background_gradient_end">#880E4F</color>
@@ -679,6 +686,9 @@
     <color name="bright_foreground_inverse_material_light">@color/bright_foreground_material_dark</color>
     <color name="bright_foreground_material_dark">@android:color/white</color>
     <color name="bright_foreground_material_light">@android:color/black</color>
+    <color name="btn_danger">#E53935</color>
+    <color name="btn_danger_dark">#C62828</color>
+    <color name="btn_success">#43A047</color>
     <color name="bubble_received">#FFF0F5</color>
     <color name="bubble_sent">#880E4F</color>
     <color name="button_material_dark">#ff5a595b</color>
@@ -730,10 +740,19 @@
     <color name="dim_foreground_material_light">#ff323232</color>
     <color name="error_color_material_dark">#ff7043</color>
     <color name="error_color_material_light">#ff5722</color>
+    <color name="fb_blue">#0084FF</color>
+    <color name="fb_blue_dark">#0066CC</color>
+    <color name="fb_bubble_received">#E4E6EB</color>
+    <color name="fb_bubble_sent">#0084FF</color>
     <color name="foreground_material_dark">@android:color/white</color>
     <color name="foreground_material_light">@android:color/black</color>
     <color name="highlighted_text_material_dark">#6680cbc4</color>
     <color name="highlighted_text_material_light">#66009688</color>
+    <color name="ig_bubble_received">#F0E6FF</color>
+    <color name="ig_bubble_sent">#C13584</color>
+    <color name="ig_purple">#C13584</color>
+    <color name="ig_purple_dark">#9B2567</color>
+    <color name="instagram_pink">#E1306C</color>
     <color name="m3_ref_palette_black">#ff000000</color>
     <color name="m3_ref_palette_error0">#ff000000</color>
     <color name="m3_ref_palette_error10">#ff410e0b</color>
@@ -963,6 +982,7 @@
     <color name="material_personalized_color_text_primary_inverse_disable_only">#FFFFFF</color>
     <color name="material_personalized_color_text_secondary_and_tertiary_inverse">#FFFFFF</color>
     <color name="material_personalized_color_text_secondary_and_tertiary_inverse_disabled">#FFFFFF</color>
+    <color name="messenger_blue">#0084FF</color>
     <color name="mtrl_btn_text_color_disabled">#61000000</color>
     <color name="mtrl_btn_transparent_bg_color">#00ffffff</color>
     <color name="mtrl_scrim_color">#52000000</color>
@@ -990,15 +1010,119 @@
     <color name="secondary_text_default_material_light">#8a000000</color>
     <color name="secondary_text_disabled_material_dark">#36ffffff</color>
     <color name="secondary_text_disabled_material_light">#24000000</color>
+    <color name="stitch_background">#F9F9FF</color>
+    <color name="stitch_error">#BA1A1A</color>
+    <color name="stitch_error_container">#FFDAD6</color>
+    <color name="stitch_ig_background">@color/stitch_pure_white</color>
+    <color name="stitch_ig_blue">#3A7BFF</color>
+    <color name="stitch_ig_dark_in">#262626</color>
+    <color name="stitch_ig_light_in">#EFEFEF</color>
+    <color name="stitch_ig_purple">#7B2FF7</color>
+    <color name="stitch_ig_received">@color/stitch_ig_light_in</color>
+    <color name="stitch_ig_text">@color/stitch_msg_text_light</color>
+    <color name="stitch_ig_text_dark">#F5F5F5</color>
+    <color name="stitch_inverse_on_surface">#EEF0FB</color>
+    <color name="stitch_inverse_primary">#A9C7FF</color>
+    <color name="stitch_inverse_surface">#2D3038</color>
+    <color name="stitch_msg_background">@color/stitch_pure_white</color>
+    <color name="stitch_msg_blue">#0084FF</color>
+    <color name="stitch_msg_dark_gray">#B0B3B8</color>
+    <color name="stitch_msg_dark_in">#303030</color>
+    <color name="stitch_msg_gradient_lower">#D91EFF</color>
+    <color name="stitch_msg_gradient_middle">#7C3EFF</color>
+    <color name="stitch_msg_gradient_upper">#5F4BFF</color>
+    <color name="stitch_msg_gray">#65676B</color>
+    <color name="stitch_msg_light_in">#F0F0F0</color>
+    <color name="stitch_msg_pink">#FF1E8C</color>
+    <color name="stitch_msg_received">@color/stitch_msg_light_in</color>
+    <color name="stitch_msg_secondary">@color/stitch_msg_gray</color>
+    <color name="stitch_msg_text">@color/stitch_msg_text_light</color>
+    <color name="stitch_msg_text_dark">#E4E6EB</color>
+    <color name="stitch_msg_text_light">#050505</color>
+    <color name="stitch_msg_violet">#A033FF</color>
+    <color name="stitch_msg_voice_blue">#0A84FF</color>
+    <color name="stitch_msg_voice_border">#B3D9FF</color>
+    <color name="stitch_on_background">#181C23</color>
+    <color name="stitch_on_error">#FFFFFF</color>
+    <color name="stitch_on_error_container">#93000A</color>
+    <color name="stitch_on_primary">#FFFFFF</color>
+    <color name="stitch_on_primary_container">#FEFCFF</color>
+    <color name="stitch_on_secondary">#FFFFFF</color>
+    <color name="stitch_on_secondary_container">#315182</color>
+    <color name="stitch_on_surface">#181C23</color>
+    <color name="stitch_on_surface_variant">#414754</color>
+    <color name="stitch_on_tertiary">#FFFFFF</color>
+    <color name="stitch_on_tertiary_container">#FFFBFF</color>
+    <color name="stitch_outline">#717786</color>
+    <color name="stitch_outline_variant">#C0C6D6</color>
+    <color name="stitch_primary">#005BB3</color>
+    <color name="stitch_primary_container">#0073DF</color>
+    <color name="stitch_pure_black">#000000</color>
+    <color name="stitch_pure_white">#FFFFFF</color>
+    <color name="stitch_secondary">#3F5F91</color>
+    <color name="stitch_secondary_container">#A6C5FD</color>
+    <color name="stitch_surface">#F9F9FF</color>
+    <color name="stitch_surface_bright">#F9F9FF</color>
+    <color name="stitch_surface_container">#EBEDF8</color>
+    <color name="stitch_surface_container_high">#E5E8F2</color>
+    <color name="stitch_surface_container_highest">#E0E2ED</color>
+    <color name="stitch_surface_container_low">#F1F3FE</color>
+    <color name="stitch_surface_container_lowest">#FFFFFF</color>
+    <color name="stitch_surface_dim">#D7DAE4</color>
+    <color name="stitch_surface_variant">#DCE2F3</color>
+    <color name="stitch_tertiary">#9A4100</color>
+    <color name="stitch_tertiary_container">#C15300</color>
+    <color name="stitch_wa_background">@color/stitch_wa_light_bg</color>
+    <color name="stitch_wa_bar">@color/stitch_wa_light_bg</color>
+    <color name="stitch_wa_dark_bar">#1F2C34</color>
+    <color name="stitch_wa_dark_bg">#0B141A</color>
+    <color name="stitch_wa_dark_in">#242626</color>
+    <color name="stitch_wa_dark_out">#144D37</color>
+    <color name="stitch_wa_dark_pill">#182229</color>
+    <color name="stitch_wa_gray_dark">#8696A0</color>
+    <color name="stitch_wa_gray_light">#667781</color>
+    <color name="stitch_wa_green">#21C063</color>
+    <color name="stitch_wa_header">@color/stitch_wa_received</color>
+    <color name="stitch_wa_light_bg">#EFEAE2</color>
+    <color name="stitch_wa_light_in">#FFFFFF</color>
+    <color name="stitch_wa_light_out">#D9FDD3</color>
+    <color name="stitch_wa_missed_red">#F15C6D</color>
+    <color name="stitch_wa_pill">@color/stitch_pure_white</color>
+    <color name="stitch_wa_quote">@color/stitch_wa_quote_light</color>
+    <color name="stitch_wa_quote_dark">#0F3D2B</color>
+    <color name="stitch_wa_quote_light">#C9F2C3</color>
+    <color name="stitch_wa_quote_purple">#A58AFF</color>
+    <color name="stitch_wa_received">@color/stitch_wa_light_in</color>
+    <color name="stitch_wa_secondary">@color/stitch_wa_gray_light</color>
+    <color name="stitch_wa_sent">@color/stitch_wa_light_out</color>
+    <color name="stitch_wa_text">@color/stitch_wa_text_light</color>
+    <color name="stitch_wa_text_dark">#E9EDEF</color>
+    <color name="stitch_wa_text_light">#111B21</color>
+    <color name="stitch_wa_tick_blue">#53BDEB</color>
+    <color name="stitch_wa_time_dark_sent">#A5C7BB</color>
+    <color name="stitch_wa_wave_unplayed">@color/stitch_wa_wave_unplayed_light</color>
+    <color name="stitch_wa_wave_unplayed_dark">#6B7A82</color>
+    <color name="stitch_wa_wave_unplayed_light">#B7C0C5</color>
     <color name="switch_thumb_disabled_material_dark">#ff616161</color>
     <color name="switch_thumb_disabled_material_light">#ffbdbdbd</color>
     <color name="switch_thumb_normal_material_dark">#ffbdbdbd</color>
     <color name="switch_thumb_normal_material_light">#fff1f1f1</color>
+    <color name="text_hint">#999999</color>
+    <color name="text_on_dark">#FFFFFF</color>
+    <color name="text_on_dark_secondary">#B3FFFFFF</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#666666</color>
     <color name="tooltip_background_dark">#e6616161</color>
     <color name="tooltip_background_light">#e6FFFFFF</color>
     <color name="uilily_bg">#FDF6F9</color>
     <color name="uilily_surface">#FFFFFF</color>
     <color name="uilily_surface2">#FFF0F5</color>
+    <color name="unified_purple">#7B2FBE</color>
+    <color name="wa_bubble_received">#FFFFFF</color>
+    <color name="wa_bubble_sent">#DCF8C6</color>
+    <color name="wa_green">#25D366</color>
+    <color name="wa_green_dark">#128C7E</color>
+    <color name="whatsapp_green">#25D366</color>
     <color name="white">#FFFFFF</color>
     <dimen name="abc_action_bar_content_inset_material">16dp</dimen>
     <dimen name="abc_action_bar_content_inset_with_nav">72dp</dimen>
@@ -1082,6 +1206,12 @@
     <dimen name="abc_text_size_title_material">20sp</dimen>
     <dimen name="abc_text_size_title_material_toolbar">20dp</dimen>
     <dimen name="appcompat_dialog_background_inset">16dp</dimen>
+    <dimen name="avatar_size">48dp</dimen>
+    <dimen name="btn_corner_radius">12dp</dimen>
+    <dimen name="btn_height">48dp</dimen>
+    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
     <dimen name="cardview_compat_inset_shadow">1dp</dimen>
     <dimen name="cardview_default_elevation">2dp</dimen>
     <dimen name="cardview_default_radius">2dp</dimen>
@@ -1155,6 +1285,7 @@
     <item format="float" name="hint_alpha_material_light" type="dimen">0.38</item>
     <item format="float" name="hint_pressed_alpha_material_dark" type="dimen">0.70</item>
     <item format="float" name="hint_pressed_alpha_material_light" type="dimen">0.54</item>
+    <dimen name="icon_size">28dp</dimen>
     <dimen name="item_touch_helper_max_drag_scroll_per_frame">20dp</dimen>
     <dimen name="item_touch_helper_swipe_escape_max_velocity">800dp</dimen>
     <dimen name="item_touch_helper_swipe_escape_velocity">120dp</dimen>
@@ -1790,6 +1921,30 @@
     <dimen name="notification_subtext_size">13sp</dimen>
     <dimen name="notification_top_pad">10dp</dimen>
     <dimen name="notification_top_pad_large_text">5dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="stitch_floating_elevation">6dp</dimen>
+    <dimen name="stitch_outline_width">1dp</dimen>
+    <dimen name="stitch_radius_full">9999dp</dimen>
+    <dimen name="stitch_radius_ig">22dp</dimen>
+    <dimen name="stitch_radius_lg">16dp</dimen>
+    <dimen name="stitch_radius_md">12dp</dimen>
+    <dimen name="stitch_radius_msg">18dp</dimen>
+    <dimen name="stitch_radius_sm">8dp</dimen>
+    <dimen name="stitch_radius_wa">10dp</dimen>
+    <dimen name="stitch_radius_xl">24dp</dimen>
+    <dimen name="stitch_radius_xs">4dp</dimen>
+    <dimen name="stitch_space_gutter_2xs">2dp</dimen>
+    <dimen name="stitch_space_gutter_lg">16dp</dimen>
+    <dimen name="stitch_space_gutter_md">12dp</dimen>
+    <dimen name="stitch_space_gutter_sm">8dp</dimen>
+    <dimen name="stitch_space_gutter_xl">24dp</dimen>
+    <dimen name="stitch_space_gutter_xs">4dp</dimen>
+    <dimen name="stitch_space_page_margin">16dp</dimen>
+    <dimen name="stitch_space_section">32dp</dimen>
+    <dimen name="stitch_wa_tail_width">7dp</dimen>
     <dimen name="tooltip_corner_radius">2dp</dimen>
     <dimen name="tooltip_horizontal_padding">16dp</dimen>
     <dimen name="tooltip_margin">8dp</dimen>
@@ -1981,10 +2136,22 @@
     <integer name="mtrl_view_visible">0</integer>
     <integer name="show_password_duration">200</integer>
     <integer name="status_bar_notification_info_maxnum">999</integer>
+    <plurals name="archived_message_count">
+        <item quantity="one">%,d message</item>
+        <item quantity="other">%,d messages</item>
+    </plurals>
     <plurals description="Plural form content description for number of new notifications [CHAR_LIMIT=NONE]" name="mtrl_badge_content_description">
     <item quantity="one"><ns2:g id="count">%d</ns2:g> new notification</item>
     <item quantity="other"><ns2:g id="count">%d</ns2:g> new notifications</item>
   </plurals>
+    <plurals name="whatsapp_exports_found">
+        <item quantity="one">%d WhatsApp export found</item>
+        <item quantity="other">%d WhatsApp exports found</item>
+    </plurals>
+    <plurals name="whatsapp_missing_attachments">
+        <item quantity="one">%d attachment missing · Link folder</item>
+        <item quantity="other">%d attachments missing · Link folder</item>
+    </plurals>
     <string name="abc_action_bar_home_description">Navigate home</string>
     <string name="abc_action_bar_up_description">Navigate up</string>
     <string name="abc_action_menu_overflow_description">More options</string>
@@ -2015,12 +2182,34 @@
     <string name="androidx_startup" translatable="false">androidx.startup</string>
     <string name="app_name">Messenger Viewer</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
+    <string name="archive_appearance">Appearance</string>
+    <string name="archive_conversation">Conversation</string>
+    <string name="archive_home">Chat Archives</string>
+    <string name="archive_home_summary">Open an exported chat or combine chats for one person.</string>
+    <string name="archive_insights">Chat insights</string>
+    <string name="archive_insights_activity">Span: %1$,d days\nActive days: %2$,d\nBusiest day: %3$s\nDaily average: %4$.1f messages</string>
+    <string name="archive_insights_date_range">%1$s – %2$s</string>
+    <string name="archive_insights_duration">Conversation duration</string>
+    <string name="archive_privacy">Privacy</string>
+    <string name="archive_sender_share">Share by sender</string>
+    <string name="archive_settings">Settings</string>
+    <string name="archive_theme">Theme</string>
+    <string name="archive_theme_summary">Choose light, dark, or follow system</string>
+    <string name="archive_total_messages">Total messages</string>
+    <string name="archive_unlock_retry">Retry unlock</string>
+    <string name="archive_unlock_summary">Verify with biometrics or your device credential to open your archives.</string>
     <string name="bottom_sheet_behavior" translatable="false">com.google.android.material.bottomsheet.BottomSheetBehavior</string>
     <string description="A description of an accessibility action to collapse the bottom sheet [CHAR LIMIT=NONE]" name="bottomsheet_action_collapse">Collapse the bottom sheet</string>
     <string description="A description of an accessibility action to expand the bottom sheet [CHAR LIMIT=NONE]" name="bottomsheet_action_expand">Expand the bottom sheet</string>
     <string description="A description of an action that a user of an accessibility service can perform to expand a bottomsheet halfway to its full height. [CHAR LIMIT=25]" name="bottomsheet_action_expand_halfway">Expand halfway</string>
     <string description="An accessibility feedback when the bottom sheet drag handle is clicked [CHAR LIMIT=NONE]" name="bottomsheet_drag_handle_clicked">Drag handle double-tapped</string>
     <string description="The content description of bottom sheet drag handles [CHAR LIMIT=NONE]" name="bottomsheet_drag_handle_content_description">Drag handle</string>
+    <string name="calendar_activity_hint">Larger dots mark busier chat days.</string>
+    <string name="calendar_day_accessibility">%1$s: %2$s</string>
+    <string name="calendar_jump">Jump to date</string>
+    <string name="calendar_jump_on">Jump to %1$s</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_previous_month">Previous month</string>
     <string name="call_notification_answer_action">Answer</string>
     <string name="call_notification_answer_video_action">Video</string>
     <string name="call_notification_decline_action">Decline</string>
@@ -2028,16 +2217,33 @@
     <string name="call_notification_incoming_text">Incoming call</string>
     <string name="call_notification_ongoing_text">Ongoing call</string>
     <string name="call_notification_screening_text">Screening an incoming call</string>
+    <string name="change_archive_folder">Change folder</string>
     <string name="character_counter_content_description">Characters entered %1$d of %2$d</string>
     <string name="character_counter_overflowed_content_description">Character limit exceeded %1$d of %2$d</string>
     <string name="character_counter_pattern" translatable="false">%1$d/%2$d</string>
+    <string name="chat_style">Chat style</string>
+    <string name="chat_style_auto">Auto</string>
+    <string name="chat_style_instagram">Instagram</string>
+    <string name="chat_style_messenger">Messenger</string>
+    <string name="chat_style_summary">Choose a style for individual chats</string>
+    <string name="chat_style_whatsapp">WhatsApp</string>
+    <string name="choose_archive_folder">Choose folder</string>
+    <string name="choose_whatsapp_media_folder">Link attachment folder</string>
     <string name="clear_text_end_icon_content_description">Clear text</string>
+    <string name="close_archive_panel">Close</string>
+    <string name="combine_chats_action">Combine chats</string>
+    <string name="combine_chats_summary">Combine chats for one person</string>
     <string name="confirm_device_credential_password">Use password</string>
     <string name="default_error_msg">Unknown error</string>
+    <string name="empty_link_items">No links found</string>
+    <string name="empty_starred_items">Long-press a message and choose Star</string>
     <string description="Screen reader announcement for when a checkbox is on error. [CHAR LIMIT=NONE]" name="error_a11y_label">
     Error: invalid
   </string>
     <string name="error_icon_content_description">Error</string>
+    <string name="export_folder_no_whatsapp">Looking for WhatsApp .txt exports</string>
+    <string name="export_folder_voice_only">This folder contains voice files. Choose the folder with the WhatsApp .txt export.</string>
+    <string name="export_folder_whatsapp_with_media">Choose the folder containing the WhatsApp .txt file and its attachments.</string>
     <string name="exposed_dropdown_menu_content_description">Show dropdown menu</string>
     <string name="fab_transformation_scrim_behavior" translatable="false">com.google.android.material.transformation.FabTransformationScrimBehavior</string>
     <string name="fab_transformation_sheet_behavior" translatable="false">com.google.android.material.transformation.FabTransformationSheetBehavior</string>
@@ -2052,6 +2258,7 @@
     <string name="generic_error_no_keyguard">This device does not support PIN, pattern, or password.</string>
     <string name="generic_error_user_canceled">Authentication canceled by user.</string>
     <string name="hide_bottom_view_on_scroll_behavior" translatable="false">com.google.android.material.behavior.HideBottomViewOnScrollBehavior</string>
+    <string name="hide_conversation_name_summary">Hides the conversation name in the chat toolbar.</string>
     <string description="Content description for an icon that appears in the title area of a dialog" name="icon_content_description">Dialog Icon</string>
     <string name="item_view_role_description">Tab</string>
     <string name="m3_exceed_max_badge_text_suffix" translatable="false"><ns2:g example="Some te" id="part of a long text">%1$s</ns2:g><ns2:g example="…" id="suffix">%2$s</ns2:g></string>
@@ -2092,6 +2299,14 @@
     <string description="Suffix for time in 12-hour standard, after noon. [CHAR_LIMIT=2]" name="material_timepicker_pm">PM</string>
     <string description="Title for the dialog with a time picker. [CHAR_LIMIT=32]" name="material_timepicker_select_time">Select time</string>
     <string name="material_timepicker_text_input_mode_description">Switch to text input mode for the time input.</string>
+    <string name="messenger_archive_source">Exported .json archive</string>
+    <string name="messenger_choose_sender">Choose your name</string>
+    <string name="messenger_media_unavailable">Attachment missing from the export folder</string>
+    <string name="messenger_unavailable_link">Link unavailable in the export</string>
+    <string name="messenger_unsent_message">Message unsent</string>
+    <string name="messenger_view_attachment">Open attachment</string>
+    <string name="missing_video">Video unavailable in the export folder</string>
+    <string name="missing_whatsapp_voice">Audio unavailable</string>
     <string description="Content description for new notification (no number count) [CHAR_LIMIT=NONE]" name="mtrl_badge_numberless_content_description">New notification</string>
     <string name="mtrl_checkbox_button_icon_path_checked" translatable="false">M14,18.2 11.4,15.6 10,17 14,21 22,13 20.6,11.6z</string>
     <string name="mtrl_checkbox_button_icon_path_group_name" translatable="false">icon</string>
@@ -2160,20 +2375,71 @@
     <string name="mtrl_switch_track_path" translatable="false">M0,16 A16,16 0 0,1 16,0 H36 A16,16 0 0,1 36,32 H16 A16,16 0 0,1 0,16</string>
     <string description="Button text to indicate that the widget will ignore the user&apos;s selection [CHAR_LIMIT=16]" name="mtrl_timepicker_cancel">Cancel</string>
     <string description="Button text to indicate that the widget will save the user&apos;s selection [CHAR_LIMIT=16]" name="mtrl_timepicker_confirm">OK</string>
+    <string name="parent_folder">Parent folder</string>
     <string name="password_toggle_content_description">Show password</string>
     <string name="path_password_eye" translatable="false">M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z</string>
     <string name="path_password_eye_mask_strike_through" translatable="false">M2,4.27 L19.73,22 L22.27,19.46 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
     <string name="path_password_eye_mask_visible" translatable="false">M2,4.27 L2,4.27 L4.54,1.73 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
     <string name="path_password_strike_through" translatable="false">M3.27,4.27 L19.74,20.74</string>
+    <string name="pause_whatsapp_voice">Pause voice message</string>
+    <string name="person_add_platform">Add another platform</string>
+    <string name="person_chat_export">Chat export</string>
+    <string name="person_choose_export">Choose chat export</string>
+    <string name="person_choose_replacement">Choose another export file</string>
+    <string name="person_display_name">Display name</string>
+    <string name="person_edit">Edit person</string>
+    <string name="person_export_summary">Link a WhatsApp .txt or Messenger .json file. You can add both.</string>
+    <string name="person_export_type_error">Choose a WhatsApp .txt or Messenger .json export.</string>
+    <string name="person_keep_access_error">Could not keep access to this file or folder. Choose it again.</string>
+    <string name="person_messenger_extra_media_folder">Extra Messenger media folder</string>
+    <string name="person_messenger_media_folder">Messenger media folder</string>
+    <string name="person_name_required">Enter a display name</string>
+    <string name="person_new">New person</string>
+    <string name="person_optional_media">Optional media folders</string>
+    <string name="person_save_name">Save name</string>
+    <string name="person_save_profile">Save profile</string>
+    <string name="person_selected_files">Selected files</string>
+    <string name="person_sources">Connected sources</string>
+    <string name="person_unified_label">Unified Chat</string>
+    <string name="person_unified_timeline">Unified timeline</string>
+    <string name="person_wa_extra_media_folder">Extra WhatsApp media folder</string>
+    <string name="person_wa_media_folder">WhatsApp media folder</string>
+    <string name="photo_position">%1$d of %2$d</string>
+    <string name="play_archived_video">Play archived video</string>
+    <string name="play_whatsapp_voice">Play voice message</string>
+    <string name="scroll_to_latest">Scroll to latest message</string>
+    <string name="search_archived_messages">Search messages</string>
+    <string name="search_link_items">Search links</string>
+    <string name="search_match_position">%1$d of %2$d</string>
     <string name="search_menu_title">Search</string>
+    <string name="search_next_match">Next match</string>
+    <string name="search_no_matches">No matches</string>
+    <string name="search_previous_match">Previous match</string>
+    <string name="search_starred_items">Search starred messages</string>
     <string name="searchbar_scrolling_view_behavior" translatable="false">
     com.google.android.material.search.SearchBar$ScrollingViewBehavior
   </string>
     <string description="Content description for the X button to clear text [CHAR_LIMIT=NONE]" name="searchview_clear_text_content_description">Clear text</string>
     <string description="Content description for the navigation button to return to the previous screen [CHAR_LIMIT=NONE]" name="searchview_navigation_content_description">Back</string>
+    <string name="select_archive_folder">Select this folder</string>
+    <string name="shared_images">Images</string>
+    <string name="shared_items">Shared items</string>
+    <string name="shared_links">Links</string>
+    <string name="shared_starred">Starred</string>
+    <string name="shared_videos">Videos</string>
+    <string name="shared_voice">Voice</string>
     <string description="Title of the side sheet&apos;s accessibility pane that is spoken by TalkBack when the side sheet appears on screen. [CHAR_LIMIT=NONE]" name="side_sheet_accessibility_pane_title">Side Sheet</string>
     <string name="side_sheet_behavior" translatable="false">com.google.android.material.sidesheet.SideSheetBehavior</string>
     <string name="status_bar_notification_info_overflow">999+</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="whatsapp_archive_source">Exported .txt archive</string>
+    <string name="whatsapp_choose_owner">Choose your name</string>
+    <string name="whatsapp_empty_search">No messages match your search.</string>
+    <string name="whatsapp_load_error">Could not read this WhatsApp export. Open the folder containing the original .txt file again.</string>
+    <string name="whatsapp_owner_title">Who are you in this chat?</string>
+    <string name="whatsapp_voice_load_error">Could not play this voice message.</string>
     <style name="AlertDialog.AppCompat" parent="Base.AlertDialog.AppCompat"/>
     <style name="AlertDialog.AppCompat.Light" parent="Base.AlertDialog.AppCompat.Light"/>
     <style name="Animation.AppCompat.Dialog" parent="Base.Animation.AppCompat.Dialog"/>
@@ -2200,6 +2466,61 @@
     <item name="android:windowEnterAnimation">@anim/mtrl_bottom_sheet_slide_in</item>
     <item name="android:windowExitAnimation">@anim/mtrl_bottom_sheet_slide_out</item>
   </style>
+    <style name="App.Button.Danger" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/btn_danger</item>
+        <item name="android:textColor">@color/stitch_on_primary</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="App.Button.Messenger" parent="App.Button.Primary">
+        <item name="backgroundTint">@color/fb_blue</item>
+    </style>
+    <style name="App.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/stitch_primary</item>
+        <item name="android:textColor">@color/stitch_primary</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="App.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/stitch_primary</item>
+        <item name="android:textColor">@color/stitch_on_primary</item>
+        <item name="android:layout_height">@dimen/btn_height</item>
+        <item name="cornerRadius">@dimen/btn_corner_radius</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="App.Button.WhatsApp" parent="App.Button.Primary">
+        <item name="backgroundTint">@color/wa_green</item>
+    </style>
+    <style name="App.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">@dimen/card_elevation</item>
+        <item name="cardBackgroundColor">@color/stitch_surface_container_low</item>
+        <item name="contentPadding">@dimen/card_padding</item>
+    </style>
+    <style name="App.Toolbar" parent="Widget.AppCompat.Toolbar">
+        <item name="android:background">@color/stitch_surface</item>
+        <item name="titleTextColor">@color/stitch_on_surface</item>
+        <item name="subtitleTextColor">@color/stitch_on_surface_variant</item>
+    </style>
+    <style name="Archive.AttachmentLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textAppearance">@style/TextAppearance.Stitch.BodySm</item>
+        <item name="android:textColor">@color/stitch_on_surface_variant</item>
+    </style>
+    <style name="Archive.IconButton" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/stitch_on_surface</item>
+        <item name="android:scaleType">center</item>
+    </style>
     <style name="Base.AlertDialog.AppCompat" parent="android:Widget">
         <item name="android:layout">@layout/abc_alert_dialog_material</item>
         <item name="listLayout">@layout/abc_select_dialog_material</item>
@@ -6381,6 +6702,103 @@
     <style name="TextAppearance.MaterialComponents.Tooltip" parent="TextAppearance.MaterialComponents.Body2">
     <item name="android:textColor">?attr/colorOnPrimary</item>
   </style>
+    <style name="TextAppearance.Stitch.BodyMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.010714</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodyMsg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodySm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineHeight">16sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0.016667</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.BodyWa" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineHeight">21sp</item>
+        <item name="lineHeight">21sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.HeadlineLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:lineHeight">34sp</item>
+        <item name="lineHeight">34sp</item>
+        <item name="android:letterSpacing">-0.008929</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.007143</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineHeight">16sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0.020833</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.LabelSm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:lineHeight">14sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="android:letterSpacing">0.018182</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="TextAppearance.Stitch.MonoSm" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:lineHeight">14sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleLg" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:lineHeight">28sp</item>
+        <item name="lineHeight">28sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleMd" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineHeight">22sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:letterSpacing">0.006250</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+    <style name="TextAppearance.Stitch.TitleWa" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:lineHeight">24sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:letterSpacing">0.000000</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
     <style name="TextAppearance.Widget.AppCompat.ExpandedMenu.Item" parent="Base.TextAppearance.Widget.AppCompat.ExpandedMenu.Item">
     </style>
     <style name="TextAppearance.Widget.AppCompat.Toolbar.Subtitle" parent="Base.TextAppearance.Widget.AppCompat.Toolbar.Subtitle">
@@ -6575,16 +6993,22 @@
     <item name="windowActionBar">false</item>
     <item name="windowNoTitle">true</item>
   </style>
-    <style name="Theme.MessengerViewer" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/primary_light</item>
-        <item name="colorSecondaryVariant">@color/primary</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
+    <style name="Theme.MessengerViewer" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/stitch_primary</item>
+        <item name="colorOnPrimary">@color/stitch_on_primary</item>
+        <item name="colorSecondary">@color/stitch_secondary</item>
+        <item name="colorOnSecondary">@color/stitch_on_secondary</item>
+        <item name="colorSurface">@color/stitch_surface</item>
+        <item name="colorOnSurface">@color/stitch_on_surface</item>
+        <item name="colorSurfaceVariant">@color/stitch_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/stitch_on_surface_variant</item>
+        <item name="colorOutline">@color/stitch_outline</item>
+        <item name="colorError">@color/stitch_error</item>
+        <item name="android:windowBackground">@color/stitch_background</item>
+        <item name="android:statusBarColor">@color/stitch_surface</item>
+        <item name="android:navigationBarColor">@color/stitch_surface</item>
+        <item name="android:windowLightStatusBar">@bool/stitch_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/stitch_light_system_bars</item>
     </style>
     <style name="Theme.MessengerViewer.ImageViewer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:statusBarColor">#000000</item>
