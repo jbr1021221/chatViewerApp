@@ -2,7 +2,6 @@ package com.messengerviewer.unified
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.format.DateUtils
 import android.view.Gravity
@@ -180,8 +179,7 @@ class UnifiedChatAdapter(
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
                     ?.uppercaseChar()?.toString() ?: "?"
-                it.text = initial
-                (it.background.mutate() as? GradientDrawable)?.setColor(avatarColorFor(msg.senderName))
+                style(itemView, msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
             }
             tvSenderName?.text = msg.senderName
             tvSenderName?.visibility = View.VISIBLE

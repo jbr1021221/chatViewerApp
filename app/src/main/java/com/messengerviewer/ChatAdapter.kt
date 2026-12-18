@@ -126,7 +126,6 @@ class ChatAdapter(
             val msg = item.message
             val ctx = itemView.context
 
-            tvAvatar.text = item.senderInitial.uppercase()
             tvSender.text = msg.effectiveSenderName
 
             clearMedia()
@@ -220,8 +219,8 @@ class ChatAdapter(
             }
             highlightChatMatches(tvSender, searchQuery)
             if (!item.isSent) {
-                val avatarBg = tvAvatar.background.mutate() as? GradientDrawable
-                avatarBg?.setColor(ThemeHelper.getAvatarColor(msg.effectiveSenderName, theme != ThemeHelper.THEME_UILILY))
+                style.senderAvatar(tvAvatar, item.senderInitial.uppercase(),
+                    ThemeHelper.getAvatarColor(msg.effectiveSenderName, theme != ThemeHelper.THEME_UILILY))
             }
 
             var visualCount = 0

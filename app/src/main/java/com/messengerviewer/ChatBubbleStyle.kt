@@ -161,6 +161,18 @@ internal class ChatBubbleStyle(
         }
     }
 
+    fun senderAvatar(view: TextView, initial: String, color: Int) {
+        if (messenger) {
+            view.text = null
+            view.setBackgroundResource(R.drawable.messenger_default_avatar)
+        } else {
+            view.text = initial
+            // Unified Chat can reuse the same row for a different platform.
+            if (view.background !is GradientDrawable) view.setBackgroundResource(R.drawable.bg_avatar_small)
+            (view.background.mutate() as GradientDrawable).setColor(color)
+        }
+    }
+
     fun sender(view: TextView, sent: Boolean) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
         view.setTextColor(if (whatsApp) color(R.color.stitch_wa_quote_purple) else textColor(sent))

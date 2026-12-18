@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.*
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Menu
@@ -59,7 +60,10 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             ColorUtils.calculateLuminance(header) > 0.5
     }
 
-    fun avatar(name: String): BitmapDrawable {
+    fun avatar(name: String): Drawable {
+        if (skin == ChatPlatform.MESSENGER) {
+            return requireNotNull(context.getDrawable(R.drawable.messenger_default_avatar))
+        }
         val size = context.resources.getDimensionPixelSize(R.dimen.chat_avatar)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

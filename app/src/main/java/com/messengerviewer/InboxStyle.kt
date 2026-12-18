@@ -66,10 +66,15 @@ internal class InboxStyle(private val context: Context, private val whatsapp: Bo
         name.textSize = if (instagram) 15f else 17f
         preview.setTextColor(muted)
         time.setTextColor(muted)
-        val seed = name.text.toString().hashCode()
-        avatar.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(avatarColors[Math.floorMod(seed, avatarColors.size)])
+        if (!whatsapp && !instagram) {
+            avatar.text = null
+            avatar.setBackgroundResource(R.drawable.messenger_default_avatar)
+        } else {
+            val seed = name.text.toString().hashCode()
+            avatar.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(avatarColors[Math.floorMod(seed, avatarColors.size)])
+            }
         }
         val total = context.resources.getQuantityString(R.plurals.archived_message_count, count, count)
         view.contentDescription = listOf(name.text, preview.text, time.text, total)
