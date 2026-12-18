@@ -26,6 +26,10 @@ In a separate manual check, opening a Messenger chat from the Instagram-style in
 - Shared items, insights and date selection have updated layouts. Video tiles use available sender and date metadata. The image viewer has navigation controls and the video player retains Android playback controls. No invented durations or captions were added.
 - Unified people and profile forms use source labels. The timeline has filters, platform badges and switch dividers. Settings shows theme and chat style options inline.
 
+## Physical phone follow-up
+
+The ELI-NX9 running Android 16 received the regular debug APK as an in-place update. Its installed SHA-256 matched the built APK, and authentication led to Chat Archives. A separate synthetic package ran the matrix on the phone. After an interrupted first attempt, a full rerun passed all 11 checks in each of the 18 combinations. Both sets of 32 layouts inflated successfully. The temporary package was removed and the regular package remained installed.
+
 ## Limits
 
-The connected ELI-NX9 did not complete authentication for the test run. The temporary test package was removed. The regular installation was left unchanged. The driver did not test tapping actual attachment thumbnails, every individual menu action, pixel-level parity, or large archive performance. Layout inflation alone does not verify every interaction.
+The driver did not test tapping actual attachment thumbnails, every individual menu action, pixel-level parity, or large archive performance. Layout inflation alone does not verify every interaction.
