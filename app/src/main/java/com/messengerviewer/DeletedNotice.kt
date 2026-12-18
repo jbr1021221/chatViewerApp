@@ -1,6 +1,10 @@
 package com.messengerviewer
 
 import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import kotlin.math.roundToInt
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
@@ -25,4 +29,24 @@ internal fun TextView.showDeletedNotice() {
     icon.setTint(currentTextColor)
     compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.stitch_space_gutter_xs)
     setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+}
+
+internal fun isUnsentNotice(text: CharSequence?, sender: String): Boolean {
+    if (text == null || text.length > sender.length + 80) return false
+    if (isWhatsAppDeletion(text)) return true
+    val label = text.toString().trim().removeSuffix(".")
+    return label.equals("Message unsent", true) ||
+        label.equals("This message was unsent", true) ||
+        label.equals("You unsent a message", true) ||
+        label.equals("$sender unsent a message", true)
+}
+
+internal fun TextView.appendInlineTime(timestamp: TextView, deleted: Boolean) {
+    if (timestamp.text.isEmpty()) return
+    text = SpannableStringBuilder(text).apply {
+        val start = length
+        append("  ").append(timestamp.text.toString().replace(' ', '\u00a0'))
+        setSpan(AbsoluteSizeSpan(timestamp.textSize.roundToInt()), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(ForegroundColorSpan(if (deleted) currentTextColor else timestamp.currentTextColor), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
 }

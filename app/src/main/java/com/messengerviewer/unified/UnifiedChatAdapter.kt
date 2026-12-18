@@ -22,6 +22,7 @@ import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.isWhatsAppDeletion
+import com.messengerviewer.isUnsentNotice
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
 import java.io.File
@@ -101,7 +102,9 @@ class UnifiedChatAdapter(
                 }
 
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
-                val style = style(row, message.platform)
+                val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
+                    isUnsentNotice(message.textContent, message.senderName))
+                val style = style(row, message.platform).forNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
                 val bubbleContent = when (message.mediaType) {
                     UnifiedMediaType.IMAGE, UnifiedMediaType.VIDEO -> ChatBubbleStyle.Content.VISUAL
@@ -126,10 +129,9 @@ class UnifiedChatAdapter(
                     highlightChatMatches(it, searchQuery)
                 }
                 row.findViewById<TextView>(R.id.tvText)?.let {
+                    if (deleted && !isWhatsAppDeletion(message.textContent)) it.text = style.unsentLabel(message.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)
-                    val deleted = message.isUnsent ||
-                        (message.platform == ChatPlatform.WHATSAPP && isWhatsAppDeletion(message.textContent))
                     style.messageNotice(it, message.isSent, deleted, missedCall)
                     highlightChatMatches(it, searchQuery)
                 }
@@ -186,8 +188,7 @@ class UnifiedChatAdapter(
         private val tvSenderName: TextView? = view.findViewById(R.id.tvSenderName)
 
         fun bind(msg: UnifiedMessage) {
-            tvText.text = if (msg.isUnsent) style(itemView, msg.platform).unsentLabel(msg.isSent)
-                else msg.textContent ?: "[Message]"
+            tvText.text = msg.textContent ?: "[Message]"
 
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }

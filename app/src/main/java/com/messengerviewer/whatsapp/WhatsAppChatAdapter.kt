@@ -5,10 +5,6 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.text.Spannable
-import android.text.SpannableStringBuilder
-import android.text.style.AbsoluteSizeSpan
-import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -24,6 +20,8 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.appendInlineTime
+import com.messengerviewer.isUnsentNotice
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.isWhatsAppDeletion
 import com.messengerviewer.showDeletedNotice
@@ -140,12 +138,16 @@ class WhatsAppChatAdapter(
                     media == WhatsAppMediaType.AUDIO -> ChatBubbleStyle.Content.VOICE
                     else -> ChatBubbleStyle.Content.TEXT
                 }
-                style.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove,
+                val deleted = media == WhatsAppMediaType.NONE &&
+                    isUnsentNotice(item.message.textContent, item.message.senderName)
+                val bubbleStyle = style.forNotice(deleted)
+                bubbleStyle.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove,
                     stacksWith(position + 1), bubbleContent)
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
+                    if (deleted && !isWhatsAppDeletion(text.text)) text.text = bubbleStyle.unsentLabel(item.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)
-                    style.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
-                    style.messageNotice(text, item.isSent, isWhatsAppDeletion(item.message.textContent), missedCall)
+                    bubbleStyle.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
+                    bubbleStyle.messageNotice(text, item.isSent, deleted, missedCall)
                     highlightChatMatches(text, searchQuery)
                 }
                 row.findViewById<TextView>(R.id.tvSender)?.let { sender ->
@@ -154,21 +156,10 @@ class WhatsAppChatAdapter(
                     highlightChatMatches(sender, searchQuery)
                 }
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
-                style.time(timestamp, item.message.timestamp, item.isSent, onMedia = isVisual)
-                val inlineTime = chatPlatform == ChatPlatform.WHATSAPP && media == WhatsAppMediaType.NONE
+                bubbleStyle.time(timestamp, item.message.timestamp, item.isSent, onMedia = isVisual)
+                val inlineTime = deleted || (chatPlatform == ChatPlatform.WHATSAPP && media == WhatsAppMediaType.NONE)
                 timestamp.visibility = if (inlineTime) View.GONE else View.VISIBLE
-                if (inlineTime && timestamp.text.isNotEmpty()) {
-                    row.findViewById<TextView>(R.id.tvContent)?.let { text ->
-                        val messageWithTime = SpannableStringBuilder(text.text)
-                        val start = messageWithTime.length
-                        messageWithTime.append("  ").append(timestamp.text.toString().replace(' ', ' '))
-                        messageWithTime.setSpan(AbsoluteSizeSpan(timestamp.textSize.roundToInt()),
-                            start, messageWithTime.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        messageWithTime.setSpan(ForegroundColorSpan(timestamp.currentTextColor),
-                            start, messageWithTime.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        text.text = messageWithTime
-                    }
-                }
+                if (inlineTime) row.findViewById<TextView>(R.id.tvContent)?.appendInlineTime(timestamp, deleted)
                 row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
 
             }

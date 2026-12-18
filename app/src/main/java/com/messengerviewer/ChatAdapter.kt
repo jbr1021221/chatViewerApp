@@ -2,7 +2,6 @@ package com.messengerviewer
 
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.Patterns
@@ -131,7 +130,9 @@ class ChatAdapter(
             tvSender.text = msg.effectiveSenderName
 
             clearMedia()
-            val text = if (msg.isUnsent) style.unsentLabel(item.isSent) else msg.textContent
+            val deleted = msg.isUnsent || (!msg.hasMedia() && isUnsentNotice(msg.textContent, msg.effectiveSenderName))
+            val bubbleStyle = style.forNotice(deleted)
+            val text = if (deleted) bubbleStyle.unsentLabel(item.isSent) else msg.textContent
             val messenger = chatPlatform == ChatPlatform.MESSENGER
             val emojiOnly = messenger && text != null && isStandaloneMessengerEmoji(text) &&
                 !msg.hasMedia() && msg.repliedTo == null
@@ -143,15 +144,8 @@ class ChatAdapter(
                 if (msg.type == "link" && archivedLink == null) ctx.getString(R.string.messenger_unavailable_link) else ""
             }
             val missedCall = ChatBubbleStyle.isMissedCall(text)
-            style.body(tvContent, item.isSent, linkify = archivedLink == null && !msg.isUnsent, missedCall = missedCall)
-            if (msg.isUnsent && chatPlatform == ChatPlatform.WHATSAPP) {
-                style.messageNotice(tvContent, item.isSent, deleted = true, missedCall = false)
-            } else {
-                tvContent.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    if (missedCall) R.drawable.ic_missed_call else 0, 0, 0, 0
-                )
-                tvContent.setTypeface(tvContent.typeface, if (msg.isUnsent) Typeface.ITALIC else Typeface.NORMAL)
-            }
+            bubbleStyle.body(tvContent, item.isSent, linkify = archivedLink == null && !deleted, missedCall = missedCall)
+            bubbleStyle.messageNotice(tvContent, item.isSent, deleted, missedCall)
             if (emojiOnly) {
                 tvContent.textSize = 32f
                 TextViewCompat.setLineHeight(tvContent, dp(36))
@@ -268,15 +262,16 @@ class ChatAdapter(
                 hasOnlyMedia && voiceCount == 1 && mediaContainer.childCount == 1 -> ChatBubbleStyle.Content.VOICE
                 else -> ChatBubbleStyle.Content.TEXT
             }
-            style.bubble(rootLayout, bubbleContainer, item.isSent, stackedAbove, stackedBelow, bubbleType)
-            if (emojiOnly || (messenger && msg.isUnsent)) {
+            bubbleStyle.bubble(rootLayout, bubbleContainer, item.isSent, stackedAbove, stackedBelow, bubbleType)
+            if (emojiOnly) {
                 bubbleContainer.background = null
                 tvContent.setTextColor(color(R.color.stitch_msg_secondary))
                 bubbleContainer.setPadding(dp(4), dp(2), dp(4), dp(2))
             }
-            tvTime.visibility = if (messenger) View.GONE else View.VISIBLE
-            metadata.visibility = if (!messenger || item.isStarred) View.VISIBLE else View.GONE
-            style.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = true)
+            tvTime.visibility = if (messenger || deleted) View.GONE else View.VISIBLE
+            metadata.visibility = if (tvTime.visibility == View.VISIBLE || item.isStarred) View.VISIBLE else View.GONE
+            bubbleStyle.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = true)
+            if (deleted) tvContent.appendInlineTime(tvTime, deleted = true)
             bubbleContainer.contentDescription = if (messenger) {
                 val label = text ?: if (voiceCount > 0) ctx.getString(R.string.play_whatsapp_voice) else ""
                 listOf(label, tvTime.text.toString()).filter(String::isNotEmpty).joinToString(", ")
