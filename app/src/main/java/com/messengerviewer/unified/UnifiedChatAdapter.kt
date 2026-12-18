@@ -84,7 +84,7 @@ class UnifiedChatAdapter(
                 (holder as DateVH).bind(item)
                 style(row, ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
             }
-            is UnifiedChatItem.PlatformDivider -> (holder as DividerVH).bind(item)
+            is UnifiedChatItem.PlatformDivider -> Unit
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
                 when (holder) {
@@ -115,14 +115,6 @@ class UnifiedChatAdapter(
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
-                row.findViewById<TextView>(R.id.platformBadge).apply {
-                    setText(when (message.platform) {
-                        ChatPlatform.WHATSAPP -> R.string.chat_style_whatsapp
-                        ChatPlatform.MESSENGER -> R.string.chat_style_messenger
-                        ChatPlatform.INSTAGRAM -> R.string.chat_style_instagram
-                    })
-                    setTextColor(timestamp.currentTextColor)
-                }
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
                     if (stackedAbove || message.isSent) it.visibility = View.GONE
                     style.sender(it, false)
@@ -173,12 +165,7 @@ class UnifiedChatAdapter(
 
     // ── Platform divider ─────────────────────────────────────────────────────
 
-    inner class DividerVH(view: View) : RecyclerView.ViewHolder(view) {
-        private val tvLabel: TextView = view.findViewById(R.id.tvPlatformLabel)
-        fun bind(item: UnifiedChatItem.PlatformDivider) {
-            tvLabel.text = tvLabel.context.getString(R.string.archive_switched, item.label.substringAfter("Continued on "))
-        }
-    }
+    private class DividerVH(view: View) : RecyclerView.ViewHolder(view)
 
     // ── Text message ─────────────────────────────────────────────────────────
 

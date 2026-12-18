@@ -10,7 +10,6 @@
     <string name="archive_browse">Select folder</string>
     <string name="archive_edit_hint">Long-press a person to edit</string>
     <string name="archive_no_sources">No linked exports</string>
-    <string name="archive_switched">Switched to %1$s</string>
     <string name="archive_previous_photo">Previous image</string>
     <string name="archive_next_photo">Next image</string>
     <string name="archive_hidden_sender">Hide sender names in bubbles</string>

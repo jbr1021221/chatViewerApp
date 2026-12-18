@@ -19,7 +19,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal class ChatBubbleStyle(private val context: Context, private val platform: ChatPlatform) {
+internal class ChatBubbleStyle(
+    private val context: Context,
+    private val platform: ChatPlatform,
+    private val deletionNotice: Boolean = false
+) {
     private fun color(id: Int) = ContextCompat.getColor(context, id)
     private fun dimension(id: Int) = context.resources.getDimension(id)
 
@@ -39,7 +43,7 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
     private val visualInset = dimension(R.dimen.stitch_space_gutter_xs).toInt()
     private val white = color(R.color.stitch_pure_white)
     private val received = color(when (platform) {
-        ChatPlatform.WHATSAPP -> R.color.stitch_wa_received
+        ChatPlatform.WHATSAPP -> if (deletionNotice) R.color.chat_deleted_received else R.color.stitch_wa_received
         ChatPlatform.MESSENGER -> R.color.stitch_msg_received
         ChatPlatform.INSTAGRAM -> R.color.stitch_ig_received
     })
@@ -110,6 +114,7 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         }
         val vertical = when {
             content == Content.VISUAL -> horizontal
+            deletionNotice -> dimension(R.dimen.stitch_space_gutter_sm).toInt()
             whatsApp && content == Content.TEXT -> visualInset
             else -> dimension(R.dimen.stitch_space_gutter_sm).toInt()
         }
@@ -133,9 +138,11 @@ internal class ChatBubbleStyle(private val context: Context, private val platfor
         if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
     }
 
-    private val deletionStyle by lazy { ChatBubbleStyle(context, ChatPlatform.WHATSAPP) }
+    private val deletionStyle by lazy {
+        ChatBubbleStyle(context, ChatPlatform.WHATSAPP, deletionNotice = true)
+    }
 
-    fun forNotice(deleted: Boolean): ChatBubbleStyle = if (deleted && !whatsApp) deletionStyle else this
+    fun forNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) deletionStyle else this
 
     fun unsentLabel(sent: Boolean): String =
         context.getString(if (sent) R.string.wa_deleted_sent else R.string.wa_deleted_received)

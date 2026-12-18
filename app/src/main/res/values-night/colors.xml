@@ -63,6 +63,7 @@
     <color name="chat_wallpaper_doodle">#162229</color>
     <color name="chat_bubble_out">#005C4B</color>
     <color name="chat_on_bubble_out">#E9EDEF</color>
+    <color name="chat_deleted_received">#29383F</color>
     <color name="chat_bubble_in">#202C33</color>
     <color name="chat_on_bubble_in">#E9EDEF</color>
     <color name="chat_timestamp">#8696A0</color>

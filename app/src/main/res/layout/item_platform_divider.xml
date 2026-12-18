@@ -1,34 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<View xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="8dp">
-
-    <View
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_weight="1"
-        android:background="@color/chat_msg_divider" />
-
-    <TextView
-        android:id="@+id/tvPlatformLabel" android:background="@drawable/archive_badge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="3dp"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.03"
-        android:textColor="@color/chat_msg_on_surface_muted" />
-
-    <View
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_weight="1"
-        android:background="@color/chat_msg_divider" />
-
-</LinearLayout>
+    android:layout_height="1dp"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="8dp"
+    android:background="@color/chat_msg_divider"
+    android:importantForAccessibility="no" />
