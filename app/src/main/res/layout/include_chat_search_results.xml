@@ -5,7 +5,7 @@
     android:gravity="center_vertical|end" android:orientation="horizontal"
     android:visibility="gone">
     <TextView android:id="@+id/searchMatchCount"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
         android:textAppearance="@style/TextAppearance.Stitch.LabelMd"
         android:textColor="@color/stitch_on_surface" />
@@ -15,4 +15,6 @@
     <ImageButton android:id="@+id/searchNextMatch" style="@style/Archive.IconButton"
         android:src="@drawable/ic_archive_next" android:rotation="90"
         android:contentDescription="@string/search_next_match" />
+    <ImageButton android:id="@+id/searchClose" style="@style/Archive.IconButton"
+        android:src="@drawable/chat_close" android:contentDescription="@string/chat_close_search" />
 </LinearLayout>

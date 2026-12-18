@@ -13,6 +13,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.messengerviewer.ChatSearchResults
+import com.messengerviewer.ChatStylePreference
+import com.messengerviewer.ChatChrome
 import com.messengerviewer.R
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ImageViewerActivity
@@ -38,7 +40,12 @@ class UnifiedChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
+        searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
+        val skin = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
+        val chrome = ChatChrome(requireContext(), skin)
+        chrome.wallpaper(binding.recyclerView)
+        chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
+        chrome.empty(binding.tvEmptyMessage)
         adapter = UnifiedChatAdapter(
             onPlayAudio = { uri -> viewModel.playAudio(uri) },
             onStopAudio = { viewModel.stopAudio() },
@@ -70,7 +77,7 @@ class UnifiedChatFragment : Fragment() {
     }
 
     private fun setupSearch() {
-        binding.searchInput.addTextChangedListener(object : TextWatcher {
+        binding.composer.searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
@@ -101,7 +108,7 @@ class UnifiedChatFragment : Fragment() {
         }
 
         viewModel.chatItems.observe(viewLifecycleOwner) { items ->
-            val query = binding.searchInput.text.toString().trim()
+            val query = binding.composer.searchInput.text.toString().trim()
             val previousQuery = adapter.searchQuery
             adapter.searchQuery = query
             adapter.submitList(items) {
@@ -122,17 +129,10 @@ class UnifiedChatFragment : Fragment() {
     }
 
     fun toggleSearch() {
-        val visible = binding.layoutSearch.visibility == View.VISIBLE
-        binding.layoutSearch.visibility = if (visible) View.GONE else View.VISIBLE
-        if (!visible) {
-            binding.searchInput.requestFocus()
-            androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, binding.searchInput)
-                .show(androidx.core.view.WindowInsetsCompat.Type.ime())
-        }
-        else {
-            binding.searchInput.text?.clear()
-            viewModel.searchMessages("")
-        }
+        val input = binding.composer.searchInput
+        input.requestFocus()
+        androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, input)
+            .show(androidx.core.view.WindowInsetsCompat.Type.ime())
     }
 
     override fun onDestroyView() {
@@ -161,6 +161,10 @@ class UnifiedChatFragment : Fragment() {
     }
 
     private fun updateEmptyMessage() {
+        if (binding.composer.searchInput.text.isNotBlank()) {
+            binding.tvEmptyMessage.setText(R.string.chat_no_results)
+            return
+        }
         binding.tvEmptyMessage.text = when (viewModel.activePlatformFilter.value) {
             null -> "No messages found"
             ChatPlatform.MESSENGER -> "No Messenger messages found"

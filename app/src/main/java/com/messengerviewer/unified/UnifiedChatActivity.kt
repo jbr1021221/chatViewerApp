@@ -7,11 +7,16 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.messengerviewer.ChatChrome
+import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityUnifiedChatBinding
 
 class UnifiedChatActivity : AppCompatActivity() {
 
+    private val chrome by lazy {
+        ChatChrome(this, ChatStylePreference.read(this).forSource(ChatPlatform.MESSENGER))
+    }
     private lateinit var binding: ActivityUnifiedChatBinding
     private val viewModel: UnifiedChatViewModel by viewModels()
     private var chatFragment: UnifiedChatFragment? = null
@@ -26,6 +31,7 @@ class UnifiedChatActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        chrome.toolbar(this, binding.toolbar)
         currentProfileId = intent.getStringExtra(EXTRA_PROFILE_ID) ?: run { finish(); return }
 
         if (savedInstanceState == null) {
@@ -47,9 +53,10 @@ class UnifiedChatActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        chrome.addCallDecorations(menu)
         menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, "Search")
             .setIcon(R.drawable.ic_archive_search)
-            .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(Menu.NONE, MENU_EDIT, Menu.NONE, "Edit sources")
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         return true
@@ -72,6 +79,7 @@ class UnifiedChatActivity : AppCompatActivity() {
     private fun loadCurrentProfile() {
         val profile = PersonProfileStore.getAll(this).find { it.id == currentProfileId }
             ?: run { finish(); return }
+        binding.toolbar.logo = chrome.avatar(profile.displayName)
         supportActionBar?.title = profile.displayName
         supportActionBar?.subtitle = getString(R.string.person_unified_timeline)
 

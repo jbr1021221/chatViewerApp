@@ -8,7 +8,6 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,33 +41,13 @@ class AllMessagesFragment : Fragment() {
         val chatStyle = ChatBubbleStyle(requireContext(), platform)
 
         binding.rootLayout.setBackgroundColor(chatStyle.backgroundColor)
-        binding.searchBar.setBackgroundColor(chatStyle.backgroundColor)
-        val accent = when (platform) {
-            ChatPlatform.MESSENGER -> R.color.stitch_msg_blue
-            ChatPlatform.WHATSAPP -> R.color.stitch_wa_green
-            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_purple
-        }
-        val inputFill = when (platform) {
-            ChatPlatform.MESSENGER -> R.color.stitch_msg_received
-            ChatPlatform.WHATSAPP -> R.color.stitch_wa_bar
-            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_received
-        }
-        fun color(id: Int) = ContextCompat.getColor(requireContext(), id)
-        val inputText = when (platform) {
-            ChatPlatform.MESSENGER -> R.color.stitch_msg_text
-            ChatPlatform.WHATSAPP -> R.color.stitch_wa_text
-            ChatPlatform.INSTAGRAM -> R.color.stitch_ig_text
-        }
-        binding.searchInput.setHintTextColor(ThemeHelper.textSecondary(theme))
-        binding.searchInput.setTextColor(color(inputText))
-        binding.searchInput.backgroundTintList = ColorStateList.valueOf(color(inputFill))
-        binding.searchInput.compoundDrawableTintList = ColorStateList.valueOf(color(accent))
-        binding.jumpToDate.backgroundTintList = ColorStateList.valueOf(color(accent))
-        binding.jumpToDate.imageTintList = ColorStateList.valueOf(Color.WHITE)
-        binding.btnScrollTop.backgroundTintList = ColorStateList.valueOf(color(inputFill))
-        binding.btnScrollTop.imageTintList = ColorStateList.valueOf(color(accent))
-        binding.jumpToDate.setOnClickListener { (requireActivity() as MainActivity).showDatePicker() }
-        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
+        val chrome = ChatChrome(requireContext(), platform)
+        binding.btnScrollTop.backgroundTintList = ColorStateList.valueOf(chrome.panel)
+        binding.btnScrollTop.imageTintList = ColorStateList.valueOf(chrome.accent)
+        chrome.empty(binding.tvEmpty)
+        chatStyle.separator(binding.tvFloatingDate)
+        searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
+        chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
         if (prefs.getBoolean("has_custom_wallpaper", false)) {
             val file = java.io.File(requireContext().filesDir, "chat_wallpaper.jpg")
             if (file.exists()) {
@@ -78,11 +57,11 @@ class AllMessagesFragment : Fragment() {
                 binding.recyclerView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             } else {
                 binding.ivWallpaper.visibility = View.GONE
-                binding.recyclerView.setBackgroundColor(chatStyle.backgroundColor)
+                chrome.wallpaper(binding.recyclerView)
             }
         } else {
             binding.ivWallpaper.visibility = View.GONE
-            binding.recyclerView.setBackgroundColor(chatStyle.backgroundColor)
+            chrome.wallpaper(binding.recyclerView)
         }
 
         adapter = ChatAdapter(viewModel, hideSenderName, theme, platform)
@@ -106,10 +85,10 @@ class AllMessagesFragment : Fragment() {
         })
 
         viewModel.allMessages.observe(viewLifecycleOwner) { messages ->
-            updateMessages(messages, binding.searchInput.text.toString().trim())
+            updateMessages(messages, binding.composer.searchInput.text.toString().trim())
         }
 
-        binding.searchInput.addTextChangedListener(object : TextWatcher {
+        binding.composer.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 updateMessages(viewModel.allMessages.value ?: emptyList(), s.toString().trim())
             }
@@ -128,17 +107,17 @@ class AllMessagesFragment : Fragment() {
         }
 
         viewModel.archiveOwner.observe(viewLifecycleOwner) {
-            updateMessages(viewModel.allMessages.value.orEmpty(), binding.searchInput.text.toString().trim(), scrollToLatest = false)
+            updateMessages(viewModel.allMessages.value.orEmpty(), binding.composer.searchInput.text.toString().trim(), scrollToLatest = false)
         }
 
         viewModel.starredTimestamps.observe(viewLifecycleOwner) {
-            updateMessages(viewModel.allMessages.value.orEmpty(), binding.searchInput.text.toString().trim(), scrollToLatest = false)
+            updateMessages(viewModel.allMessages.value.orEmpty(), binding.composer.searchInput.text.toString().trim(), scrollToLatest = false)
         }
     }
 
     private fun jumpToTimestamp(ts: Long) {
         val current = _binding ?: return
-        if (current.searchInput.text.isNotEmpty()) current.searchInput.text.clear()
+        if (current.composer.searchInput.text.isNotEmpty()) current.composer.searchInput.text.clear()
         val pos = adapter.currentList.indexOfFirst {
             it is ChatItem.MessageItem && it.message.effectiveTimestamp >= ts
         }
@@ -173,7 +152,7 @@ class AllMessagesFragment : Fragment() {
     }
 
     fun focusSearch() {
-        val search = _binding?.searchInput ?: return
+        val search = _binding?.composer?.searchInput ?: return
         search.requestFocus()
         androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, search)
             .show(androidx.core.view.WindowInsetsCompat.Type.ime())
@@ -212,6 +191,7 @@ class AllMessagesFragment : Fragment() {
             }
         }
         
+        binding.tvEmpty.setText(if (query.isBlank()) R.string.chat_empty_archive else R.string.chat_no_results)
         binding.tvEmpty.visibility = if (newItems.isEmpty()) View.VISIBLE else View.GONE
         if (query.isEmpty()) searchResults.show(query, emptyList())
         else searchResults.show(query, newItems.indices.filter { newItems[it] is ChatItem.MessageItem })

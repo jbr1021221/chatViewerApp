@@ -6,35 +6,7 @@
     android:orientation="vertical"
     android:background="@color/stitch_background">
 
-    <!-- Search bar (hidden by default) -->
-    <LinearLayout
-        android:orientation="vertical"
-        android:id="@+id/layoutSearch"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/stitch_surface"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/searchInput"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:hint="@string/search_archived_messages"
-            android:paddingHorizontal="16dp"
-            android:background="@drawable/bg_search_input"
-            android:drawableStart="@drawable/ic_archive_search"
-            android:drawablePadding="@dimen/stitch_space_gutter_sm"
-            android:textSize="14sp"
-            android:textColor="@color/stitch_on_surface"
-            android:textColorHint="@color/stitch_on_surface_variant"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1" />
-
-        <include layout="@layout/include_chat_search_results" />
-    </LinearLayout>
+    <include android:id="@+id/searchResults" layout="@layout/include_chat_search_results" />
 
     <!-- Platform filter chips -->
     <HorizontalScrollView
@@ -87,8 +59,9 @@
     </HorizontalScrollView>
 
     <FrameLayout
+        android:layout_weight="1"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
@@ -143,4 +116,5 @@
 
     </FrameLayout>
 
+    <include android:id="@+id/composer" layout="@layout/chat_composer" />
 </LinearLayout>

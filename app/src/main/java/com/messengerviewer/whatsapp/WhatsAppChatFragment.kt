@@ -2,23 +2,17 @@ package com.messengerviewer.whatsapp
 
 import android.os.Bundle
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Shader
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.messengerviewer.ChatChrome
 import com.messengerviewer.R
 import com.messengerviewer.ChatSearchResults
 import com.messengerviewer.ChatBubbleStyle
@@ -44,15 +38,25 @@ class WhatsAppChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        searchResults = ChatSearchResults(view.findViewById(R.id.searchResults), binding.recyclerView)
+        searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
         val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.WHATSAPP)
         val style = ChatBubbleStyle(requireContext(), platform)
         val activity = requireActivity() as WhatsAppChatActivity
-        val whatsApp = platform == ChatPlatform.WHATSAPP
-        binding.jumpToDate.setOnClickListener { activity.showJumpToDate() }
-        binding.relinkAttachments.setOnClickListener { activity.linkAttachmentFolder() }
-        applyChatPalette(style, whatsApp)
-        chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform)
+        val chrome = ChatChrome(activity, platform)
+        binding.relinkAttachments.apply {
+            setOnClickListener { activity.linkAttachmentFolder() }
+            backgroundTintList = ColorStateList.valueOf(chrome.panel)
+            setTextColor(chrome.text)
+            iconTint = ColorStateList.valueOf(chrome.accent)
+            cornerRadius = resources.getDimensionPixelSize(R.dimen.stitch_radius_lg)
+        }
+        chrome.wallpaper(binding.recyclerView)
+        chrome.composer(activity, binding.composer, binding.searchResults, searchResults)
+        chrome.empty(binding.chatEmpty)
+        binding.fabScrollDown.backgroundTintList = ColorStateList.valueOf(chrome.panel)
+        binding.fabScrollDown.imageTintList = ColorStateList.valueOf(chrome.accent)
+        style.separator(binding.tvFloatingDate)
+        chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform, activity::linkAttachmentFolder)
 
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
@@ -103,7 +107,7 @@ class WhatsAppChatFragment : Fragment() {
         // Chat items
         viewModel.chatItems.observe(viewLifecycleOwner) { items ->
             allItems = items
-            val query = binding.searchInput.text.toString().trim()
+            val query = binding.composer.searchInput.text.toString().trim()
             submitFiltered(query)
             if (items.isNotEmpty() && query.isBlank()) {
                 binding.recyclerView.post {
@@ -117,7 +121,7 @@ class WhatsAppChatFragment : Fragment() {
         }
 
         // Search
-        binding.searchInput.addTextChangedListener(object : TextWatcher {
+        binding.composer.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 val q = s.toString().trim()
                 submitFiltered(q)
@@ -156,51 +160,15 @@ class WhatsAppChatFragment : Fragment() {
         }
     }
 
-    private fun applyChatPalette(style: ChatBubbleStyle, whatsApp: Boolean) {
-        val context = requireContext()
-        fun color(id: Int) = ContextCompat.getColor(context, id)
-        val chrome = color(if (whatsApp) R.color.stitch_wa_background else R.color.stitch_surface)
-        val panel = color(if (whatsApp) R.color.stitch_wa_header else R.color.stitch_surface_container_high)
-        val input = color(if (whatsApp) R.color.stitch_wa_bar else R.color.stitch_surface_container_high)
-        val text = color(if (whatsApp) R.color.stitch_wa_text else R.color.stitch_on_surface)
-        val muted = color(if (whatsApp) R.color.stitch_wa_secondary else R.color.stitch_on_surface_variant)
-        val accent = color(if (whatsApp) R.color.stitch_wa_green else R.color.stitch_primary)
-        binding.layoutSearch.setBackgroundColor(chrome)
-        binding.searchInput.setTextColor(text)
-        binding.searchInput.setHintTextColor(muted)
-        binding.searchInput.compoundDrawableTintList = ColorStateList.valueOf(muted)
-        binding.searchInput.backgroundTintList = ColorStateList.valueOf(if (whatsApp && input == chrome) panel else input)
-        binding.jumpToDate.backgroundTintList = ColorStateList.valueOf(accent)
-        binding.jumpToDate.imageTintList = ColorStateList.valueOf(
-            color(if (whatsApp) R.color.stitch_pure_black else R.color.stitch_on_primary)
-        )
-        binding.fabScrollDown.backgroundTintList = ColorStateList.valueOf(panel)
-        binding.fabScrollDown.imageTintList = ColorStateList.valueOf(muted)
-        binding.chatEmpty.setTextColor(muted)
-        style.separator(binding.tvFloatingDate)
-
-        val fill = GradientDrawable().apply { setColor(style.backgroundColor) }
-        val tile = ContextCompat.getDrawable(context, R.drawable.ic_archive_doodles)
-        binding.recyclerView.background = if (whatsApp && tile != null) {
-            val bitmap = Bitmap.createBitmap(tile.intrinsicWidth, tile.intrinsicHeight, Bitmap.Config.ARGB_8888)
-            tile.setBounds(0, 0, bitmap.width, bitmap.height)
-            tile.alpha = 19
-            tile.draw(Canvas(bitmap))
-            LayerDrawable(arrayOf(fill, BitmapDrawable(resources, bitmap).apply {
-                setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-            }))
-        } else fill
-    }
-
     fun focusSearch() {
-        val input = _binding?.searchInput ?: return
+        val input = _binding?.composer?.searchInput ?: return
         input.requestFocus()
         androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, input)
             .show(androidx.core.view.WindowInsetsCompat.Type.ime())
     }
 
     fun jumpToTimestamp(timestamp: Long) {
-        val input = _binding?.searchInput ?: return
+        val input = _binding?.composer?.searchInput ?: return
         input.text?.clear()
         val index = allItems.indexOfFirst {
             it is WhatsAppChatItem.MessageItem && it.message.timestamp >= timestamp

@@ -9,7 +9,8 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="@dimen/chat_top_bar"
+        app:popupTheme="@style/ChatPopupTheme"
         android:background="@color/stitch_surface"
         app:contentInsetStart="0dp"
         app:contentInsetStartWithNavigation="0dp"
@@ -26,8 +27,8 @@
 
             <TextView
                 android:id="@+id/tvToolbarAvatar"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="@dimen/chat_avatar"
+                android:layout_height="@dimen/chat_avatar"
                 android:gravity="center"
                 android:textColor="#FFFFFF"
                 android:textSize="17sp"
@@ -46,7 +47,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/stitch_on_surface"
-                    android:textSize="16sp"
+                    android:textAppearance="@style/ChatHeaderTitle"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end" />
@@ -56,7 +57,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/stitch_on_surface_variant"
-                    android:textSize="13sp"
+                    android:textAppearance="@style/ChatHeaderSubtitle"
                     android:maxLines="1"
                     android:ellipsize="end" />
             </LinearLayout>

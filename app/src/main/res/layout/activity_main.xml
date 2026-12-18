@@ -15,7 +15,8 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="@dimen/chat_top_bar"
+        app:popupTheme="@style/ChatPopupTheme"
             android:background="@color/stitch_surface"
             app:titleTextColor="@color/stitch_on_surface" />
 

@@ -41,6 +41,20 @@
                 android:scaleType="centerCrop"
                 android:background="#CCCCCC" />
 
+            <TextView
+                android:id="@+id/mediaRelink"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/chat_popup"
+                android:drawableTop="@drawable/ic_warning"
+                android:drawablePadding="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:padding="16dp"
+                android:text="@string/chat_relink_media"
+                android:textAppearance="@style/TextAppearance.Stitch.BodyMsg"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/ivPlayOverlay"
                 android:layout_width="48dp"

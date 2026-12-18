@@ -164,4 +164,19 @@
         <item name="android:textAppearance">@style/TextAppearance.Stitch.BodySm</item>
         <item name="android:textColor">@color/stitch_on_surface_variant</item>
     </style>
+    <style name="ChatPopupTheme" parent="ThemeOverlay.Material3">
+        <item name="popupMenuStyle">@style/ChatPopup</item>
+        <item name="actionOverflowMenuStyle">@style/ChatPopup</item>
+        <item name="android:textColorPrimary">@color/chat_msg_on_surface</item>
+    </style>
+    <style name="ChatPopup" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/chat_popup</item>
+    </style>
+    <style name="ChatHeaderTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="ChatHeaderSubtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+    </style>
 </resources>

@@ -99,17 +99,28 @@
     <string name="scroll_to_latest">Scroll to latest message</string>
     <string name="choose_whatsapp_media_folder">Link attachment folder</string>
     <string name="whatsapp_load_error">Could not read this WhatsApp export. Open the folder containing the original .txt file again.</string>
-    <string name="whatsapp_empty_search">No messages match your search.</string>
+    <string name="whatsapp_empty_search">No messages found</string>
     <string name="whatsapp_choose_owner">Choose your name</string>
     <string name="whatsapp_owner_title">Who are you in this chat?</string>
     <string name="export_folder_whatsapp_with_media">Choose the folder containing the WhatsApp .txt file and its attachments.</string>
     <plurals name="whatsapp_missing_attachments">
-        <item quantity="one">%d attachment missing · Link folder</item>
-        <item quantity="other">%d attachments missing · Link folder</item>
+        <item quantity="one">%d attachment missing · Link attachment folder</item>
+        <item quantity="other">%d attachments missing · Link attachment folder</item>
     </plurals>
     <string name="messenger_unavailable_link">Link unavailable in the export</string>
     <string name="messenger_unsent_message">Message unsent</string>
     <string name="messenger_view_attachment">Open attachment</string>
     <string name="messenger_media_unavailable">Attachment missing from the export folder</string>
     <string name="messenger_choose_sender">Choose your name</string>
+    <string name="chat_close_search">Close search</string>
+    <string name="chat_no_results">No messages found</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_instagram_hint">Message…</string>
+    <string name="chat_star">Star message</string>
+    <string name="chat_unstar">Unstar message</string>
+    <string name="chat_change_folder">Change folder</string>
+    <string name="chat_search">Search</string>
+    <string name="chat_empty_archive">No messages</string>
+    <string name="chat_missing_media">Media not found</string>
+    <string name="chat_relink_media">Media not found\nLink attachment folder</string>
 </resources>

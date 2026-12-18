@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
+import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.R
 import com.messengerviewer.WaveformView
@@ -108,7 +109,6 @@ class UnifiedChatAdapter(
                 }
                 style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1), bubbleContent)
                 style.time(row.findViewById(R.id.tvTime), message.timestamp, message.isSent,
-                    showDeliveryMark = message.platform == ChatPlatform.WHATSAPP,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
                     if (stackedAbove || message.isSent) it.visibility = View.GONE
@@ -150,7 +150,7 @@ class UnifiedChatAdapter(
     }
 
     private fun style(view: View, platform: ChatPlatform) =
-        styles.getOrPut(platform) { ChatBubbleStyle(view.context, platform) }
+        styles.getOrPut(platform) { ChatBubbleStyle(view.context, ChatStylePreference.read(view.context).forSource(platform)) }
 
     // ── Date header ──────────────────────────────────────────────────────────
 

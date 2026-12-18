@@ -1,6 +1,5 @@
 package com.messengerviewer
 
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -196,12 +195,13 @@ class ChatAdapter(
             ivStar?.visibility = if (item.isStarred) View.VISIBLE else View.GONE
 
             bubbleContainer.setOnLongClickListener {
-                val menu = androidx.appcompat.widget.PopupMenu(ctx, it)
-                menu.menu.add(if (item.isStarred) "Unstar" else "Star")
-                menu.setOnMenuItemClickListener { menuItem ->
-                    if (menuItem.title == "Star" || menuItem.title == "Unstar") {
-                        viewModel.toggleStar(ctx, msg.effectiveTimestamp)
-                    }
+                val themed = androidx.appcompat.view.ContextThemeWrapper(ctx, R.style.ChatPopupTheme)
+                val menu = androidx.appcompat.widget.PopupMenu(themed, it)
+                val label = if (item.isStarred) R.string.chat_unstar else R.string.chat_star
+                menu.menu.add(label).setIcon(R.drawable.ic_star)
+                menu.setForceShowIcon(true)
+                menu.setOnMenuItemClickListener {
+                    viewModel.toggleStar(ctx, msg.effectiveTimestamp)
                     true
                 }
                 menu.show()
@@ -298,6 +298,15 @@ class ChatAdapter(
             frame.addView(image, FrameLayout.LayoutParams(-1, -1))
             if (resolved == null) {
                 frame.contentDescription = ctx.getString(R.string.messenger_media_unavailable)
+                image.visibility = View.GONE
+                val missing = TextView(ctx).apply {
+                    setText(R.string.chat_missing_media)
+                    setTextColor(ChatChrome(ctx, chatPlatform).text)
+                    gravity = Gravity.CENTER
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, R.drawable.ic_warning, 0, 0)
+                    compoundDrawablePadding = dp(8)
+                }
+                frame.addView(missing, FrameLayout.LayoutParams(-1, -1))
             } else {
                 val thumbnail = thumbnailUri?.let(viewModel::resolveMediaUri) ?: resolved
                 Glide.with(image).load(Uri.parse(thumbnail)).centerCrop()
@@ -405,6 +414,15 @@ class ChatAdapter(
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 minimumWidth = dp(152)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(when {
+                        chatPlatform == ChatPlatform.WHATSAPP -> color(R.color.chat_link_card)
+                        sent -> 0x22FFFFFF
+                        else -> 0x10000000
+                    })
+                }
+                setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             val label = TextView(ctx).apply {
                 this.text = text.replace(uri.toString(), "").trim().ifEmpty { uri.host.orEmpty() }

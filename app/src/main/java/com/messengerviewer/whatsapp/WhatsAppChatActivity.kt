@@ -12,15 +12,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import androidx.core.widget.TextViewCompat
 import com.messengerviewer.ListLoadingState
 import com.messengerviewer.SettingsActivity
-import com.messengerviewer.ThemeHelper
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.showArchiveDatePicker
 import com.messengerviewer.unified.ChatPlatform
+import com.messengerviewer.ChatChrome
 import com.messengerviewer.R
 import com.messengerviewer.databinding.ActivityWhatsappChatBinding
 
@@ -66,22 +63,10 @@ class WhatsAppChatActivity : AppCompatActivity() {
         supportActionBar?.setDisplayShowTitleEnabled(false)
 
         displayedChatStyle = ChatStylePreference.read(this)
-        val theme = ThemeHelper.getTheme(this)
-        val whatsAppStyle = displayedChatStyle.forSource(ChatPlatform.WHATSAPP) == ChatPlatform.WHATSAPP
-        ThemeHelper.applyStatusBar(window, theme)
-        if (whatsAppStyle) {
-            val background = ContextCompat.getColor(this, R.color.stitch_wa_header)
-            val foreground = ContextCompat.getColor(this, R.color.stitch_wa_text)
-            binding.toolbar.setBackgroundColor(background)
-            binding.toolbar.navigationIcon?.setTint(foreground)
-            binding.tvToolbarName.setTextColor(foreground)
-            binding.tvToolbarSub.setTextColor(ContextCompat.getColor(this, R.color.stitch_wa_secondary))
-            TextViewCompat.setTextAppearance(binding.tvToolbarName, R.style.TextAppearance_Stitch_TitleWa)
-            window.statusBarColor = background
-            WindowCompat.getInsetsController(window, window.decorView)
-                .isAppearanceLightStatusBars = theme != ThemeHelper.THEME_MODERN_DARK
-        }
-
+        val chrome = ChatChrome(this, displayedChatStyle.forSource(ChatPlatform.WHATSAPP))
+        chrome.toolbar(this, binding.toolbar)
+        binding.tvToolbarName.setTextColor(chrome.title)
+        binding.tvToolbarSub.setTextColor(chrome.subtitle)
         fileUri = intent.getStringExtra("file_uri")?.let(Uri::parse) ?: run { finish(); return }
         val folder = (chatPreferences.getString("media:$fileUri", null) ?: intent.getStringExtra("folder_uri"))
             ?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
@@ -146,6 +131,7 @@ class WhatsAppChatActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_wa_chat, menu)
+        ChatChrome(this, displayedChatStyle.forSource(ChatPlatform.WHATSAPP)).addCallDecorations(menu)
         return true
     }
 

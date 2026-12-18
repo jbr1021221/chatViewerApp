@@ -36,7 +36,8 @@ import kotlin.math.roundToInt
 class WhatsAppChatAdapter(
     private val viewModel: WhatsAppViewModel,
     private val context: Context,
-    private val chatPlatform: ChatPlatform = ChatPlatform.WHATSAPP
+    private val chatPlatform: ChatPlatform,
+    private val relink: () -> Unit
 ) : ListAdapter<WhatsAppChatItem, RecyclerView.ViewHolder>(DiffCB()) {
 
     var searchQuery = ""
@@ -113,7 +114,7 @@ class WhatsAppChatAdapter(
                 (holder as SystemMsgVH).bind(item)
                 val text = row.findViewById<TextView>(R.id.tvSystemText)
                 style.separator(text, system = true)
-                style.body(text, false, missedCall = ChatBubbleStyle.isMissedCall(item.text))
+                if (ChatBubbleStyle.isMissedCall(item.text)) style.body(text, false, missedCall = true)
             }
             is WhatsAppChatItem.MessageItem -> {
                 val media = item.message.mediaType
@@ -310,7 +311,14 @@ class WhatsAppChatAdapter(
         }
     }
 
-    class ImageVH(view: View) : RecyclerView.ViewHolder(view) {
+    inner class ImageVH(view: View) : RecyclerView.ViewHolder(view) {
+        private val missing = view.findViewById<TextView>(R.id.mediaRelink).apply {
+            val chrome = com.messengerviewer.ChatChrome(view.context, chatPlatform)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(chrome.panel)
+            setTextColor(chrome.text)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(chrome.accent)
+            setOnClickListener { relink() }
+        }
         private val tvSender: TextView? = view.findViewById(R.id.tvSender)
         private val ivMedia: ImageView = view.findViewById(R.id.ivMedia)
         private val ivPlayOverlay: ImageView? = view.findViewById(R.id.ivPlayOverlay)
@@ -323,7 +331,6 @@ class WhatsAppChatAdapter(
             }
 
 
-            ivPlayOverlay?.visibility = if (isVideo) View.VISIBLE else View.GONE
 
             val resolvedUri: Uri? = try {
                 msg.mediaFileName?.let(viewModel::resolveMediaFile)
@@ -331,6 +338,8 @@ class WhatsAppChatAdapter(
                 android.util.Log.e("WA_Image", "Cannot resolve ${msg.mediaFileName}: ${e.message}")
                 null
             }
+            missing.visibility = if (resolvedUri == null) View.VISIBLE else View.GONE
+            ivPlayOverlay?.visibility = if (isVideo && resolvedUri != null) View.VISIBLE else View.GONE
             if (resolvedUri != null) {
                 Glide.with(ivMedia).load(resolvedUri).centerCrop().into(ivMedia)
             } else {

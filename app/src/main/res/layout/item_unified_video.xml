@@ -55,9 +55,9 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:padding="12dp"
-                android:textColor="#DDDDDD"
+                android:textColor="@color/chat_msg_on_surface"
                 android:textSize="12sp"
-                android:background="#333333"
+                android:background="@drawable/chat_popup"
                 android:visibility="gone" />
 
         </FrameLayout>

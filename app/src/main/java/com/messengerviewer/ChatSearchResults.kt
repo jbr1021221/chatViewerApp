@@ -30,6 +30,13 @@ internal class ChatSearchResults(private val bar: View, private val list: Recycl
         if (bar.isVisible && positions.isNotEmpty()) list.scrollToPosition(positions.first())
     }
 
+    fun first() {
+        if (positions.isEmpty()) return
+        selected = 0
+        list.scrollToPosition(positions.first())
+        render()
+    }
+
     private fun move(by: Int) {
         if (positions.isEmpty()) return
         selected = Math.floorMod(selected + by, positions.size)

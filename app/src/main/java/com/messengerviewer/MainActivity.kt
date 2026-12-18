@@ -1,13 +1,6 @@
 package com.messengerviewer
 
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.drawable.BitmapDrawable
-import kotlin.math.roundToInt
 import android.net.Uri
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -30,8 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var displayedChatStyle: ChatStylePreference
     private val viewModel: ConversationViewModel by viewModels()
     private var archiveFile: String? = null
-    private var avatarInitial = ""
-    private var avatarDrawable: BitmapDrawable? = null
+    private val chrome by lazy { ChatChrome(this, displayedChatStyle.forSource(ChatPlatform.MESSENGER)) }
     private val owners by lazy { getSharedPreferences("messenger_chat_owners", MODE_PRIVATE) }
 
     private val folderPickerLauncher = registerForActivityResult(
@@ -174,32 +166,9 @@ class MainActivity : AppCompatActivity() {
             conversation.title.ifEmpty { conversation.threadName.ifEmpty { "Conversation" } }
                 .replace(Regex("_\\d+$"), "").replace("_", " ")
         }
-        val messenger = displayedChatStyle.forSource(ChatPlatform.MESSENGER) == ChatPlatform.MESSENGER
-        binding.toolbar.logo = if (messenger && !hideParticipant) archiveAvatar(title) else null
+        binding.toolbar.logo = if (hideParticipant) null else chrome.avatar(title)
         supportActionBar?.title = title
-        supportActionBar?.subtitle = if (messenger) null
-            else resources.getQuantityString(R.plurals.archived_message_count, count, count)
-    }
-
-    private fun archiveAvatar(title: String): BitmapDrawable {
-        val initial = title.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-        avatarDrawable?.takeIf { avatarInitial == initial }?.let { return it }
-        val size = (32 * resources.displayMetrics.density).roundToInt()
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val center = size / 2f
-        paint.color = ContextCompat.getColor(this, R.color.stitch_msg_blue)
-        canvas.drawCircle(center, center, center, paint)
-        paint.color = Color.WHITE
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = size * 0.43f
-        canvas.drawText(initial, center, center - (paint.ascent() + paint.descent()) / 2f, paint)
-        return BitmapDrawable(resources, bitmap).also {
-            avatarInitial = initial
-            avatarDrawable = it
-        }
+        supportActionBar?.subtitle = resources.getQuantityString(R.plurals.archived_message_count, count, count)
     }
 
     private fun applyTheme() {
@@ -224,18 +193,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyTimelineToolbar() {
-        val messenger = binding.viewPager.currentItem == 0 &&
-            displayedChatStyle.forSource(ChatPlatform.MESSENGER) ==
-            ChatPlatform.MESSENGER
-        val fill = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_background else R.color.stitch_surface)
-        val foreground = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_text else R.color.stitch_on_surface)
-        val accent = ContextCompat.getColor(this, if (messenger) R.color.stitch_msg_blue else R.color.stitch_on_surface)
-        binding.toolbar.setBackgroundColor(fill)
-        binding.appBarLayout.setBackgroundColor(fill)
+        if (binding.viewPager.currentItem == 0) {
+            chrome.toolbar(this, binding.toolbar)
+            binding.appBarLayout.setBackgroundColor(chrome.header)
+        } else {
+            val shared = ChatChrome(this, ChatPlatform.MESSENGER)
+            shared.toolbar(this, binding.toolbar)
+            binding.appBarLayout.setBackgroundColor(shared.header)
+        }
         binding.appBarLayout.elevation = 0f
-        binding.toolbar.setTitleTextColor(foreground)
-        binding.toolbar.navigationIcon?.mutate()?.setTint(accent)
-        window.statusBarColor = fill
     }
 
     private fun chooseArchiveOwner() {
@@ -255,11 +221,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
+        chrome.addCallDecorations(menu)
         return true
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS
+        menu.setGroupVisible(R.id.chatDecorations, timeline)
         for (action in listOf(R.id.action_chat_search, R.id.action_shared_items, R.id.action_jump_date, R.id.action_stats, R.id.action_messenger_owner)) {
             menu.findItem(action)?.let {
                 it.isVisible = timeline
