@@ -4,7 +4,6 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -27,10 +26,10 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
   public final FloatingActionButton btnScrollTop;
 
   @NonNull
-  public final ImageView ivWallpaper;
+  public final ChatComposerBinding composer;
 
   @NonNull
-  public final FloatingActionButton jumpToDate;
+  public final ImageView ivWallpaper;
 
   @NonNull
   public final RecyclerView recyclerView;
@@ -39,10 +38,7 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
   public final LinearLayout rootLayout;
 
   @NonNull
-  public final LinearLayout searchBar;
-
-  @NonNull
-  public final EditText searchInput;
+  public final IncludeChatSearchResultsBinding searchResults;
 
   @NonNull
   public final TextView tvEmpty;
@@ -51,18 +47,17 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
   public final TextView tvFloatingDate;
 
   private FragmentMessengerChatBinding(@NonNull LinearLayout rootView,
-      @NonNull FloatingActionButton btnScrollTop, @NonNull ImageView ivWallpaper,
-      @NonNull FloatingActionButton jumpToDate, @NonNull RecyclerView recyclerView,
-      @NonNull LinearLayout rootLayout, @NonNull LinearLayout searchBar,
-      @NonNull EditText searchInput, @NonNull TextView tvEmpty, @NonNull TextView tvFloatingDate) {
+      @NonNull FloatingActionButton btnScrollTop, @NonNull ChatComposerBinding composer,
+      @NonNull ImageView ivWallpaper, @NonNull RecyclerView recyclerView,
+      @NonNull LinearLayout rootLayout, @NonNull IncludeChatSearchResultsBinding searchResults,
+      @NonNull TextView tvEmpty, @NonNull TextView tvFloatingDate) {
     this.rootView = rootView;
     this.btnScrollTop = btnScrollTop;
+    this.composer = composer;
     this.ivWallpaper = ivWallpaper;
-    this.jumpToDate = jumpToDate;
     this.recyclerView = recyclerView;
     this.rootLayout = rootLayout;
-    this.searchBar = searchBar;
-    this.searchInput = searchInput;
+    this.searchResults = searchResults;
     this.tvEmpty = tvEmpty;
     this.tvFloatingDate = tvFloatingDate;
   }
@@ -100,15 +95,16 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.composer;
+      View composer = ViewBindings.findChildViewById(rootView, id);
+      if (composer == null) {
+        break missingId;
+      }
+      ChatComposerBinding binding_composer = ChatComposerBinding.bind(composer);
+
       id = R.id.ivWallpaper;
       ImageView ivWallpaper = ViewBindings.findChildViewById(rootView, id);
       if (ivWallpaper == null) {
-        break missingId;
-      }
-
-      id = R.id.jumpToDate;
-      FloatingActionButton jumpToDate = ViewBindings.findChildViewById(rootView, id);
-      if (jumpToDate == null) {
         break missingId;
       }
 
@@ -120,17 +116,12 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
 
       LinearLayout rootLayout = (LinearLayout) rootView;
 
-      id = R.id.searchBar;
-      LinearLayout searchBar = ViewBindings.findChildViewById(rootView, id);
-      if (searchBar == null) {
+      id = R.id.searchResults;
+      View searchResults = ViewBindings.findChildViewById(rootView, id);
+      if (searchResults == null) {
         break missingId;
       }
-
-      id = R.id.searchInput;
-      EditText searchInput = ViewBindings.findChildViewById(rootView, id);
-      if (searchInput == null) {
-        break missingId;
-      }
+      IncludeChatSearchResultsBinding binding_searchResults = IncludeChatSearchResultsBinding.bind(searchResults);
 
       id = R.id.tvEmpty;
       TextView tvEmpty = ViewBindings.findChildViewById(rootView, id);
@@ -144,8 +135,9 @@ public final class FragmentMessengerChatBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentMessengerChatBinding((LinearLayout) rootView, btnScrollTop, ivWallpaper,
-          jumpToDate, recyclerView, rootLayout, searchBar, searchInput, tvEmpty, tvFloatingDate);
+      return new FragmentMessengerChatBinding((LinearLayout) rootView, btnScrollTop,
+          binding_composer, ivWallpaper, recyclerView, rootLayout, binding_searchResults, tvEmpty,
+          tvFloatingDate);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

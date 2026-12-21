@@ -4,7 +4,6 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -24,9 +23,6 @@ public final class ItemUnifiedDocumentBinding implements ViewBinding {
   public final LinearLayout bubble;
 
   @NonNull
-  public final ImageView ivPlatform;
-
-  @NonNull
   public final TextView tvFileName;
 
   @NonNull
@@ -36,11 +32,9 @@ public final class ItemUnifiedDocumentBinding implements ViewBinding {
   public final TextView tvTime;
 
   private ItemUnifiedDocumentBinding(@NonNull LinearLayout rootView, @NonNull LinearLayout bubble,
-      @NonNull ImageView ivPlatform, @NonNull TextView tvFileName, @NonNull TextView tvSenderName,
-      @NonNull TextView tvTime) {
+      @NonNull TextView tvFileName, @NonNull TextView tvSenderName, @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.bubble = bubble;
-    this.ivPlatform = ivPlatform;
     this.tvFileName = tvFileName;
     this.tvSenderName = tvSenderName;
     this.tvTime = tvTime;
@@ -79,12 +73,6 @@ public final class ItemUnifiedDocumentBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.ivPlatform;
-      ImageView ivPlatform = ViewBindings.findChildViewById(rootView, id);
-      if (ivPlatform == null) {
-        break missingId;
-      }
-
       id = R.id.tvFileName;
       TextView tvFileName = ViewBindings.findChildViewById(rootView, id);
       if (tvFileName == null) {
@@ -103,7 +91,7 @@ public final class ItemUnifiedDocumentBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemUnifiedDocumentBinding((LinearLayout) rootView, bubble, ivPlatform, tvFileName,
+      return new ItemUnifiedDocumentBinding((LinearLayout) rootView, bubble, tvFileName,
           tvSenderName, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);

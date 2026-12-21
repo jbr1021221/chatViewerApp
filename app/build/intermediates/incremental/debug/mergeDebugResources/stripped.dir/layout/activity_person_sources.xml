@@ -1,0 +1,64 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/chat_msg_surface">
+
+    <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar"
+        style="@style/ArchiveToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="@dimen/stitch_space_page_margin" android:orientation="vertical">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/person_display_name">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/personName"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textPersonName" android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" android:text="Sources"
+                android:textAppearance="@style/ArchiveHeading" />
+
+            <LinearLayout android:id="@+id/sourceRows" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+
+            <TextView android:id="@+id/overlap" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:visibility="gone"
+                android:paddingVertical="8dp" android:textAppearance="@style/ArchiveNote" />
+
+            <com.google.android.material.button.MaterialButton android:id="@+id/addSource"
+                style="@style/ArchiveSecondary" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Add source" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/removeDuplicates"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="Remove duplicates from overlapping exports" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/ArchiveNote"
+                android:text="WhatsApp timestamps may have only minute precision. Identical quick messages may be hidden when this is on." />
+
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/useDisplayName"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Show display name for received messages" />
+
+            <com.google.android.material.button.MaterialButton android:id="@+id/save"
+                style="@style/ArchiveAction" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="20dp"
+                android:text="Save" />
+
+            <com.google.android.material.button.MaterialButton android:id="@+id/deletePerson"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Delete profile" android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

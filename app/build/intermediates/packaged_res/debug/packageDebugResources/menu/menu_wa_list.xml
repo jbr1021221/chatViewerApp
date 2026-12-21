@@ -4,11 +4,11 @@
     <item
         android:id="@+id/action_search_toggle"
         android:title="Search"
-        android:icon="@android:drawable/ic_menu_search"
+        android:icon="@drawable/ic_archive_search"
         app:showAsAction="always" />
     <item
-        android:id="@+id/action_add_folder"
-        android:title="Add Export Folder"
+        android:id="@+id/action_settings"
+        android:title="@string/archive_settings"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_clear_wa_chats"

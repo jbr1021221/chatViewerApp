@@ -27,9 +27,6 @@ public final class ItemUnifiedImageBinding implements ViewBinding {
   public final ImageView imgPhoto;
 
   @NonNull
-  public final ImageView ivPlatform;
-
-  @NonNull
   public final TextView tvMissingMedia;
 
   @NonNull
@@ -39,12 +36,11 @@ public final class ItemUnifiedImageBinding implements ViewBinding {
   public final TextView tvTime;
 
   private ItemUnifiedImageBinding(@NonNull LinearLayout rootView, @NonNull LinearLayout bubble,
-      @NonNull ImageView imgPhoto, @NonNull ImageView ivPlatform, @NonNull TextView tvMissingMedia,
-      @NonNull TextView tvSenderName, @NonNull TextView tvTime) {
+      @NonNull ImageView imgPhoto, @NonNull TextView tvMissingMedia, @NonNull TextView tvSenderName,
+      @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.bubble = bubble;
     this.imgPhoto = imgPhoto;
-    this.ivPlatform = ivPlatform;
     this.tvMissingMedia = tvMissingMedia;
     this.tvSenderName = tvSenderName;
     this.tvTime = tvTime;
@@ -89,12 +85,6 @@ public final class ItemUnifiedImageBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.ivPlatform;
-      ImageView ivPlatform = ViewBindings.findChildViewById(rootView, id);
-      if (ivPlatform == null) {
-        break missingId;
-      }
-
       id = R.id.tvMissingMedia;
       TextView tvMissingMedia = ViewBindings.findChildViewById(rootView, id);
       if (tvMissingMedia == null) {
@@ -113,8 +103,8 @@ public final class ItemUnifiedImageBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemUnifiedImageBinding((LinearLayout) rootView, bubble, imgPhoto, ivPlatform,
-          tvMissingMedia, tvSenderName, tvTime);
+      return new ItemUnifiedImageBinding((LinearLayout) rootView, bubble, imgPhoto, tvMissingMedia,
+          tvSenderName, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

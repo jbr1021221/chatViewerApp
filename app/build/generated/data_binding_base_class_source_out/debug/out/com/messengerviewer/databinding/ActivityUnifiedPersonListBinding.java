@@ -5,14 +5,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.messengerviewer.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -20,10 +20,13 @@ import java.lang.String;
 
 public final class ActivityUnifiedPersonListBinding implements ViewBinding {
   @NonNull
-  private final CoordinatorLayout rootView;
+  private final LinearLayout rootView;
 
   @NonNull
-  public final ExtendedFloatingActionButton fab;
+  public final TextView editHint;
+
+  @NonNull
+  public final FloatingActionButton fab;
 
   @NonNull
   public final RecyclerView recyclerView;
@@ -32,12 +35,13 @@ public final class ActivityUnifiedPersonListBinding implements ViewBinding {
   public final Toolbar toolbar;
 
   @NonNull
-  public final LinearLayout tvEmpty;
+  public final TextView tvEmpty;
 
-  private ActivityUnifiedPersonListBinding(@NonNull CoordinatorLayout rootView,
-      @NonNull ExtendedFloatingActionButton fab, @NonNull RecyclerView recyclerView,
-      @NonNull Toolbar toolbar, @NonNull LinearLayout tvEmpty) {
+  private ActivityUnifiedPersonListBinding(@NonNull LinearLayout rootView,
+      @NonNull TextView editHint, @NonNull FloatingActionButton fab,
+      @NonNull RecyclerView recyclerView, @NonNull Toolbar toolbar, @NonNull TextView tvEmpty) {
     this.rootView = rootView;
+    this.editHint = editHint;
     this.fab = fab;
     this.recyclerView = recyclerView;
     this.toolbar = toolbar;
@@ -46,7 +50,7 @@ public final class ActivityUnifiedPersonListBinding implements ViewBinding {
 
   @Override
   @NonNull
-  public CoordinatorLayout getRoot() {
+  public LinearLayout getRoot() {
     return rootView;
   }
 
@@ -71,8 +75,14 @@ public final class ActivityUnifiedPersonListBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.editHint;
+      TextView editHint = ViewBindings.findChildViewById(rootView, id);
+      if (editHint == null) {
+        break missingId;
+      }
+
       id = R.id.fab;
-      ExtendedFloatingActionButton fab = ViewBindings.findChildViewById(rootView, id);
+      FloatingActionButton fab = ViewBindings.findChildViewById(rootView, id);
       if (fab == null) {
         break missingId;
       }
@@ -90,13 +100,13 @@ public final class ActivityUnifiedPersonListBinding implements ViewBinding {
       }
 
       id = R.id.tvEmpty;
-      LinearLayout tvEmpty = ViewBindings.findChildViewById(rootView, id);
+      TextView tvEmpty = ViewBindings.findChildViewById(rootView, id);
       if (tvEmpty == null) {
         break missingId;
       }
 
-      return new ActivityUnifiedPersonListBinding((CoordinatorLayout) rootView, fab, recyclerView,
-          toolbar, tvEmpty);
+      return new ActivityUnifiedPersonListBinding((LinearLayout) rootView, editHint, fab,
+          recyclerView, toolbar, tvEmpty);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

@@ -5,7 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.Switch;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +13,9 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.messengerviewer.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -23,56 +26,98 @@ public final class ActivitySettingsBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final LinearLayout androidSettings;
+
+  @NonNull
+  public final TextView appVersion;
+
+  @NonNull
   public final MaterialButton btnResetWallpaper;
-
-  @NonNull
-  public final LinearLayout layoutChatStyle;
-
-  @NonNull
-  public final LinearLayout layoutThemeToggle;
 
   @NonNull
   public final LinearLayout layoutWallpaper;
 
   @NonNull
-  public final Switch switchHideParticipantName;
+  public final TextView messengerFolder;
 
   @NonNull
-  public final Switch switchHideSenderName;
+  public final MaterialRadioButton styleAuto;
+
+  @NonNull
+  public final RadioGroup styleChoices;
+
+  @NonNull
+  public final MaterialRadioButton styleInstagram;
+
+  @NonNull
+  public final MaterialRadioButton styleMessenger;
+
+  @NonNull
+  public final MaterialRadioButton styleWhatsApp;
+
+  @NonNull
+  public final MaterialSwitch switchHideParticipantName;
+
+  @NonNull
+  public final MaterialSwitch switchHideSenderName;
+
+  @NonNull
+  public final MaterialButtonToggleGroup themeChoices;
+
+  @NonNull
+  public final MaterialButton themeDark;
+
+  @NonNull
+  public final MaterialButton themeLight;
+
+  @NonNull
+  public final MaterialButton themeSystem;
 
   @NonNull
   public final Toolbar toolbar;
 
   @NonNull
-  public final TextView tvChatStyle;
-
-  @NonNull
-  public final TextView tvThemeLabel;
-
-  @NonNull
   public final TextView tvWallpaperStatus;
 
   @NonNull
-  public final TextView tvWallpaperTitle;
+  public final TextView unifiedFolders;
+
+  @NonNull
+  public final TextView whatsappFolders;
 
   private ActivitySettingsBinding(@NonNull LinearLayout rootView,
-      @NonNull MaterialButton btnResetWallpaper, @NonNull LinearLayout layoutChatStyle,
-      @NonNull LinearLayout layoutThemeToggle, @NonNull LinearLayout layoutWallpaper,
-      @NonNull Switch switchHideParticipantName, @NonNull Switch switchHideSenderName,
-      @NonNull Toolbar toolbar, @NonNull TextView tvChatStyle, @NonNull TextView tvThemeLabel,
-      @NonNull TextView tvWallpaperStatus, @NonNull TextView tvWallpaperTitle) {
+      @NonNull LinearLayout androidSettings, @NonNull TextView appVersion,
+      @NonNull MaterialButton btnResetWallpaper, @NonNull LinearLayout layoutWallpaper,
+      @NonNull TextView messengerFolder, @NonNull MaterialRadioButton styleAuto,
+      @NonNull RadioGroup styleChoices, @NonNull MaterialRadioButton styleInstagram,
+      @NonNull MaterialRadioButton styleMessenger, @NonNull MaterialRadioButton styleWhatsApp,
+      @NonNull MaterialSwitch switchHideParticipantName,
+      @NonNull MaterialSwitch switchHideSenderName, @NonNull MaterialButtonToggleGroup themeChoices,
+      @NonNull MaterialButton themeDark, @NonNull MaterialButton themeLight,
+      @NonNull MaterialButton themeSystem, @NonNull Toolbar toolbar,
+      @NonNull TextView tvWallpaperStatus, @NonNull TextView unifiedFolders,
+      @NonNull TextView whatsappFolders) {
     this.rootView = rootView;
+    this.androidSettings = androidSettings;
+    this.appVersion = appVersion;
     this.btnResetWallpaper = btnResetWallpaper;
-    this.layoutChatStyle = layoutChatStyle;
-    this.layoutThemeToggle = layoutThemeToggle;
     this.layoutWallpaper = layoutWallpaper;
+    this.messengerFolder = messengerFolder;
+    this.styleAuto = styleAuto;
+    this.styleChoices = styleChoices;
+    this.styleInstagram = styleInstagram;
+    this.styleMessenger = styleMessenger;
+    this.styleWhatsApp = styleWhatsApp;
     this.switchHideParticipantName = switchHideParticipantName;
     this.switchHideSenderName = switchHideSenderName;
+    this.themeChoices = themeChoices;
+    this.themeDark = themeDark;
+    this.themeLight = themeLight;
+    this.themeSystem = themeSystem;
     this.toolbar = toolbar;
-    this.tvChatStyle = tvChatStyle;
-    this.tvThemeLabel = tvThemeLabel;
     this.tvWallpaperStatus = tvWallpaperStatus;
-    this.tvWallpaperTitle = tvWallpaperTitle;
+    this.unifiedFolders = unifiedFolders;
+    this.whatsappFolders = whatsappFolders;
   }
 
   @Override
@@ -102,21 +147,21 @@ public final class ActivitySettingsBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.androidSettings;
+      LinearLayout androidSettings = ViewBindings.findChildViewById(rootView, id);
+      if (androidSettings == null) {
+        break missingId;
+      }
+
+      id = R.id.appVersion;
+      TextView appVersion = ViewBindings.findChildViewById(rootView, id);
+      if (appVersion == null) {
+        break missingId;
+      }
+
       id = R.id.btnResetWallpaper;
       MaterialButton btnResetWallpaper = ViewBindings.findChildViewById(rootView, id);
       if (btnResetWallpaper == null) {
-        break missingId;
-      }
-
-      id = R.id.layoutChatStyle;
-      LinearLayout layoutChatStyle = ViewBindings.findChildViewById(rootView, id);
-      if (layoutChatStyle == null) {
-        break missingId;
-      }
-
-      id = R.id.layoutThemeToggle;
-      LinearLayout layoutThemeToggle = ViewBindings.findChildViewById(rootView, id);
-      if (layoutThemeToggle == null) {
         break missingId;
       }
 
@@ -126,15 +171,75 @@ public final class ActivitySettingsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.messengerFolder;
+      TextView messengerFolder = ViewBindings.findChildViewById(rootView, id);
+      if (messengerFolder == null) {
+        break missingId;
+      }
+
+      id = R.id.styleAuto;
+      MaterialRadioButton styleAuto = ViewBindings.findChildViewById(rootView, id);
+      if (styleAuto == null) {
+        break missingId;
+      }
+
+      id = R.id.styleChoices;
+      RadioGroup styleChoices = ViewBindings.findChildViewById(rootView, id);
+      if (styleChoices == null) {
+        break missingId;
+      }
+
+      id = R.id.styleInstagram;
+      MaterialRadioButton styleInstagram = ViewBindings.findChildViewById(rootView, id);
+      if (styleInstagram == null) {
+        break missingId;
+      }
+
+      id = R.id.styleMessenger;
+      MaterialRadioButton styleMessenger = ViewBindings.findChildViewById(rootView, id);
+      if (styleMessenger == null) {
+        break missingId;
+      }
+
+      id = R.id.styleWhatsApp;
+      MaterialRadioButton styleWhatsApp = ViewBindings.findChildViewById(rootView, id);
+      if (styleWhatsApp == null) {
+        break missingId;
+      }
+
       id = R.id.switchHideParticipantName;
-      Switch switchHideParticipantName = ViewBindings.findChildViewById(rootView, id);
+      MaterialSwitch switchHideParticipantName = ViewBindings.findChildViewById(rootView, id);
       if (switchHideParticipantName == null) {
         break missingId;
       }
 
       id = R.id.switchHideSenderName;
-      Switch switchHideSenderName = ViewBindings.findChildViewById(rootView, id);
+      MaterialSwitch switchHideSenderName = ViewBindings.findChildViewById(rootView, id);
       if (switchHideSenderName == null) {
+        break missingId;
+      }
+
+      id = R.id.themeChoices;
+      MaterialButtonToggleGroup themeChoices = ViewBindings.findChildViewById(rootView, id);
+      if (themeChoices == null) {
+        break missingId;
+      }
+
+      id = R.id.themeDark;
+      MaterialButton themeDark = ViewBindings.findChildViewById(rootView, id);
+      if (themeDark == null) {
+        break missingId;
+      }
+
+      id = R.id.themeLight;
+      MaterialButton themeLight = ViewBindings.findChildViewById(rootView, id);
+      if (themeLight == null) {
+        break missingId;
+      }
+
+      id = R.id.themeSystem;
+      MaterialButton themeSystem = ViewBindings.findChildViewById(rootView, id);
+      if (themeSystem == null) {
         break missingId;
       }
 
@@ -144,34 +249,29 @@ public final class ActivitySettingsBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvChatStyle;
-      TextView tvChatStyle = ViewBindings.findChildViewById(rootView, id);
-      if (tvChatStyle == null) {
-        break missingId;
-      }
-
-      id = R.id.tvThemeLabel;
-      TextView tvThemeLabel = ViewBindings.findChildViewById(rootView, id);
-      if (tvThemeLabel == null) {
-        break missingId;
-      }
-
       id = R.id.tvWallpaperStatus;
       TextView tvWallpaperStatus = ViewBindings.findChildViewById(rootView, id);
       if (tvWallpaperStatus == null) {
         break missingId;
       }
 
-      id = R.id.tvWallpaperTitle;
-      TextView tvWallpaperTitle = ViewBindings.findChildViewById(rootView, id);
-      if (tvWallpaperTitle == null) {
+      id = R.id.unifiedFolders;
+      TextView unifiedFolders = ViewBindings.findChildViewById(rootView, id);
+      if (unifiedFolders == null) {
         break missingId;
       }
 
-      return new ActivitySettingsBinding((LinearLayout) rootView, btnResetWallpaper,
-          layoutChatStyle, layoutThemeToggle, layoutWallpaper, switchHideParticipantName,
-          switchHideSenderName, toolbar, tvChatStyle, tvThemeLabel, tvWallpaperStatus,
-          tvWallpaperTitle);
+      id = R.id.whatsappFolders;
+      TextView whatsappFolders = ViewBindings.findChildViewById(rootView, id);
+      if (whatsappFolders == null) {
+        break missingId;
+      }
+
+      return new ActivitySettingsBinding((LinearLayout) rootView, androidSettings, appVersion,
+          btnResetWallpaper, layoutWallpaper, messengerFolder, styleAuto, styleChoices,
+          styleInstagram, styleMessenger, styleWhatsApp, switchHideParticipantName,
+          switchHideSenderName, themeChoices, themeDark, themeLight, themeSystem, toolbar,
+          tvWallpaperStatus, unifiedFolders, whatsappFolders);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

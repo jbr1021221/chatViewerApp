@@ -4,7 +4,6 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -24,20 +23,15 @@ public final class ItemUnifiedMessageSentBinding implements ViewBinding {
   public final LinearLayout bubbleContainer;
 
   @NonNull
-  public final ImageView ivPlatform;
-
-  @NonNull
   public final TextView tvText;
 
   @NonNull
   public final TextView tvTime;
 
   private ItemUnifiedMessageSentBinding(@NonNull LinearLayout rootView,
-      @NonNull LinearLayout bubbleContainer, @NonNull ImageView ivPlatform,
-      @NonNull TextView tvText, @NonNull TextView tvTime) {
+      @NonNull LinearLayout bubbleContainer, @NonNull TextView tvText, @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.bubbleContainer = bubbleContainer;
-    this.ivPlatform = ivPlatform;
     this.tvText = tvText;
     this.tvTime = tvTime;
   }
@@ -75,12 +69,6 @@ public final class ItemUnifiedMessageSentBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.ivPlatform;
-      ImageView ivPlatform = ViewBindings.findChildViewById(rootView, id);
-      if (ivPlatform == null) {
-        break missingId;
-      }
-
       id = R.id.tvText;
       TextView tvText = ViewBindings.findChildViewById(rootView, id);
       if (tvText == null) {
@@ -93,8 +81,8 @@ public final class ItemUnifiedMessageSentBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemUnifiedMessageSentBinding((LinearLayout) rootView, bubbleContainer, ivPlatform,
-          tvText, tvTime);
+      return new ItemUnifiedMessageSentBinding((LinearLayout) rootView, bubbleContainer, tvText,
+          tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

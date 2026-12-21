@@ -1,212 +1,85 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/stitch_background">
-
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        style="@style/App.Toolbar">
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/btnSettings"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="end"
-            android:layout_marginEnd="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Settings"
-            android:src="@drawable/ic_settings"
-            android:tint="@color/stitch_on_surface" />
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/chat_msg_surface">
+    <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar" style="@style/ArchiveToolbar">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSettings" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical" android:minHeight="48dp"
+            android:text="@string/archive_settings" android:textColor="@color/chat_msg_on_surface"
+            app:icon="@drawable/ic_settings" app:iconTint="@color/chat_msg_on_surface" />
     </androidx.appcompat.widget.Toolbar>
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/stitch_space_page_margin">
-
-            <TextView
-                android:id="@+id/tvSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/archive_home_summary"
-                android:textSize="14sp"
-                android:textColor="@color/stitch_on_surface_variant"
-                android:layout_marginBottom="24dp" />
-
-            <!-- Facebook Messenger card -->
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="16dp" android:orientation="vertical">
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardMessenger"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/stitch_space_page_margin"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        android:id="@+id/imgMessenger"
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:src="@drawable/ic_messenger"
-                        android:contentDescription="Facebook Messenger"
-                        android:scaleType="fitCenter" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="16dp">
-
-                        <TextView
-                            android:id="@+id/tvMessengerLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/chat_style_messenger"
-                            android:textAppearance="@style/TextAppearance.Stitch.TitleMd"
-                            android:textStyle="bold"
-                            android:textColor="@color/stitch_on_surface" />
-
-                        <TextView
-                            android:id="@+id/tvMessengerDesc"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/messenger_archive_source"
-                            android:textSize="13sp"
-                            android:textColor="@color/stitch_on_surface_variant"
-                            android:layout_marginTop="4dp" />
+                android:id="@+id/cardMessenger" style="@style/ArchiveCard"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:padding="16dp" android:gravity="center_vertical">
+                    <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                        android:background="@drawable/archive_tile" android:padding="12dp"
+                        android:importantForAccessibility="no" android:src="@drawable/archive_message" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveHeading" android:text="@string/chat_style_messenger" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveNote" android:text="@string/messenger_archive_source" />
                     </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textSize="24sp"
-                        android:textColor="@color/stitch_on_surface_variant" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_archive_next"
+                        app:tint="@color/chat_msg_on_surface_muted" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- WhatsApp card -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardWhatsApp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/stitch_space_page_margin"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        android:id="@+id/imgWhatsapp"
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:src="@drawable/ic_whatsapp"
-                        android:contentDescription="WhatsApp"
-                        android:scaleType="fitCenter" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="16dp">
-
-                        <TextView
-                            android:id="@+id/tvWhatsAppLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="WhatsApp"
-                            android:textAppearance="@style/TextAppearance.Stitch.TitleMd"
-                            android:textStyle="bold"
-                            android:textColor="@color/stitch_on_surface" />
-
-                        <TextView
-                            android:id="@+id/tvWhatsAppDesc"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/whatsapp_archive_source"
-                            android:textSize="13sp"
-                            android:textColor="@color/stitch_on_surface_variant"
-                            android:layout_marginTop="4dp" />
+                android:id="@+id/cardWhatsApp" style="@style/ArchiveCard"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:padding="16dp" android:gravity="center_vertical">
+                    <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                        android:background="@drawable/archive_tile" android:padding="12dp"
+                        android:importantForAccessibility="no" android:src="@drawable/archive_forum" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveHeading" android:text="@string/chat_style_whatsapp" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveNote" android:text="@string/whatsapp_archive_source" />
                     </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textSize="24sp"
-                        android:textColor="@color/stitch_on_surface_variant" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_archive_next"
+                        app:tint="@color/chat_msg_on_surface_muted" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Unified Chat card -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardUnified"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="@dimen/stitch_radius_lg"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/stitch_surface_container_lowest">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/stitch_space_page_margin">
-
-                    <TextView
-                        android:id="@+id/tvUnifiedLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/person_unified_label"
-                        android:textAppearance="@style/TextAppearance.Stitch.TitleLg"
-                        android:textColor="@color/stitch_on_surface" />
-
-                    <TextView
-                        android:id="@+id/tvUnifiedDesc"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/stitch_space_gutter_xs"
-                        android:text="@string/combine_chats_summary"
-                        android:textAppearance="@style/TextAppearance.Stitch.BodyMd"
-                        android:textColor="@color/stitch_on_surface_variant" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCombineChats"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/stitch_space_gutter_md"
-                        android:text="@string/combine_chats_action" />
-
+                android:id="@+id/cardUnified" style="@style/ArchiveCard"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:padding="16dp" android:gravity="center_vertical">
+                    <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                        android:background="@drawable/archive_tile" android:padding="12dp"
+                        android:importantForAccessibility="no" android:src="@drawable/archive_merge" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveHeading" android:text="@string/person_unified_label" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveNote" android:text="@string/combine_chats_summary" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_archive_next"
+                        app:tint="@color/chat_msg_on_surface_muted" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
         </LinearLayout>
     </ScrollView>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCombineChats" style="@style/ArchiveAction"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="16dp"
+        app:iconGravity="textStart" app:icon="@drawable/archive_layers" android:text="@string/combine_chats_action" />
 </LinearLayout>

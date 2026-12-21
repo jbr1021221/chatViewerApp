@@ -1,50 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/stitch_background">
 
-    <!-- Search bar (hidden by default) -->
-    <LinearLayout
-        android:orientation="vertical"
-        android:id="@+id/layoutSearch"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/stitch_surface"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/searchInput"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:hint="@string/search_archived_messages"
-            android:paddingHorizontal="16dp"
-            android:background="@drawable/bg_search_input"
-            android:drawableStart="@drawable/ic_archive_search"
-            android:drawablePadding="@dimen/stitch_space_gutter_sm"
-            android:textSize="14sp"
-            android:textColor="@color/stitch_on_surface"
-            android:textColorHint="@color/stitch_on_surface_variant"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1" />
-
-        <include layout="@layout/include_chat_search_results" />
-    </LinearLayout>
+    <include android:id="@+id/searchResults" layout="@layout/include_chat_search_results" />
 
     <!-- Platform filter chips -->
     <HorizontalScrollView
+        android:id="@+id/filterStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/stitch_surface_container_lowest"
+        android:background="@color/chat_msg_header"
         android:scrollbars="none"
         android:paddingVertical="8dp"
         android:paddingHorizontal="8dp"
-        android:elevation="2dp">
+        android:elevation="0dp">
 
         <LinearLayout
             android:id="@+id/chipGroup"
@@ -58,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:text="All"
                 android:layout_marginEnd="6dp"
-                style="@style/Widget.MaterialComponents.Chip.Choice" />
+                style="@style/ArchiveFilter" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipMessenger"
@@ -66,9 +40,7 @@
                 android:layout_height="wrap_content"
                 android:text="Messenger"
                 android:layout_marginEnd="6dp"
-                app:chipStrokeColor="#0084FF"
-                app:chipStrokeWidth="1dp"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/ArchiveFilter"
                 xmlns:app="http://schemas.android.com/apk/res-auto" />
 
             <com.google.android.material.chip.Chip
@@ -77,18 +49,35 @@
                 android:layout_height="wrap_content"
                 android:text="WhatsApp"
                 android:layout_marginEnd="6dp"
-                app:chipStrokeColor="#25D366"
-                app:chipStrokeWidth="1dp"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/ArchiveFilter"
                 xmlns:app="http://schemas.android.com/apk/res-auto" />
 
 
         </LinearLayout>
     </HorizontalScrollView>
 
+    <LinearLayout android:id="@+id/unavailableSources" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+        android:layout_marginHorizontal="12dp" android:layout_marginVertical="4dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp"
+        android:paddingEnd="4dp" android:visibility="gone">
+
+        <TextView android:id="@+id/unavailableText" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textAppearance="@style/ArchiveNote" />
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/relinkSource"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minWidth="0dp" android:text="@string/unified_relink" />
+    </LinearLayout>
+
     <FrameLayout
+        android:layout_weight="1"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp">
+
+        <ImageView android:id="@+id/unifiedWallpaper"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:importantForAccessibility="no" android:scaleType="centerCrop" android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
@@ -97,29 +86,6 @@
             android:paddingHorizontal="4dp"
             android:paddingBottom="12dp"
             android:clipToPadding="false" />
-
-        <!-- Loading indicator -->
-        <LinearLayout
-            android:id="@+id/layoutLoading"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Loading messages..."
-                android:textSize="14sp"
-                android:textColor="@color/stitch_on_surface_variant"
-                android:layout_marginTop="12dp" />
-
-        </LinearLayout>
 
         <!-- Empty state -->
         <LinearLayout
@@ -141,6 +107,21 @@
 
         </LinearLayout>
 
+        <TextView android:id="@+id/loadingSources"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal" android:layout_marginTop="4dp"
+            android:background="@drawable/archive_badge" android:accessibilityLiveRegion="polite"
+            android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+            android:visibility="gone" android:text="Loading sources…"
+            android:textAppearance="@style/ArchiveNote" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/unifiedLatest" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_gravity="bottom|end"
+            android:layout_margin="12dp" android:contentDescription="@string/scroll_to_latest"
+            android:src="@drawable/ic_scroll_top" android:rotation="180"
+            android:visibility="gone" app:fabSize="mini" />
     </FrameLayout>
 
+    <include android:id="@+id/composer" layout="@layout/chat_composer" />
 </LinearLayout>

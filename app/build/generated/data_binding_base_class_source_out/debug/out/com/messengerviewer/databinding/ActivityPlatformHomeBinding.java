@@ -4,12 +4,9 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.Toolbar;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
@@ -28,7 +25,7 @@ public final class ActivityPlatformHomeBinding implements ViewBinding {
   public final MaterialButton btnCombineChats;
 
   @NonNull
-  public final AppCompatImageButton btnSettings;
+  public final MaterialButton btnSettings;
 
   @NonNull
   public final MaterialCardView cardMessenger;
@@ -40,59 +37,19 @@ public final class ActivityPlatformHomeBinding implements ViewBinding {
   public final MaterialCardView cardWhatsApp;
 
   @NonNull
-  public final ImageView imgMessenger;
-
-  @NonNull
-  public final ImageView imgWhatsapp;
-
-  @NonNull
   public final Toolbar toolbar;
 
-  @NonNull
-  public final TextView tvMessengerDesc;
-
-  @NonNull
-  public final TextView tvMessengerLabel;
-
-  @NonNull
-  public final TextView tvSubtitle;
-
-  @NonNull
-  public final TextView tvUnifiedDesc;
-
-  @NonNull
-  public final TextView tvUnifiedLabel;
-
-  @NonNull
-  public final TextView tvWhatsAppDesc;
-
-  @NonNull
-  public final TextView tvWhatsAppLabel;
-
   private ActivityPlatformHomeBinding(@NonNull LinearLayout rootView,
-      @NonNull MaterialButton btnCombineChats, @NonNull AppCompatImageButton btnSettings,
+      @NonNull MaterialButton btnCombineChats, @NonNull MaterialButton btnSettings,
       @NonNull MaterialCardView cardMessenger, @NonNull MaterialCardView cardUnified,
-      @NonNull MaterialCardView cardWhatsApp, @NonNull ImageView imgMessenger,
-      @NonNull ImageView imgWhatsapp, @NonNull Toolbar toolbar, @NonNull TextView tvMessengerDesc,
-      @NonNull TextView tvMessengerLabel, @NonNull TextView tvSubtitle,
-      @NonNull TextView tvUnifiedDesc, @NonNull TextView tvUnifiedLabel,
-      @NonNull TextView tvWhatsAppDesc, @NonNull TextView tvWhatsAppLabel) {
+      @NonNull MaterialCardView cardWhatsApp, @NonNull Toolbar toolbar) {
     this.rootView = rootView;
     this.btnCombineChats = btnCombineChats;
     this.btnSettings = btnSettings;
     this.cardMessenger = cardMessenger;
     this.cardUnified = cardUnified;
     this.cardWhatsApp = cardWhatsApp;
-    this.imgMessenger = imgMessenger;
-    this.imgWhatsapp = imgWhatsapp;
     this.toolbar = toolbar;
-    this.tvMessengerDesc = tvMessengerDesc;
-    this.tvMessengerLabel = tvMessengerLabel;
-    this.tvSubtitle = tvSubtitle;
-    this.tvUnifiedDesc = tvUnifiedDesc;
-    this.tvUnifiedLabel = tvUnifiedLabel;
-    this.tvWhatsAppDesc = tvWhatsAppDesc;
-    this.tvWhatsAppLabel = tvWhatsAppLabel;
   }
 
   @Override
@@ -129,7 +86,7 @@ public final class ActivityPlatformHomeBinding implements ViewBinding {
       }
 
       id = R.id.btnSettings;
-      AppCompatImageButton btnSettings = ViewBindings.findChildViewById(rootView, id);
+      MaterialButton btnSettings = ViewBindings.findChildViewById(rootView, id);
       if (btnSettings == null) {
         break missingId;
       }
@@ -152,70 +109,14 @@ public final class ActivityPlatformHomeBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.imgMessenger;
-      ImageView imgMessenger = ViewBindings.findChildViewById(rootView, id);
-      if (imgMessenger == null) {
-        break missingId;
-      }
-
-      id = R.id.imgWhatsapp;
-      ImageView imgWhatsapp = ViewBindings.findChildViewById(rootView, id);
-      if (imgWhatsapp == null) {
-        break missingId;
-      }
-
       id = R.id.toolbar;
       Toolbar toolbar = ViewBindings.findChildViewById(rootView, id);
       if (toolbar == null) {
         break missingId;
       }
 
-      id = R.id.tvMessengerDesc;
-      TextView tvMessengerDesc = ViewBindings.findChildViewById(rootView, id);
-      if (tvMessengerDesc == null) {
-        break missingId;
-      }
-
-      id = R.id.tvMessengerLabel;
-      TextView tvMessengerLabel = ViewBindings.findChildViewById(rootView, id);
-      if (tvMessengerLabel == null) {
-        break missingId;
-      }
-
-      id = R.id.tvSubtitle;
-      TextView tvSubtitle = ViewBindings.findChildViewById(rootView, id);
-      if (tvSubtitle == null) {
-        break missingId;
-      }
-
-      id = R.id.tvUnifiedDesc;
-      TextView tvUnifiedDesc = ViewBindings.findChildViewById(rootView, id);
-      if (tvUnifiedDesc == null) {
-        break missingId;
-      }
-
-      id = R.id.tvUnifiedLabel;
-      TextView tvUnifiedLabel = ViewBindings.findChildViewById(rootView, id);
-      if (tvUnifiedLabel == null) {
-        break missingId;
-      }
-
-      id = R.id.tvWhatsAppDesc;
-      TextView tvWhatsAppDesc = ViewBindings.findChildViewById(rootView, id);
-      if (tvWhatsAppDesc == null) {
-        break missingId;
-      }
-
-      id = R.id.tvWhatsAppLabel;
-      TextView tvWhatsAppLabel = ViewBindings.findChildViewById(rootView, id);
-      if (tvWhatsAppLabel == null) {
-        break missingId;
-      }
-
       return new ActivityPlatformHomeBinding((LinearLayout) rootView, btnCombineChats, btnSettings,
-          cardMessenger, cardUnified, cardWhatsApp, imgMessenger, imgWhatsapp, toolbar,
-          tvMessengerDesc, tvMessengerLabel, tvSubtitle, tvUnifiedDesc, tvUnifiedLabel,
-          tvWhatsAppDesc, tvWhatsAppLabel);
+          cardMessenger, cardUnified, cardWhatsApp, toolbar);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

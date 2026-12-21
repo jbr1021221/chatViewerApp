@@ -24,10 +24,7 @@ public final class ActivityWhatsappListBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
-  public final MaterialButton btnChangeFolder;
-
-  @NonNull
-  public final MaterialButton btnSelectFolder;
+  public final MaterialButton btnSettings;
 
   @NonNull
   public final LinearLayout layoutContent;
@@ -63,15 +60,13 @@ public final class ActivityWhatsappListBinding implements ViewBinding {
   public final TextView tvError;
 
   private ActivityWhatsappListBinding(@NonNull LinearLayout rootView,
-      @NonNull MaterialButton btnChangeFolder, @NonNull MaterialButton btnSelectFolder,
-      @NonNull LinearLayout layoutContent, @NonNull LinearLayout layoutLoading,
-      @NonNull LinearLayout layoutSearch, @NonNull LinearLayout layoutStats,
-      @NonNull LinearLayout layoutWelcome, @NonNull RecyclerView recyclerView,
-      @NonNull EditText searchInput, @NonNull Toolbar toolbar, @NonNull TextView tvCount,
-      @NonNull TextView tvEmpty, @NonNull TextView tvError) {
+      @NonNull MaterialButton btnSettings, @NonNull LinearLayout layoutContent,
+      @NonNull LinearLayout layoutLoading, @NonNull LinearLayout layoutSearch,
+      @NonNull LinearLayout layoutStats, @NonNull LinearLayout layoutWelcome,
+      @NonNull RecyclerView recyclerView, @NonNull EditText searchInput, @NonNull Toolbar toolbar,
+      @NonNull TextView tvCount, @NonNull TextView tvEmpty, @NonNull TextView tvError) {
     this.rootView = rootView;
-    this.btnChangeFolder = btnChangeFolder;
-    this.btnSelectFolder = btnSelectFolder;
+    this.btnSettings = btnSettings;
     this.layoutContent = layoutContent;
     this.layoutLoading = layoutLoading;
     this.layoutSearch = layoutSearch;
@@ -112,15 +107,9 @@ public final class ActivityWhatsappListBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.btnChangeFolder;
-      MaterialButton btnChangeFolder = ViewBindings.findChildViewById(rootView, id);
-      if (btnChangeFolder == null) {
-        break missingId;
-      }
-
-      id = R.id.btnSelectFolder;
-      MaterialButton btnSelectFolder = ViewBindings.findChildViewById(rootView, id);
-      if (btnSelectFolder == null) {
+      id = R.id.btnSettings;
+      MaterialButton btnSettings = ViewBindings.findChildViewById(rootView, id);
+      if (btnSettings == null) {
         break missingId;
       }
 
@@ -190,9 +179,9 @@ public final class ActivityWhatsappListBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityWhatsappListBinding((LinearLayout) rootView, btnChangeFolder,
-          btnSelectFolder, layoutContent, layoutLoading, layoutSearch, layoutStats, layoutWelcome,
-          recyclerView, searchInput, toolbar, tvCount, tvEmpty, tvError);
+      return new ActivityWhatsappListBinding((LinearLayout) rootView, btnSettings, layoutContent,
+          layoutLoading, layoutSearch, layoutStats, layoutWelcome, recyclerView, searchInput,
+          toolbar, tvCount, tvEmpty, tvError);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

@@ -25,16 +25,25 @@ public final class ActivityImageViewerBinding implements ViewBinding {
   public final ImageButton btnClose;
 
   @NonNull
+  public final ImageButton nextPhoto;
+
+  @NonNull
   public final TextView photoIndex;
+
+  @NonNull
+  public final ImageButton previousPhoto;
 
   @NonNull
   public final ViewPager2 viewPager;
 
   private ActivityImageViewerBinding(@NonNull FrameLayout rootView, @NonNull ImageButton btnClose,
-      @NonNull TextView photoIndex, @NonNull ViewPager2 viewPager) {
+      @NonNull ImageButton nextPhoto, @NonNull TextView photoIndex,
+      @NonNull ImageButton previousPhoto, @NonNull ViewPager2 viewPager) {
     this.rootView = rootView;
     this.btnClose = btnClose;
+    this.nextPhoto = nextPhoto;
     this.photoIndex = photoIndex;
+    this.previousPhoto = previousPhoto;
     this.viewPager = viewPager;
   }
 
@@ -71,9 +80,21 @@ public final class ActivityImageViewerBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.nextPhoto;
+      ImageButton nextPhoto = ViewBindings.findChildViewById(rootView, id);
+      if (nextPhoto == null) {
+        break missingId;
+      }
+
       id = R.id.photoIndex;
       TextView photoIndex = ViewBindings.findChildViewById(rootView, id);
       if (photoIndex == null) {
+        break missingId;
+      }
+
+      id = R.id.previousPhoto;
+      ImageButton previousPhoto = ViewBindings.findChildViewById(rootView, id);
+      if (previousPhoto == null) {
         break missingId;
       }
 
@@ -83,8 +104,8 @@ public final class ActivityImageViewerBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityImageViewerBinding((FrameLayout) rootView, btnClose, photoIndex,
-          viewPager);
+      return new ActivityImageViewerBinding((FrameLayout) rootView, btnClose, nextPhoto, photoIndex,
+          previousPhoto, viewPager);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

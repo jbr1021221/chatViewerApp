@@ -20,7 +20,7 @@
             android:text="Collapse All"
             android:textSize="14sp"
             app:cornerRadius="20dp"
-            android:backgroundTint="@color/stitch_primary"
+            style="@style/ArchiveSecondary"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
     </LinearLayout>
 

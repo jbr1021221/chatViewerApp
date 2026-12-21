@@ -10,7 +10,9 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="@dimen/chat_top_bar"
+        app:popupTheme="@style/ChatPopupTheme"
+        app:contentInsetStartWithNavigation="0dp"
         android:background="@color/stitch_surface"
         app:titleTextColor="@color/stitch_on_surface" />
 
@@ -23,44 +25,21 @@
         android:gravity="center"
         android:padding="32dp">
 
-        <ImageView
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_gravity="center_horizontal"
-            android:src="@drawable/ic_messenger"
-            android:contentDescription="Messenger" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Messenger Viewer"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/stitch_on_surface"
-            android:layout_marginTop="16dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Select the folder containing your exported conversation .json files"
-            android:textSize="14sp"
-            android:textColor="@color/stitch_on_surface_variant"
-            android:gravity="center"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="32dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSelectFolder"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Open Conversations Folder"
-            android:textSize="15sp"
-            android:backgroundTint="@color/stitch_primary"
-            app:cornerRadius="24dp"
-            android:paddingHorizontal="32dp" />
+        <ImageView android:layout_width="88dp" android:layout_height="88dp"
+            android:padding="22dp" android:background="@drawable/archive_round"
+            android:src="@drawable/ic_folder" app:tint="@color/chat_msg_on_surface"
+            android:importantForAccessibility="no" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:textAppearance="@style/ArchiveHeading"
+            android:gravity="center" android:text="@string/archive_empty_title" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/ArchiveNote"
+            android:text="@string/archive_empty_messenger" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings"
+            style="@style/ArchiveAction" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" app:icon="@drawable/ic_settings" android:text="@string/archive_settings" />
     </LinearLayout>
 
-    <!-- Loading state -->
     <LinearLayout
         android:id="@+id/layoutLoading"
         android:layout_width="match_parent"
@@ -90,55 +69,48 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Header bar -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnChangeFolder"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/layoutSearch"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/stitch_space_page_margin"
-            android:text="@string/change_archive_folder"
-            app:icon="@drawable/ic_folder" />
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:orientation="vertical">
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/chat_input_pill"
+                android:drawableStart="@drawable/ic_archive_search"
+                android:drawablePadding="8dp"
+                android:hint="@string/chat_search"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textAppearance="@style/TextAppearance.Stitch.BodyMsg"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:singleLine="true" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/layoutStats"
+            android:minHeight="40dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp"
             android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp">
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tvConversationCount"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="13sp"
-                android:textColor="@color/stitch_on_surface_variant" />
+                android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
         </LinearLayout>
-
-        <!-- Search -->
-        <LinearLayout
-            android:id="@+id/layoutSearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:padding="8dp">
-
-            <EditText
-                android:id="@+id/searchInput"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:hint="Search conversations..."
-                android:paddingHorizontal="12dp"
-                android:background="@drawable/bg_search_input"
-                android:textSize="14sp"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1" />
-        </LinearLayout>
-
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stitch_outline_variant" />
 
         <FrameLayout
             android:layout_width="match_parent"

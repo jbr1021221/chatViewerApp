@@ -80,14 +80,6 @@
             android:gravity="end|center_vertical"
             android:layout_marginTop="6dp">
 
-            <ImageView
-                android:id="@+id/ivPlatform"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
-                android:alpha="0.6"
-                android:scaleType="fitCenter"
-                android:contentDescription="Platform" />
-
             <TextView
                 android:id="@+id/tvTime"
                 android:layout_width="wrap_content"

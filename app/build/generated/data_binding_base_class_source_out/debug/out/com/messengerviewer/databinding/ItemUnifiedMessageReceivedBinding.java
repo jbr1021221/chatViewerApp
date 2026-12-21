@@ -4,7 +4,6 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -24,9 +23,6 @@ public final class ItemUnifiedMessageReceivedBinding implements ViewBinding {
   public final LinearLayout bubbleContainer;
 
   @NonNull
-  public final ImageView ivPlatform;
-
-  @NonNull
   public final TextView tvAvatar;
 
   @NonNull
@@ -39,12 +35,10 @@ public final class ItemUnifiedMessageReceivedBinding implements ViewBinding {
   public final TextView tvTime;
 
   private ItemUnifiedMessageReceivedBinding(@NonNull LinearLayout rootView,
-      @NonNull LinearLayout bubbleContainer, @NonNull ImageView ivPlatform,
-      @NonNull TextView tvAvatar, @NonNull TextView tvSenderName, @NonNull TextView tvText,
-      @NonNull TextView tvTime) {
+      @NonNull LinearLayout bubbleContainer, @NonNull TextView tvAvatar,
+      @NonNull TextView tvSenderName, @NonNull TextView tvText, @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.bubbleContainer = bubbleContainer;
-    this.ivPlatform = ivPlatform;
     this.tvAvatar = tvAvatar;
     this.tvSenderName = tvSenderName;
     this.tvText = tvText;
@@ -84,12 +78,6 @@ public final class ItemUnifiedMessageReceivedBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.ivPlatform;
-      ImageView ivPlatform = ViewBindings.findChildViewById(rootView, id);
-      if (ivPlatform == null) {
-        break missingId;
-      }
-
       id = R.id.tvAvatar;
       TextView tvAvatar = ViewBindings.findChildViewById(rootView, id);
       if (tvAvatar == null) {
@@ -115,7 +103,7 @@ public final class ItemUnifiedMessageReceivedBinding implements ViewBinding {
       }
 
       return new ItemUnifiedMessageReceivedBinding((LinearLayout) rootView, bubbleContainer,
-          ivPlatform, tvAvatar, tvSenderName, tvText, tvTime);
+          tvAvatar, tvSenderName, tvText, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

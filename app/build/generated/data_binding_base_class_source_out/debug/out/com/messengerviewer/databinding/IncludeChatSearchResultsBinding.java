@@ -21,6 +21,9 @@ public final class IncludeChatSearchResultsBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final ImageButton searchClose;
+
+  @NonNull
   public final TextView searchMatchCount;
 
   @NonNull
@@ -33,9 +36,11 @@ public final class IncludeChatSearchResultsBinding implements ViewBinding {
   public final LinearLayout searchResults;
 
   private IncludeChatSearchResultsBinding(@NonNull LinearLayout rootView,
-      @NonNull TextView searchMatchCount, @NonNull ImageButton searchNextMatch,
-      @NonNull ImageButton searchPreviousMatch, @NonNull LinearLayout searchResults) {
+      @NonNull ImageButton searchClose, @NonNull TextView searchMatchCount,
+      @NonNull ImageButton searchNextMatch, @NonNull ImageButton searchPreviousMatch,
+      @NonNull LinearLayout searchResults) {
     this.rootView = rootView;
+    this.searchClose = searchClose;
     this.searchMatchCount = searchMatchCount;
     this.searchNextMatch = searchNextMatch;
     this.searchPreviousMatch = searchPreviousMatch;
@@ -69,6 +74,12 @@ public final class IncludeChatSearchResultsBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.searchClose;
+      ImageButton searchClose = ViewBindings.findChildViewById(rootView, id);
+      if (searchClose == null) {
+        break missingId;
+      }
+
       id = R.id.searchMatchCount;
       TextView searchMatchCount = ViewBindings.findChildViewById(rootView, id);
       if (searchMatchCount == null) {
@@ -89,8 +100,8 @@ public final class IncludeChatSearchResultsBinding implements ViewBinding {
 
       LinearLayout searchResults = (LinearLayout) rootView;
 
-      return new IncludeChatSearchResultsBinding((LinearLayout) rootView, searchMatchCount,
-          searchNextMatch, searchPreviousMatch, searchResults);
+      return new IncludeChatSearchResultsBinding((LinearLayout) rootView, searchClose,
+          searchMatchCount, searchNextMatch, searchPreviousMatch, searchResults);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

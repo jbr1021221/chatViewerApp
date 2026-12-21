@@ -10,14 +10,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <ImageButton
-        android:id="@+id/btnClose"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="16dp"
-        android:src="@android:drawable/ic_menu_close_clear_cancel"
-        android:background="@drawable/bg_close_button"
+    <ImageButton android:id="@+id/btnClose" style="@style/ArchiveMediaControl"
+        android:layout_gravity="top|start" android:src="@drawable/chat_close"
         android:contentDescription="Close" />
 
     <TextView
@@ -26,11 +20,17 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
         android:layout_marginTop="@dimen/stitch_space_page_margin"
-        android:background="@drawable/bg_close_button"
+        android:background="@drawable/archive_overlay"
         android:gravity="center"
         android:minHeight="48dp"
         android:paddingHorizontal="@dimen/stitch_space_gutter_md"
         android:textAppearance="@style/TextAppearance.Stitch.LabelMd"
         android:textColor="@android:color/white" />
 
+    <ImageButton android:id="@+id/previousPhoto" style="@style/ArchiveMediaControl"
+        android:layout_gravity="center_vertical|start" android:src="@drawable/ic_archive_previous"
+        android:contentDescription="@string/archive_previous_photo" />
+    <ImageButton android:id="@+id/nextPhoto" style="@style/ArchiveMediaControl"
+        android:layout_gravity="center_vertical|end" android:src="@drawable/ic_archive_next"
+        android:contentDescription="@string/archive_next_photo" />
 </FrameLayout>

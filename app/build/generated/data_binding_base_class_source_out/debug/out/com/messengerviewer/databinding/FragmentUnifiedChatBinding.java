@@ -4,7 +4,8 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -12,7 +13,9 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.messengerviewer.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -35,39 +38,66 @@ public final class FragmentUnifiedChatBinding implements ViewBinding {
   public final Chip chipWhatsApp;
 
   @NonNull
+  public final ChatComposerBinding composer;
+
+  @NonNull
+  public final HorizontalScrollView filterStrip;
+
+  @NonNull
   public final LinearLayout layoutEmpty;
 
   @NonNull
-  public final LinearLayout layoutLoading;
-
-  @NonNull
-  public final LinearLayout layoutSearch;
+  public final TextView loadingSources;
 
   @NonNull
   public final RecyclerView recyclerView;
 
   @NonNull
-  public final EditText searchInput;
+  public final MaterialButton relinkSource;
+
+  @NonNull
+  public final IncludeChatSearchResultsBinding searchResults;
 
   @NonNull
   public final TextView tvEmptyMessage;
 
+  @NonNull
+  public final LinearLayout unavailableSources;
+
+  @NonNull
+  public final TextView unavailableText;
+
+  @NonNull
+  public final FloatingActionButton unifiedLatest;
+
+  @NonNull
+  public final ImageView unifiedWallpaper;
+
   private FragmentUnifiedChatBinding(@NonNull LinearLayout rootView, @NonNull Chip chipAll,
       @NonNull LinearLayout chipGroup, @NonNull Chip chipMessenger, @NonNull Chip chipWhatsApp,
-      @NonNull LinearLayout layoutEmpty, @NonNull LinearLayout layoutLoading,
-      @NonNull LinearLayout layoutSearch, @NonNull RecyclerView recyclerView,
-      @NonNull EditText searchInput, @NonNull TextView tvEmptyMessage) {
+      @NonNull ChatComposerBinding composer, @NonNull HorizontalScrollView filterStrip,
+      @NonNull LinearLayout layoutEmpty, @NonNull TextView loadingSources,
+      @NonNull RecyclerView recyclerView, @NonNull MaterialButton relinkSource,
+      @NonNull IncludeChatSearchResultsBinding searchResults, @NonNull TextView tvEmptyMessage,
+      @NonNull LinearLayout unavailableSources, @NonNull TextView unavailableText,
+      @NonNull FloatingActionButton unifiedLatest, @NonNull ImageView unifiedWallpaper) {
     this.rootView = rootView;
     this.chipAll = chipAll;
     this.chipGroup = chipGroup;
     this.chipMessenger = chipMessenger;
     this.chipWhatsApp = chipWhatsApp;
+    this.composer = composer;
+    this.filterStrip = filterStrip;
     this.layoutEmpty = layoutEmpty;
-    this.layoutLoading = layoutLoading;
-    this.layoutSearch = layoutSearch;
+    this.loadingSources = loadingSources;
     this.recyclerView = recyclerView;
-    this.searchInput = searchInput;
+    this.relinkSource = relinkSource;
+    this.searchResults = searchResults;
     this.tvEmptyMessage = tvEmptyMessage;
+    this.unavailableSources = unavailableSources;
+    this.unavailableText = unavailableText;
+    this.unifiedLatest = unifiedLatest;
+    this.unifiedWallpaper = unifiedWallpaper;
   }
 
   @Override
@@ -121,21 +151,28 @@ public final class FragmentUnifiedChatBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.composer;
+      View composer = ViewBindings.findChildViewById(rootView, id);
+      if (composer == null) {
+        break missingId;
+      }
+      ChatComposerBinding binding_composer = ChatComposerBinding.bind(composer);
+
+      id = R.id.filterStrip;
+      HorizontalScrollView filterStrip = ViewBindings.findChildViewById(rootView, id);
+      if (filterStrip == null) {
+        break missingId;
+      }
+
       id = R.id.layoutEmpty;
       LinearLayout layoutEmpty = ViewBindings.findChildViewById(rootView, id);
       if (layoutEmpty == null) {
         break missingId;
       }
 
-      id = R.id.layoutLoading;
-      LinearLayout layoutLoading = ViewBindings.findChildViewById(rootView, id);
-      if (layoutLoading == null) {
-        break missingId;
-      }
-
-      id = R.id.layoutSearch;
-      LinearLayout layoutSearch = ViewBindings.findChildViewById(rootView, id);
-      if (layoutSearch == null) {
+      id = R.id.loadingSources;
+      TextView loadingSources = ViewBindings.findChildViewById(rootView, id);
+      if (loadingSources == null) {
         break missingId;
       }
 
@@ -145,11 +182,18 @@ public final class FragmentUnifiedChatBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.searchInput;
-      EditText searchInput = ViewBindings.findChildViewById(rootView, id);
-      if (searchInput == null) {
+      id = R.id.relinkSource;
+      MaterialButton relinkSource = ViewBindings.findChildViewById(rootView, id);
+      if (relinkSource == null) {
         break missingId;
       }
+
+      id = R.id.searchResults;
+      View searchResults = ViewBindings.findChildViewById(rootView, id);
+      if (searchResults == null) {
+        break missingId;
+      }
+      IncludeChatSearchResultsBinding binding_searchResults = IncludeChatSearchResultsBinding.bind(searchResults);
 
       id = R.id.tvEmptyMessage;
       TextView tvEmptyMessage = ViewBindings.findChildViewById(rootView, id);
@@ -157,9 +201,34 @@ public final class FragmentUnifiedChatBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.unavailableSources;
+      LinearLayout unavailableSources = ViewBindings.findChildViewById(rootView, id);
+      if (unavailableSources == null) {
+        break missingId;
+      }
+
+      id = R.id.unavailableText;
+      TextView unavailableText = ViewBindings.findChildViewById(rootView, id);
+      if (unavailableText == null) {
+        break missingId;
+      }
+
+      id = R.id.unifiedLatest;
+      FloatingActionButton unifiedLatest = ViewBindings.findChildViewById(rootView, id);
+      if (unifiedLatest == null) {
+        break missingId;
+      }
+
+      id = R.id.unifiedWallpaper;
+      ImageView unifiedWallpaper = ViewBindings.findChildViewById(rootView, id);
+      if (unifiedWallpaper == null) {
+        break missingId;
+      }
+
       return new FragmentUnifiedChatBinding((LinearLayout) rootView, chipAll, chipGroup,
-          chipMessenger, chipWhatsApp, layoutEmpty, layoutLoading, layoutSearch, recyclerView,
-          searchInput, tvEmptyMessage);
+          chipMessenger, chipWhatsApp, binding_composer, filterStrip, layoutEmpty, loadingSources,
+          recyclerView, relinkSource, binding_searchResults, tvEmptyMessage, unavailableSources,
+          unavailableText, unifiedLatest, unifiedWallpaper);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

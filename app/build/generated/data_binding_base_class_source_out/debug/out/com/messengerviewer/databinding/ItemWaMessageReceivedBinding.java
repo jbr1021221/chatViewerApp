@@ -21,6 +21,9 @@ public final class ItemWaMessageReceivedBinding implements ViewBinding {
   private final FrameLayout rootView;
 
   @NonNull
+  public final TextView archiveSenderAvatar;
+
+  @NonNull
   public final LinearLayout bubbleContainer;
 
   @NonNull
@@ -33,9 +36,10 @@ public final class ItemWaMessageReceivedBinding implements ViewBinding {
   public final TextView tvTime;
 
   private ItemWaMessageReceivedBinding(@NonNull FrameLayout rootView,
-      @NonNull LinearLayout bubbleContainer, @NonNull TextView tvContent,
-      @NonNull TextView tvSender, @NonNull TextView tvTime) {
+      @NonNull TextView archiveSenderAvatar, @NonNull LinearLayout bubbleContainer,
+      @NonNull TextView tvContent, @NonNull TextView tvSender, @NonNull TextView tvTime) {
     this.rootView = rootView;
+    this.archiveSenderAvatar = archiveSenderAvatar;
     this.bubbleContainer = bubbleContainer;
     this.tvContent = tvContent;
     this.tvSender = tvSender;
@@ -69,6 +73,12 @@ public final class ItemWaMessageReceivedBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.archiveSenderAvatar;
+      TextView archiveSenderAvatar = ViewBindings.findChildViewById(rootView, id);
+      if (archiveSenderAvatar == null) {
+        break missingId;
+      }
+
       id = R.id.bubbleContainer;
       LinearLayout bubbleContainer = ViewBindings.findChildViewById(rootView, id);
       if (bubbleContainer == null) {
@@ -93,8 +103,8 @@ public final class ItemWaMessageReceivedBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemWaMessageReceivedBinding((FrameLayout) rootView, bubbleContainer, tvContent,
-          tvSender, tvTime);
+      return new ItemWaMessageReceivedBinding((FrameLayout) rootView, archiveSenderAvatar,
+          bubbleContainer, tvContent, tvSender, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

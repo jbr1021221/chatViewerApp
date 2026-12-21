@@ -4,7 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,13 +17,10 @@ import java.lang.String;
 
 public final class ItemWhatsappConversationBinding implements ViewBinding {
   @NonNull
-  private final FrameLayout rootView;
+  private final LinearLayout rootView;
 
   @NonNull
   public final TextView tvAvatar;
-
-  @NonNull
-  public final TextView tvCount;
 
   @NonNull
   public final TextView tvName;
@@ -34,12 +31,11 @@ public final class ItemWhatsappConversationBinding implements ViewBinding {
   @NonNull
   public final TextView tvTime;
 
-  private ItemWhatsappConversationBinding(@NonNull FrameLayout rootView, @NonNull TextView tvAvatar,
-      @NonNull TextView tvCount, @NonNull TextView tvName, @NonNull TextView tvPreview,
+  private ItemWhatsappConversationBinding(@NonNull LinearLayout rootView,
+      @NonNull TextView tvAvatar, @NonNull TextView tvName, @NonNull TextView tvPreview,
       @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.tvAvatar = tvAvatar;
-    this.tvCount = tvCount;
     this.tvName = tvName;
     this.tvPreview = tvPreview;
     this.tvTime = tvTime;
@@ -47,7 +43,7 @@ public final class ItemWhatsappConversationBinding implements ViewBinding {
 
   @Override
   @NonNull
-  public FrameLayout getRoot() {
+  public LinearLayout getRoot() {
     return rootView;
   }
 
@@ -78,12 +74,6 @@ public final class ItemWhatsappConversationBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvCount;
-      TextView tvCount = ViewBindings.findChildViewById(rootView, id);
-      if (tvCount == null) {
-        break missingId;
-      }
-
       id = R.id.tvName;
       TextView tvName = ViewBindings.findChildViewById(rootView, id);
       if (tvName == null) {
@@ -102,7 +92,7 @@ public final class ItemWhatsappConversationBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemWhatsappConversationBinding((FrameLayout) rootView, tvAvatar, tvCount, tvName,
+      return new ItemWhatsappConversationBinding((LinearLayout) rootView, tvAvatar, tvName,
           tvPreview, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);

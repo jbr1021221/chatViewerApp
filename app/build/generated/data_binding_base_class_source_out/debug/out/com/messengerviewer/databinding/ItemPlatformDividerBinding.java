@@ -4,7 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,20 +17,20 @@ import java.lang.String;
 
 public final class ItemPlatformDividerBinding implements ViewBinding {
   @NonNull
-  private final LinearLayout rootView;
+  private final FrameLayout rootView;
 
   @NonNull
-  public final TextView tvPlatformLabel;
+  public final TextView unifiedDividerLabel;
 
-  private ItemPlatformDividerBinding(@NonNull LinearLayout rootView,
-      @NonNull TextView tvPlatformLabel) {
+  private ItemPlatformDividerBinding(@NonNull FrameLayout rootView,
+      @NonNull TextView unifiedDividerLabel) {
     this.rootView = rootView;
-    this.tvPlatformLabel = tvPlatformLabel;
+    this.unifiedDividerLabel = unifiedDividerLabel;
   }
 
   @Override
   @NonNull
-  public LinearLayout getRoot() {
+  public FrameLayout getRoot() {
     return rootView;
   }
 
@@ -55,13 +55,13 @@ public final class ItemPlatformDividerBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.tvPlatformLabel;
-      TextView tvPlatformLabel = ViewBindings.findChildViewById(rootView, id);
-      if (tvPlatformLabel == null) {
+      id = R.id.unifiedDividerLabel;
+      TextView unifiedDividerLabel = ViewBindings.findChildViewById(rootView, id);
+      if (unifiedDividerLabel == null) {
         break missingId;
       }
 
-      return new ItemPlatformDividerBinding((LinearLayout) rootView, tvPlatformLabel);
+      return new ItemPlatformDividerBinding((FrameLayout) rootView, unifiedDividerLabel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

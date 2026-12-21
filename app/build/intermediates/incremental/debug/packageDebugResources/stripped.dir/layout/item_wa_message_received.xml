@@ -7,6 +7,19 @@
     android:layout_height="wrap_content"
     android:paddingVertical="2dp">
 
+    <TextView
+        android:id="@+id/archiveSenderAvatar"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/bg_avatar_small"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

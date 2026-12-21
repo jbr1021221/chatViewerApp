@@ -31,6 +31,9 @@ public final class ItemWaImageSentBinding implements ViewBinding {
   public final ImageView ivPlayOverlay;
 
   @NonNull
+  public final TextView mediaRelink;
+
+  @NonNull
   public final TextView tvSender;
 
   @NonNull
@@ -38,11 +41,13 @@ public final class ItemWaImageSentBinding implements ViewBinding {
 
   private ItemWaImageSentBinding(@NonNull FrameLayout rootView,
       @NonNull LinearLayout bubbleContainer, @NonNull ImageView ivMedia,
-      @NonNull ImageView ivPlayOverlay, @NonNull TextView tvSender, @NonNull TextView tvTime) {
+      @NonNull ImageView ivPlayOverlay, @NonNull TextView mediaRelink, @NonNull TextView tvSender,
+      @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.bubbleContainer = bubbleContainer;
     this.ivMedia = ivMedia;
     this.ivPlayOverlay = ivPlayOverlay;
+    this.mediaRelink = mediaRelink;
     this.tvSender = tvSender;
     this.tvTime = tvTime;
   }
@@ -92,6 +97,12 @@ public final class ItemWaImageSentBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.mediaRelink;
+      TextView mediaRelink = ViewBindings.findChildViewById(rootView, id);
+      if (mediaRelink == null) {
+        break missingId;
+      }
+
       id = R.id.tvSender;
       TextView tvSender = ViewBindings.findChildViewById(rootView, id);
       if (tvSender == null) {
@@ -105,7 +116,7 @@ public final class ItemWaImageSentBinding implements ViewBinding {
       }
 
       return new ItemWaImageSentBinding((FrameLayout) rootView, bubbleContainer, ivMedia,
-          ivPlayOverlay, tvSender, tvTime);
+          ivPlayOverlay, mediaRelink, tvSender, tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

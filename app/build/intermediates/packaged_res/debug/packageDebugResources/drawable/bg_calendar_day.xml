@@ -1,7 +1,7 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <shape>
-            <solid android:color="@color/stitch_secondary_container" />
+            <solid android:color="@color/chat_msg_on_surface" />
             <corners android:radius="@dimen/stitch_radius_full" />
         </shape>
     </item>

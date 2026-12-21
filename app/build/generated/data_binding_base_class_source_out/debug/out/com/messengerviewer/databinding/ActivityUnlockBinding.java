@@ -4,7 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,7 +18,7 @@ import java.lang.String;
 
 public final class ActivityUnlockBinding implements ViewBinding {
   @NonNull
-  private final LinearLayout rootView;
+  private final ScrollView rootView;
 
   @NonNull
   public final TextView unlockError;
@@ -26,7 +26,7 @@ public final class ActivityUnlockBinding implements ViewBinding {
   @NonNull
   public final MaterialButton unlockRetry;
 
-  private ActivityUnlockBinding(@NonNull LinearLayout rootView, @NonNull TextView unlockError,
+  private ActivityUnlockBinding(@NonNull ScrollView rootView, @NonNull TextView unlockError,
       @NonNull MaterialButton unlockRetry) {
     this.rootView = rootView;
     this.unlockError = unlockError;
@@ -35,7 +35,7 @@ public final class ActivityUnlockBinding implements ViewBinding {
 
   @Override
   @NonNull
-  public LinearLayout getRoot() {
+  public ScrollView getRoot() {
     return rootView;
   }
 
@@ -72,7 +72,7 @@ public final class ActivityUnlockBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityUnlockBinding((LinearLayout) rootView, unlockError, unlockRetry);
+      return new ActivityUnlockBinding((ScrollView) rootView, unlockError, unlockRetry);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

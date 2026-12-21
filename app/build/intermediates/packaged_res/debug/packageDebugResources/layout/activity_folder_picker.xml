@@ -1,48 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
-
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/stitch_surface" />
-
-    <TextView
-        android:id="@+id/tvCurrentPath"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="8dp"
-        android:textSize="11sp"
-        android:textColor="@color/stitch_on_surface_variant"
-        android:background="@color/stitch_surface"
-        android:singleLine="true"
-        android:ellipsize="start" />
-
-    <TextView
-        android:id="@+id/tvHint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="10dp"
-        android:textSize="13sp"
-        android:background="@color/stitch_surface" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSelectThisFolder"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:text="Select This Folder"
-        android:backgroundTint="#25D366"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:layout_margin="8dp" />
-
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/chat_msg_surface">
+    <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar" style="@style/ArchiveToolbar" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:textAppearance="@style/ArchiveNote" android:text="@string/archive_folder_help" />
+    <TextView android:id="@+id/tvCurrentPath" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:padding="12dp" android:background="@drawable/archive_panel"
+        android:drawableStart="@drawable/ic_folder" android:drawableTint="@color/chat_msg_on_surface"
+        android:drawablePadding="12dp" android:gravity="center_vertical" android:textColor="@color/chat_msg_on_surface" />
+    <TextView android:id="@+id/tvHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:textAppearance="@style/ArchiveNote" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnSelectThisFolder"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        style="@style/ArchiveAction" android:layout_margin="16dp" android:text="@string/archive_use_folder" />
 </LinearLayout>

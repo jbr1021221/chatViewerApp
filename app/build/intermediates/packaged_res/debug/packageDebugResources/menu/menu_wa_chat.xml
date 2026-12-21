@@ -5,7 +5,7 @@
         android:id="@+id/action_wa_chat_search"
         android:title="Search"
         android:icon="@drawable/ic_archive_search"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_wa_jump_date"
         android:title="@string/calendar_jump"

@@ -4,12 +4,12 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
-import com.google.android.material.card.MaterialCardView;
 import com.messengerviewer.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -17,13 +17,13 @@ import java.lang.String;
 
 public final class ItemUnifiedPersonBinding implements ViewBinding {
   @NonNull
-  private final MaterialCardView rootView;
+  private final LinearLayout rootView;
 
   @NonNull
-  public final View dotMessenger;
+  public final TextView dotMessenger;
 
   @NonNull
-  public final View dotWA;
+  public final TextView dotWA;
 
   @NonNull
   public final TextView tvAvatar;
@@ -34,24 +34,20 @@ public final class ItemUnifiedPersonBinding implements ViewBinding {
   @NonNull
   public final TextView tvPreview;
 
-  @NonNull
-  public final TextView tvTime;
-
-  private ItemUnifiedPersonBinding(@NonNull MaterialCardView rootView, @NonNull View dotMessenger,
-      @NonNull View dotWA, @NonNull TextView tvAvatar, @NonNull TextView tvName,
-      @NonNull TextView tvPreview, @NonNull TextView tvTime) {
+  private ItemUnifiedPersonBinding(@NonNull LinearLayout rootView, @NonNull TextView dotMessenger,
+      @NonNull TextView dotWA, @NonNull TextView tvAvatar, @NonNull TextView tvName,
+      @NonNull TextView tvPreview) {
     this.rootView = rootView;
     this.dotMessenger = dotMessenger;
     this.dotWA = dotWA;
     this.tvAvatar = tvAvatar;
     this.tvName = tvName;
     this.tvPreview = tvPreview;
-    this.tvTime = tvTime;
   }
 
   @Override
   @NonNull
-  public MaterialCardView getRoot() {
+  public LinearLayout getRoot() {
     return rootView;
   }
 
@@ -77,13 +73,13 @@ public final class ItemUnifiedPersonBinding implements ViewBinding {
     int id;
     missingId: {
       id = R.id.dotMessenger;
-      View dotMessenger = ViewBindings.findChildViewById(rootView, id);
+      TextView dotMessenger = ViewBindings.findChildViewById(rootView, id);
       if (dotMessenger == null) {
         break missingId;
       }
 
       id = R.id.dotWA;
-      View dotWA = ViewBindings.findChildViewById(rootView, id);
+      TextView dotWA = ViewBindings.findChildViewById(rootView, id);
       if (dotWA == null) {
         break missingId;
       }
@@ -106,14 +102,8 @@ public final class ItemUnifiedPersonBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvTime;
-      TextView tvTime = ViewBindings.findChildViewById(rootView, id);
-      if (tvTime == null) {
-        break missingId;
-      }
-
-      return new ItemUnifiedPersonBinding((MaterialCardView) rootView, dotMessenger, dotWA,
-          tvAvatar, tvName, tvPreview, tvTime);
+      return new ItemUnifiedPersonBinding((LinearLayout) rootView, dotMessenger, dotWA, tvAvatar,
+          tvName, tvPreview);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

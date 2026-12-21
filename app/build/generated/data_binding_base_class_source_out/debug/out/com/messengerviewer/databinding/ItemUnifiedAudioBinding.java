@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -29,9 +28,6 @@ public final class ItemUnifiedAudioBinding implements ViewBinding {
   public final LinearLayout bubble;
 
   @NonNull
-  public final ImageView ivPlatform;
-
-  @NonNull
   public final TextView tvDuration;
 
   @NonNull
@@ -44,13 +40,11 @@ public final class ItemUnifiedAudioBinding implements ViewBinding {
   public final WaveformView waveformView;
 
   private ItemUnifiedAudioBinding(@NonNull LinearLayout rootView, @NonNull ImageButton btnPlay,
-      @NonNull LinearLayout bubble, @NonNull ImageView ivPlatform, @NonNull TextView tvDuration,
-      @NonNull TextView tvSenderName, @NonNull TextView tvTime,
-      @NonNull WaveformView waveformView) {
+      @NonNull LinearLayout bubble, @NonNull TextView tvDuration, @NonNull TextView tvSenderName,
+      @NonNull TextView tvTime, @NonNull WaveformView waveformView) {
     this.rootView = rootView;
     this.btnPlay = btnPlay;
     this.bubble = bubble;
-    this.ivPlatform = ivPlatform;
     this.tvDuration = tvDuration;
     this.tvSenderName = tvSenderName;
     this.tvTime = tvTime;
@@ -96,12 +90,6 @@ public final class ItemUnifiedAudioBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.ivPlatform;
-      ImageView ivPlatform = ViewBindings.findChildViewById(rootView, id);
-      if (ivPlatform == null) {
-        break missingId;
-      }
-
       id = R.id.tvDuration;
       TextView tvDuration = ViewBindings.findChildViewById(rootView, id);
       if (tvDuration == null) {
@@ -126,8 +114,8 @@ public final class ItemUnifiedAudioBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemUnifiedAudioBinding((LinearLayout) rootView, btnPlay, bubble, ivPlatform,
-          tvDuration, tvSenderName, tvTime, waveformView);
+      return new ItemUnifiedAudioBinding((LinearLayout) rootView, btnPlay, bubble, tvDuration,
+          tvSenderName, tvTime, waveformView);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

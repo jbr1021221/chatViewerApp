@@ -4,7 +4,7 @@ package com.messengerviewer.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -28,13 +28,10 @@ public final class FragmentWhatsappChatBinding implements ViewBinding {
   public final TextView chatEmpty;
 
   @NonNull
+  public final ChatComposerBinding composer;
+
+  @NonNull
   public final FloatingActionButton fabScrollDown;
-
-  @NonNull
-  public final FloatingActionButton jumpToDate;
-
-  @NonNull
-  public final LinearLayout layoutSearch;
 
   @NonNull
   public final ProgressBar progressBar;
@@ -46,26 +43,30 @@ public final class FragmentWhatsappChatBinding implements ViewBinding {
   public final MaterialButton relinkAttachments;
 
   @NonNull
-  public final EditText searchInput;
+  public final IncludeChatSearchResultsBinding searchResults;
 
   @NonNull
   public final TextView tvFloatingDate;
 
+  @NonNull
+  public final ImageView whatsappWallpaper;
+
   private FragmentWhatsappChatBinding(@NonNull LinearLayout rootView, @NonNull TextView chatEmpty,
-      @NonNull FloatingActionButton fabScrollDown, @NonNull FloatingActionButton jumpToDate,
-      @NonNull LinearLayout layoutSearch, @NonNull ProgressBar progressBar,
-      @NonNull RecyclerView recyclerView, @NonNull MaterialButton relinkAttachments,
-      @NonNull EditText searchInput, @NonNull TextView tvFloatingDate) {
+      @NonNull ChatComposerBinding composer, @NonNull FloatingActionButton fabScrollDown,
+      @NonNull ProgressBar progressBar, @NonNull RecyclerView recyclerView,
+      @NonNull MaterialButton relinkAttachments,
+      @NonNull IncludeChatSearchResultsBinding searchResults, @NonNull TextView tvFloatingDate,
+      @NonNull ImageView whatsappWallpaper) {
     this.rootView = rootView;
     this.chatEmpty = chatEmpty;
+    this.composer = composer;
     this.fabScrollDown = fabScrollDown;
-    this.jumpToDate = jumpToDate;
-    this.layoutSearch = layoutSearch;
     this.progressBar = progressBar;
     this.recyclerView = recyclerView;
     this.relinkAttachments = relinkAttachments;
-    this.searchInput = searchInput;
+    this.searchResults = searchResults;
     this.tvFloatingDate = tvFloatingDate;
+    this.whatsappWallpaper = whatsappWallpaper;
   }
 
   @Override
@@ -101,21 +102,16 @@ public final class FragmentWhatsappChatBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.composer;
+      View composer = ViewBindings.findChildViewById(rootView, id);
+      if (composer == null) {
+        break missingId;
+      }
+      ChatComposerBinding binding_composer = ChatComposerBinding.bind(composer);
+
       id = R.id.fabScrollDown;
       FloatingActionButton fabScrollDown = ViewBindings.findChildViewById(rootView, id);
       if (fabScrollDown == null) {
-        break missingId;
-      }
-
-      id = R.id.jumpToDate;
-      FloatingActionButton jumpToDate = ViewBindings.findChildViewById(rootView, id);
-      if (jumpToDate == null) {
-        break missingId;
-      }
-
-      id = R.id.layoutSearch;
-      LinearLayout layoutSearch = ViewBindings.findChildViewById(rootView, id);
-      if (layoutSearch == null) {
         break missingId;
       }
 
@@ -137,11 +133,12 @@ public final class FragmentWhatsappChatBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.searchInput;
-      EditText searchInput = ViewBindings.findChildViewById(rootView, id);
-      if (searchInput == null) {
+      id = R.id.searchResults;
+      View searchResults = ViewBindings.findChildViewById(rootView, id);
+      if (searchResults == null) {
         break missingId;
       }
+      IncludeChatSearchResultsBinding binding_searchResults = IncludeChatSearchResultsBinding.bind(searchResults);
 
       id = R.id.tvFloatingDate;
       TextView tvFloatingDate = ViewBindings.findChildViewById(rootView, id);
@@ -149,9 +146,15 @@ public final class FragmentWhatsappChatBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentWhatsappChatBinding((LinearLayout) rootView, chatEmpty, fabScrollDown,
-          jumpToDate, layoutSearch, progressBar, recyclerView, relinkAttachments, searchInput,
-          tvFloatingDate);
+      id = R.id.whatsappWallpaper;
+      ImageView whatsappWallpaper = ViewBindings.findChildViewById(rootView, id);
+      if (whatsappWallpaper == null) {
+        break missingId;
+      }
+
+      return new FragmentWhatsappChatBinding((LinearLayout) rootView, chatEmpty, binding_composer,
+          fabScrollDown, progressBar, recyclerView, relinkAttachments, binding_searchResults,
+          tvFloatingDate, whatsappWallpaper);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

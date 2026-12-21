@@ -23,9 +23,6 @@ public final class ItemConversationBinding implements ViewBinding {
   public final TextView tvAvatar;
 
   @NonNull
-  public final TextView tvCount;
-
-  @NonNull
   public final TextView tvName;
 
   @NonNull
@@ -35,11 +32,9 @@ public final class ItemConversationBinding implements ViewBinding {
   public final TextView tvTime;
 
   private ItemConversationBinding(@NonNull LinearLayout rootView, @NonNull TextView tvAvatar,
-      @NonNull TextView tvCount, @NonNull TextView tvName, @NonNull TextView tvPreview,
-      @NonNull TextView tvTime) {
+      @NonNull TextView tvName, @NonNull TextView tvPreview, @NonNull TextView tvTime) {
     this.rootView = rootView;
     this.tvAvatar = tvAvatar;
-    this.tvCount = tvCount;
     this.tvName = tvName;
     this.tvPreview = tvPreview;
     this.tvTime = tvTime;
@@ -78,12 +73,6 @@ public final class ItemConversationBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvCount;
-      TextView tvCount = ViewBindings.findChildViewById(rootView, id);
-      if (tvCount == null) {
-        break missingId;
-      }
-
       id = R.id.tvName;
       TextView tvName = ViewBindings.findChildViewById(rootView, id);
       if (tvName == null) {
@@ -102,8 +91,8 @@ public final class ItemConversationBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemConversationBinding((LinearLayout) rootView, tvAvatar, tvCount, tvName,
-          tvPreview, tvTime);
+      return new ItemConversationBinding((LinearLayout) rootView, tvAvatar, tvName, tvPreview,
+          tvTime);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
