@@ -1,6 +1,9 @@
 package com.messengerviewer.unified
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.util.Patterns
@@ -10,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.view.isVisible
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
@@ -28,6 +32,7 @@ import com.messengerviewer.ImageViewerActivity
 import com.messengerviewer.R
 import com.messengerviewer.VideoPlayerActivity
 import com.messengerviewer.databinding.FragmentUnifiedChatBinding
+import com.messengerviewer.databinding.ChatComposerBinding
 import com.messengerviewer.showArchiveDatePicker
 import java.text.DateFormat
 import java.util.Date
@@ -40,6 +45,9 @@ class UnifiedChatFragment : Fragment() {
     private lateinit var adapter: UnifiedChatAdapter
     private lateinit var layout: LinearLayoutManager
     private var intro: ChatIntro? = null
+    private lateinit var chrome: ChatChrome
+    private lateinit var composer: ChatComposerBinding
+    private lateinit var skin: ChatPlatform
     private val sourceChips = linkedMapOf<UnifiedFilter.Source, Chip>()
     private var lastTimeline: UnifiedTimeline? = null
     private var matches: List<String> = emptyList()
@@ -55,19 +63,20 @@ class UnifiedChatFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val selection = ChatStylePreference.read(requireContext())
-        val skin = selection.forSource(ChatPlatform.MESSENGER)
-        val chrome = ChatChrome(requireContext(), skin)
+        val host = requireActivity() as UnifiedChatActivity
+        skin = host.chatSkin.value ?: ChatStylePreference.read(requireContext()).unifiedPlatform(
+            viewModel.currentProfile.value?.sources.orEmpty(), viewModel.allMessages.value.orEmpty()
+        )
+        chrome = ChatChrome(requireContext(), skin)
+        composer = binding.composer
         restoredMatch = savedInstanceState?.getString("match")
         restoredAnchor = savedInstanceState?.getString("anchor")?.let {
             Anchor(it, savedInstanceState.getInt("offset"))
         }
         pendingJump = savedInstanceState?.getString("jump")
-        binding.composer.searchInput.setText(viewModel.searchQuery)
         searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
-        chrome.wallpaper(binding.recyclerView)
-        chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
-        chrome.empty(binding.tvEmptyMessage)
+        attachComposer(viewModel.searchQuery, false)
+        applyChrome()
         adapter = UnifiedChatAdapter(
             onPlayAudio = viewModel::playAudio,
             onStopAudio = viewModel::stopAudio,
@@ -75,15 +84,11 @@ class UnifiedChatFragment : Fragment() {
             onOpenImage = { openMedia(it, ImageViewerActivity::class.java) },
             onOpenVideo = { openMedia(it, VideoPlayerActivity::class.java) },
             onOpenDocument = ::openDocument,
-            bubbleOverride = when (selection) {
-                ChatStylePreference.MESSENGER, ChatStylePreference.INSTAGRAM -> skin
-                else -> null
-            },
-            messengerChrome = chrome.isMessenger,
+            skin = skin,
             onStarMenu = ::messageActions
         ).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
-        intro = if (chrome.isMessenger) ChatIntro(chrome) else null
+        intro = ChatIntro(ChatChrome(requireContext(), ChatPlatform.MESSENGER))
         layout = LinearLayoutManager(requireContext()).apply { stackFromEnd = !chrome.isMessenger }
         binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
         binding.recyclerView.layoutManager = layout
@@ -96,14 +101,37 @@ class UnifiedChatFragment : Fragment() {
         binding.chipWhatsApp.setOnClickListener {
             viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)); selectChips()
         }
-        binding.composer.searchInput.doAfterTextChanged { viewModel.searchMessages(it.toString()) }
+        binding.unifiedLatest.setOnClickListener {
+            val index = adapter.currentList.lastIndex
+            if (index >= 0) binding.recyclerView.scrollToPosition(displayPosition(index))
+        }
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                binding.unifiedLatest.isVisible = recyclerView.canScrollVertically(1)
+            }
+        })
+        host.chatSkin.observe(viewLifecycleOwner, ::switchSkin)
 
         viewModel.currentProfile.observe(viewLifecycleOwner) { profile ->
             profile ?: return@observe
-            adapter.sourceLabels = profile.sources.orEmpty().associate { it.id to it.label }
+            adapter.showSourceGlyph = profile.sources.orEmpty().size > 1
             adapter.receivedName = profile.displayName.takeIf { profile.useDisplayNameForReceived }
             adapter.notifyDataSetChanged()
             setupChips(profile.sources.orEmpty())
+        }
+        viewModel.allMessages.observe(viewLifecycleOwner) { rows ->
+            val participants = mutableMapOf<String, MutableSet<String>>()
+            rows.forEach { row ->
+                if (row.senderName.isNotBlank()) participants.getOrPut(row.sourceId) { mutableSetOf() }.add(row.senderName)
+            }
+            val groups = participants.filterValues { it.size >= 3 }.keys
+            val showGlyph = viewModel.currentProfile.value?.sources.orEmpty().size > 1 ||
+                rows.asSequence().map { it.platform }.distinct().take(2).count() > 1
+            if (adapter.groupSources != groups || adapter.showSourceGlyph != showGlyph) {
+                adapter.groupSources = groups
+                adapter.showSourceGlyph = showGlyph
+                adapter.notifyDataSetChanged()
+            }
         }
         viewModel.currentPlayingUri.observe(viewLifecycleOwner) { adapter.notifyDataSetChanged() }
         viewModel.starred.observe(viewLifecycleOwner) {
@@ -112,16 +140,117 @@ class UnifiedChatFragment : Fragment() {
         }
         viewModel.unavailableSources.observe(viewLifecycleOwner) { unavailable ->
             binding.unavailableSources.isVisible = unavailable.isNotEmpty()
-            binding.unavailableSources.text = resources.getQuantityString(
+            binding.unavailableText.text = resources.getQuantityString(
                 R.plurals.unified_unavailable_sources, unavailable.size, unavailable.size
             )
-            binding.unavailableSources.setOnClickListener { relink(unavailable) }
+            binding.relinkSource.setOnClickListener { relink(unavailable) }
         }
         viewModel.sourcesRemaining.observe(viewLifecycleOwner) {
             binding.loadingSources.isVisible = it > 0
             updateEmpty()
         }
         viewModel.timeline.observe(viewLifecycleOwner, ::renderTimeline)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::chrome.isInitialized && chrome.isWhatsApp) displayWallpaper()
+    }
+
+    private fun attachComposer(text: String, focused: Boolean) {
+        composer.searchInput.setText(text)
+        composer.searchInput.setSelection(text.length)
+        chrome.composer(requireActivity(), composer, binding.searchResults, searchResults)
+        composer.searchInput.doAfterTextChanged { viewModel.searchMessages(it.toString()) }
+        if (focused) {
+            composer.searchInput.requestFocus()
+            val input = composer.searchInput
+            input.post {
+                if (input.isAttachedToWindow && input.hasFocus()) {
+                    WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
+                }
+            }
+        }
+    }
+
+    private fun switchSkin(updated: ChatPlatform) {
+        if (skin == updated) return
+        val anchor = currentAnchor()
+        val match = matches.getOrNull(searchResults.selectedIndex)
+        val text = composer.searchInput.text.toString()
+        val focused = composer.searchInput.hasFocus()
+        val old = composer.root
+        val parent = old.parent as ViewGroup
+        val index = parent.indexOfChild(old)
+        val params = old.layoutParams
+        parent.removeView(old)
+        composer = ChatComposerBinding.inflate(layoutInflater, parent, false)
+        composer.root.id = old.id
+        parent.addView(composer.root, index, params)
+        skin = updated
+        chrome = ChatChrome(requireContext(), updated)
+        layout.stackFromEnd = !chrome.isMessenger
+        adapter.skin = updated
+        attachComposer(text, focused)
+        applyChrome()
+        setupChips(viewModel.currentProfile.value?.sources.orEmpty())
+        restoredAnchor = anchor ?: restoredAnchor
+        restoredMatch = match ?: restoredMatch
+        adapter.notifyDataSetChanged()
+        lastTimeline?.let(::renderTimeline)
+    }
+
+    private fun displayWallpaper() {
+        if (chrome.isWhatsApp) chrome.whatsappWallpaper(binding.recyclerView, binding.unifiedWallpaper)
+        else {
+            binding.unifiedWallpaper.isVisible = false
+            chrome.wallpaper(binding.recyclerView)
+        }
+    }
+
+    private fun applyChrome() {
+        binding.root.setBackgroundColor(chrome.surface)
+        displayWallpaper()
+        chrome.empty(binding.tvEmptyMessage)
+        binding.filterStrip.setBackgroundColor(chrome.header)
+        val label = binding.unavailableText
+        if (chrome.isWhatsApp) {
+            val style = ChatBubbleStyle(requireContext(), skin)
+            style.separator(label, system = true)
+            label.background = null
+            binding.unavailableSources.setBackgroundResource(R.drawable.chat_system_chip)
+            chrome.scrollToLatestButton(binding.unifiedLatest)
+        } else {
+            label.setTextColor(chrome.subtitle)
+            binding.unavailableSources.background = GradientDrawable().apply {
+                cornerRadius = resources.getDimension(R.dimen.stitch_radius_sm)
+                setColor(chrome.panel)
+            }
+            binding.unifiedLatest.customSize = 0
+            binding.unifiedLatest.rotation = 180f
+            binding.unifiedLatest.setImageResource(R.drawable.ic_scroll_top)
+            binding.unifiedLatest.backgroundTintList = ColorStateList.valueOf(chrome.panel)
+            binding.unifiedLatest.imageTintList = ColorStateList.valueOf(chrome.accent)
+        }
+        binding.relinkSource.setTextColor(chrome.accent)
+    }
+
+    private fun styleChip(chip: Chip) {
+        val dark = ColorUtils.calculateLuminance(chrome.header) < .5
+        val selected = when (skin) {
+            ChatPlatform.WHATSAPP -> requireContext().getColor(R.color.stitch_wa_sent)
+            ChatPlatform.MESSENGER -> ColorUtils.blendARGB(chrome.header, chrome.accent, if (dark) .45f else .18f)
+            ChatPlatform.INSTAGRAM -> if (dark) Color.WHITE else Color.BLACK
+        }
+        val selectedText = if (skin == ChatPlatform.INSTAGRAM) {
+            if (dark) Color.BLACK else Color.WHITE
+        } else chrome.title
+        val neutral = ColorUtils.blendARGB(chrome.header, chrome.title, if (dark) .10f else .06f)
+        val state = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        chip.chipBackgroundColor = ColorStateList(state, intArrayOf(selected, neutral))
+        chip.setTextColor(ColorStateList(state, intArrayOf(selectedText, chrome.title)))
+        chip.chipStrokeColor = ColorStateList.valueOf(ColorUtils.blendARGB(chrome.header, chrome.title, .16f))
+        chip.isCheckedIconVisible = false
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -150,6 +279,8 @@ class UnifiedChatFragment : Fragment() {
             sourceChips[filter] = chip
             binding.chipGroup.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = spacing })
         }
+        (listOf(binding.chipAll, binding.chipWhatsApp, binding.chipMessenger) + sourceChips.values)
+            .forEach(::styleChip)
         selectChips()
     }
 
@@ -180,7 +311,7 @@ class UnifiedChatFragment : Fragment() {
         val anchor = restoredAnchor ?: if (sameView) currentAnchor() else null
         val previousQuery = adapter.searchQuery
         adapter.searchQuery = timeline.query
-        intro?.display(if (timeline.query.isBlank() && timeline.items.isNotEmpty())
+        intro?.display(if (chrome.isMessenger && timeline.query.isBlank() && timeline.items.isNotEmpty())
             viewModel.currentProfile.value?.displayName else null)
         adapter.submitList(timeline.items) {
             if (_binding == null) return@submitList
@@ -230,7 +361,7 @@ class UnifiedChatFragment : Fragment() {
 
     fun toggleSearch() {
         if (_binding == null) return
-        val input = binding.composer.searchInput
+        val input = composer.searchInput
         input.requestFocus()
         WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
     }
@@ -248,7 +379,10 @@ class UnifiedChatFragment : Fragment() {
 
     private fun messageActions(message: UnifiedMessage) {
         val starred = message.id in viewModel.starred.value.orEmpty()
-        MaterialAlertDialogBuilder(requireContext()).setItems(arrayOf(if (starred) "Unstar" else "Star")) { _, _ ->
+        val label = viewModel.currentProfile.value?.sources.orEmpty().firstOrNull { it.id == message.sourceId }
+            ?.label ?: message.platform.sourceName
+        MaterialAlertDialogBuilder(requireContext()).setTitle(getString(R.string.unified_starred_source, label))
+            .setItems(arrayOf(if (starred) "Unstar" else "Star")) { _, _ ->
             viewModel.toggleStar(message.id)
         }.show()
     }

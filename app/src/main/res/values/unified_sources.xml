@@ -1,7 +1,15 @@
 <resources>
-    <item name="unifiedSourceBadge" type="id" />
+    <item name="unifiedSenderMargin" type="id" />
+    <item name="unifiedTimeGravity" type="id" />
+    <string name="unified_wa_subtitle">%1$s · %2$s</string>
+    <string name="unified_relink">Relink</string>
+    <string name="unified_starred_source">Source: %1$s</string>
+    <plurals name="unified_linked_source_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
     <plurals name="unified_unavailable_sources">
-        <item quantity="one">%d source unavailable. Tap to relink</item>
-        <item quantity="other">%d sources unavailable. Tap to relink</item>
+        <item quantity="one">%d source unavailable</item>
+        <item quantity="other">%d sources unavailable</item>
     </plurals>
 </resources>

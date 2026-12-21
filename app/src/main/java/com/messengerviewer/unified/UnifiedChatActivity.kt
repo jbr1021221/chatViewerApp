@@ -8,6 +8,7 @@ import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.MutableLiveData
 import com.messengerviewer.ChatChrome
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.R
@@ -15,9 +16,8 @@ import com.messengerviewer.databinding.ActivityUnifiedChatBinding
 
 class UnifiedChatActivity : AppCompatActivity() {
 
-    private val chrome by lazy {
-        ChatChrome(this, ChatStylePreference.read(this).forSource(ChatPlatform.MESSENGER))
-    }
+    internal val chatSkin = MutableLiveData<ChatPlatform>()
+    private var chrome: ChatChrome? = null
     private lateinit var binding: ActivityUnifiedChatBinding
     private val viewModel: UnifiedChatViewModel by viewModels()
     private var chatFragment: UnifiedChatFragment? = null
@@ -37,7 +37,6 @@ class UnifiedChatActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        chrome.toolbar(this, binding.toolbar)
         currentProfileId = intent.getStringExtra(EXTRA_PROFILE_ID) ?: run { finish(); return }
 
         if (savedInstanceState == null) {
@@ -51,6 +50,8 @@ class UnifiedChatActivity : AppCompatActivity() {
         }
 
         loadCurrentProfile()
+        viewModel.allMessages.observe(this) { updateAppearance() }
+        viewModel.loadingState.observe(this) { updateAppearance() }
     }
 
     override fun onResume() {
@@ -59,7 +60,7 @@ class UnifiedChatActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        chrome.addCallDecorations(menu)
+        chrome?.addCallDecorations(menu)
         menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, "Search")
             .setIcon(R.drawable.ic_archive_search)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
@@ -93,13 +94,38 @@ class UnifiedChatActivity : AppCompatActivity() {
     private fun loadCurrentProfile(force: Boolean = false) {
         val profile = PersonProfileStore.getAll(this).find { it.id == currentProfileId }
             ?: run { finish(); return }
-        binding.toolbar.logo = chrome.avatar(profile.displayName)
-        supportActionBar?.title = profile.displayName
-        supportActionBar?.subtitle = if (chrome.showsSubtitle) getString(R.string.person_unified_timeline) else null
-
         if (force || profile != lastLoadedProfile) {
             lastLoadedProfile = profile
             if (force || viewModel.currentProfile.value != profile) viewModel.loadProfile(this, profile)
+        }
+        updateAppearance()
+    }
+
+    private fun updateAppearance() {
+        val profile = lastLoadedProfile ?: return
+        val sources = profile.sources.orEmpty()
+        val messages = viewModel.allMessages.value.orEmpty()
+        val preference = ChatStylePreference.read(this)
+        val skin = if (preference == ChatStylePreference.AUTO &&
+            viewModel.loadingState.value == UnifiedLoadingState.LOADING) {
+            chatSkin.value ?: preference.unifiedPlatform(sources, messages)
+        } else preference.unifiedPlatform(sources, messages)
+        val appearance = if (chatSkin.value != skin || chrome == null) {
+            ChatChrome(this, skin).also {
+                it.toolbar(this, binding.toolbar)
+                chrome = it
+                chatSkin.value = skin
+                invalidateOptionsMenu()
+            }
+        } else checkNotNull(chrome)
+        binding.toolbar.logo = appearance.avatar(profile.displayName)
+        supportActionBar?.title = profile.displayName
+        supportActionBar?.subtitle = when {
+            appearance.isWhatsApp -> getString(R.string.unified_wa_subtitle,
+                resources.getQuantityString(R.plurals.archived_message_count, messages.size, messages.size),
+                resources.getQuantityString(R.plurals.unified_linked_source_count, sources.size, sources.size))
+            appearance.showsSubtitle -> getString(R.string.person_unified_timeline)
+            else -> null
         }
     }
 

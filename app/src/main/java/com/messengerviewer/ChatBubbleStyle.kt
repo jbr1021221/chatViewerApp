@@ -150,14 +150,25 @@ internal class ChatBubbleStyle(
 
     fun forNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) deletionStyle else this
 
+    private val samePlatformNotice by lazy { ChatBubbleStyle(context, platform, deletionNotice = true) }
+
+    fun timelineNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) samePlatformNotice else this
+
     fun unsentLabel(sent: Boolean): String =
         context.getString(if (sent) R.string.wa_deleted_sent else R.string.wa_deleted_received)
 
     fun messageNotice(view: TextView, sent: Boolean, deleted: Boolean, missedCall: Boolean) {
         if (deleted) {
-            val background = if (sent) whatsappSent else received
-            val color = if (ColorUtils.calculateContrast(secondary, background) >= 4.5) secondary
-                else ColorUtils.blendARGB(secondary, receivedText, 0.6f)
+            val background = when {
+                !sent -> received
+                messenger -> color(R.color.archive_msg_sent)
+                else -> whatsappSent
+            }
+            val color = when {
+                sent && !whatsApp -> white
+                ColorUtils.calculateContrast(secondary, background) >= 4.5 -> secondary
+                else -> ColorUtils.blendARGB(secondary, receivedText, 0.6f)
+            }
             view.setTextColor(color)
             view.showDeletedNotice()
         } else {
@@ -213,7 +224,10 @@ internal class ChatBubbleStyle(
             width <= body.maxWidth && width >= senderWidth &&
             !TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length)
         timestamp.visibility = if (inline || timestamp.text.isEmpty()) View.GONE else View.VISIBLE
-        if (inline) body.appendInlineTime(timestamp, deleted)
+        if (inline) {
+            timestamp.contentDescription?.let { body.contentDescription = "$text · $it" }
+            body.appendInlineTime(timestamp, deleted)
+        }
     }
 
     fun whatsappEmoji(bubble: View, text: TextView, timestamp: TextView) {

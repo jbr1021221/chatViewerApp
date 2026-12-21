@@ -45,7 +45,9 @@ internal fun TextView.appendInlineTime(timestamp: TextView, deleted: Boolean) {
     if (timestamp.text.isEmpty()) return
     text = SpannableStringBuilder(text).apply {
         val start = length
-        append("  ").append(timestamp.text.toString().replace(' ', '\u00a0'))
+        val time = SpannableStringBuilder(timestamp.text)
+        for (index in time.indices) if (time[index] == ' ') time.replace(index, index + 1, "\u00a0")
+        append("  ").append(time)
         setSpan(AbsoluteSizeSpan(timestamp.textSize.roundToInt()), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(if (deleted) currentTextColor else timestamp.currentTextColor), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }

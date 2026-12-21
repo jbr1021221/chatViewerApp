@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -10,6 +11,7 @@
 
     <!-- Platform filter chips -->
     <HorizontalScrollView
+        android:id="@+id/filterStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/chat_msg_header"
@@ -54,15 +56,28 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <com.google.android.material.button.MaterialButton android:id="@+id/unavailableSources"
-        style="@style/ArchiveSecondary" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginHorizontal="8dp"
-        android:visibility="gone" />
+    <LinearLayout android:id="@+id/unavailableSources" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+        android:layout_marginHorizontal="12dp" android:layout_marginVertical="4dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp"
+        android:paddingEnd="4dp" android:visibility="gone">
+
+        <TextView android:id="@+id/unavailableText" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textAppearance="@style/ArchiveNote" />
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/relinkSource"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minWidth="0dp" android:text="@string/unified_relink" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_weight="1"
         android:layout_width="match_parent"
         android:layout_height="0dp">
+
+        <ImageView android:id="@+id/unifiedWallpaper"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:importantForAccessibility="no" android:scaleType="centerCrop" android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
@@ -100,6 +115,12 @@
             android:visibility="gone" android:text="Loading sources…"
             android:textAppearance="@style/ArchiveNote" />
 
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/unifiedLatest" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_gravity="bottom|end"
+            android:layout_margin="12dp" android:contentDescription="@string/scroll_to_latest"
+            android:src="@drawable/ic_scroll_top" android:rotation="180"
+            android:visibility="gone" app:fabSize="mini" />
     </FrameLayout>
 
     <include android:id="@+id/composer" layout="@layout/chat_composer" />

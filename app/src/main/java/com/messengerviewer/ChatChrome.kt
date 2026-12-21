@@ -63,7 +63,10 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             bar.elevation = if (ig) 0f else dp(1).toFloat()
             bar.setOnClickListener(if (ig) View.OnClickListener { bar.showOverflowMenu() } else null)
         }
-        if (wa) bar.elevation = dp(1).toFloat()
+        if (wa) {
+            bar.elevation = dp(1).toFloat()
+            bar.setOnClickListener(null)
+        }
         bar.setSubtitleTextColor(subtitle)
         bar.overflowIcon = context.getDrawable(when {
             wa || ig -> R.drawable.chat_more

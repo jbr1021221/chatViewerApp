@@ -1,9 +1,11 @@
 package com.messengerviewer.unified
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ImageSpan
 import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -20,7 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
-import com.messengerviewer.ChatStylePreference
+import com.messengerviewer.isStandaloneWhatsAppEmoji
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.isWhatsAppDeletion
 import com.messengerviewer.isUnsentNotice
@@ -35,13 +37,13 @@ class UnifiedChatAdapter(
     private val onOpenImage: (String) -> Unit,
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit,
-    private val bubbleOverride: ChatPlatform? = null,
-    private val messengerChrome: Boolean,
+    var skin: ChatPlatform,
     private val onStarMenu: (UnifiedMessage) -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
     var searchQuery = ""
-    var sourceLabels: Map<String, String> = emptyMap()
+    var groupSources: Set<String> = emptySet()
+    var showSourceGlyph = false
     var starredIds: Set<String> = emptySet()
     var receivedName: String? = null
 
@@ -49,7 +51,11 @@ class UnifiedChatAdapter(
 
     override fun getItemViewType(position: Int): Int {
         return when (val item = getItem(position)) {
-            is UnifiedChatItem.DateHeader -> TYPE_DATE
+            is UnifiedChatItem.DateHeader -> when (skin) {
+                ChatPlatform.WHATSAPP -> TYPE_WHATSAPP_DATE
+                ChatPlatform.MESSENGER -> TYPE_DATE
+                ChatPlatform.INSTAGRAM -> TYPE_INSTAGRAM_DATE
+            }
             is UnifiedChatItem.SourceDivider -> TYPE_DIVIDER
             is UnifiedChatItem.MessageItem -> {
                 val sent = item.message.isSent
@@ -66,10 +72,10 @@ class UnifiedChatAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         fun inflate(res: Int) = LayoutInflater.from(parent.context).inflate(res, parent, false)
-        val holder = when (viewType) {
-            TYPE_DATE -> DateVH(inflate(
-                if (messengerChrome) R.layout.item_messenger_date_header else R.layout.item_date_header
-            ))
+        return when (viewType) {
+            TYPE_WHATSAPP_DATE -> DateVH(inflate(R.layout.item_wa_date_header))
+            TYPE_DATE -> DateVH(inflate(R.layout.item_messenger_date_header))
+            TYPE_INSTAGRAM_DATE -> DateVH(inflate(R.layout.item_date_header))
             TYPE_DIVIDER    -> DividerVH(inflate(R.layout.item_platform_divider))
             TYPE_AUDIO_SENT,
             TYPE_AUDIO_RECV -> AudioVH(inflate(R.layout.item_unified_audio))
@@ -84,23 +90,6 @@ class UnifiedChatAdapter(
                         else R.layout.item_unified_message_received)
             )
         }
-        val time = holder.itemView.findViewById<TextView>(R.id.tvTime)
-        (time?.parent as? LinearLayout)?.let { metadata ->
-            val badge = TextView(parent.context).apply {
-                id = R.id.unifiedSourceBadge
-                setSingleLine()
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                maxWidth = (148 * resources.displayMetrics.density).toInt()
-                textSize = 10f
-                val inset = (4 * resources.displayMetrics.density).toInt()
-                setPadding(inset, 0, inset, 0)
-                setBackgroundResource(R.drawable.archive_badge)
-            }
-            metadata.addView(badge, metadata.indexOfChild(time), LinearLayout.LayoutParams(-2, -2).apply {
-                marginEnd = (4 * parent.resources.displayMetrics.density).toInt()
-            })
-        }
-        return holder
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -108,12 +97,17 @@ class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row, bubbleOverride ?: ChatPlatform.MESSENGER)
-                    .separator(row.findViewById(R.id.tvDate), regularWeight = messengerChrome)
+                style(row).separator(row.findViewById(R.id.tvDate))
             }
-            is UnifiedChatItem.SourceDivider -> (row as TextView).text = item.label
+            is UnifiedChatItem.SourceDivider -> row.findViewById<TextView>(R.id.unifiedDividerLabel).apply {
+                text = item.label
+                style(row).separator(this, system = true)
+            }
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
+                val isWhatsApp = skin == ChatPlatform.WHATSAPP
+                val emoji = isWhatsApp && message.mediaType == UnifiedMediaType.NONE &&
+                    isStandaloneWhatsAppEmoji(message.textContent)
                 when (holder) {
                     is TextVH -> holder.bind(message)
                     is AudioVH -> holder.bind(message)
@@ -123,6 +117,8 @@ class UnifiedChatAdapter(
                 }
                 fun stacksWith(index: Int): Boolean {
                     val neighbor = (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.message ?: return false
+                    if (isWhatsApp && (emoji || (neighbor.mediaType == UnifiedMediaType.NONE &&
+                            isStandaloneWhatsAppEmoji(neighbor.textContent)))) return false
                     return neighbor.sourceId == message.sourceId && neighbor.isSent == message.isSent &&
                         neighbor.senderName == message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.timestamp, message.timestamp)
@@ -131,12 +127,14 @@ class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
                     isUnsentNotice(message.textContent, message.senderName))
-                val style = style(row, bubbleOverride ?: message.platform).forNotice(deleted)
+                val style = style(row).timelineNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
                 val stackedBelow = stacksWith(position + 1)
-                val skin = bubbleOverride ?: message.platform
-                row.findViewById<View>(R.id.tvAvatar)?.visibility =
-                    if (skin != ChatPlatform.WHATSAPP && stackedBelow) View.INVISIBLE else View.VISIBLE
+                row.findViewById<View>(R.id.tvAvatar)?.visibility = when {
+                    isWhatsApp -> View.GONE
+                    stackedBelow -> View.INVISIBLE
+                    else -> View.VISIBLE
+                }
                 val bubbleContent = when (message.mediaType) {
                     UnifiedMediaType.IMAGE, UnifiedMediaType.VIDEO -> ChatBubbleStyle.Content.VISUAL
                     UnifiedMediaType.AUDIO -> ChatBubbleStyle.Content.VOICE
@@ -146,39 +144,66 @@ class UnifiedChatAdapter(
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
-                val label = sourceLabels[message.sourceId] ?: message.platform.sourceName
-                row.findViewById<TextView>(R.id.unifiedSourceBadge)?.apply {
-                    val name = if (label.startsWith(message.platform.sourceName, ignoreCase = true)) label
-                        else "${message.platform.sourceName} · $label"
-                    text = if (message.id in starredIds) "★ $name" else name
-                    setTextColor(timestamp.currentTextColor)
-                    backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(timestamp.currentTextColor, 24))
+                timestamp.visibility = View.VISIBLE
+                if (message.mediaType == UnifiedMediaType.NONE) {
+                    timestamp.background = null
+                    timestamp.setPadding(0, 0, 0, 0)
+                    bubble.elevation = if (isWhatsApp) row.resources.displayMetrics.density else 0f
                 }
+                addSourceToTimestamp(timestamp, message)
                 row.setOnLongClickListener { onStarMenu(message); true }
                 bubble?.setOnLongClickListener { onStarMenu(message); true }
                 row.findViewById<TextView>(R.id.tvText)?.setOnLongClickListener { onStarMenu(message); true }
                 val hideSender = row.context.getSharedPreferences("settings", 0).getBoolean("hide_sender_name", false)
-                row.findViewById<TextView>(R.id.tvSenderName)?.let {
-                    if (stackedAbove || message.isSent || hideSender) it.visibility = View.GONE
+                val sender = row.findViewById<TextView>(R.id.tvSenderName)
+                sender?.let {
+                    if (stackedAbove || message.isSent || hideSender || (isWhatsApp && message.sourceId !in groupSources)) {
+                        it.visibility = View.GONE
+                    }
                     if (!message.isSent && receivedName != null) it.text = receivedName
+                    (it.layoutParams as? ViewGroup.MarginLayoutParams)?.let { margins ->
+                        val original = (it.getTag(R.id.unifiedSenderMargin) as? Int)
+                            ?: margins.marginStart.also { start -> it.setTag(R.id.unifiedSenderMargin, start) }
+                        val start = if (isWhatsApp) 0 else original
+                        if (margins.marginStart != start) {
+                            margins.marginStart = start
+                            it.layoutParams = margins
+                        }
+                    }
                     style.sender(it, false)
                     highlightChatMatches(it, searchQuery)
                 }
                 row.findViewById<TextView>(R.id.tvText)?.let {
+                    it.contentDescription = null
                     if (deleted && !isWhatsAppDeletion(message.textContent)) it.text = style.unsentLabel(message.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)
                     style.messageNotice(it, message.isSent, deleted, missedCall)
                     highlightChatMatches(it, searchQuery)
+                    (timestamp.parent as? LinearLayout)?.let { metadata ->
+                        (metadata.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                            val original = (metadata.getTag(R.id.unifiedTimeGravity) as? Int)
+                                ?: params.gravity.also { value -> metadata.setTag(R.id.unifiedTimeGravity, value) }
+                            val gravity = if (isWhatsApp) Gravity.END else original
+                            if (params.gravity != gravity) {
+                                params.gravity = gravity
+                                metadata.layoutParams = params
+                            }
+                        }
+                    }
+                    if (isWhatsApp && message.mediaType == UnifiedMediaType.NONE) {
+                        if (emoji) style.whatsappEmoji(bubble, it, timestamp)
+                        else style.whatsappTextTime(it, timestamp, sender, deleted)
+                    }
                 }
                 val reply = row.findViewById<View>(R.id.unifiedReply)
                 reply.visibility = if (message.reply == null) View.GONE else View.VISIBLE
                 message.reply?.let { source ->
-                    val sender = reply.findViewById<TextView>(R.id.unifiedReplySender)
+                    val quotedSender = reply.findViewById<TextView>(R.id.unifiedReplySender)
                     val quote = reply.findViewById<TextView>(R.id.unifiedReplyQuote)
-                    sender.text = source.senderName
+                    quotedSender.text = source.senderName
                     quote.text = source.content
-                    style.reply(reply, sender, quote, message.isSent)
+                    style.reply(reply, quotedSender, quote, message.isSent)
                 }
                 val reactions = row.findViewById<TextView>(R.id.unifiedReactions)
                 reactions.text = message.reactions.joinToString(" ")
@@ -197,8 +222,29 @@ class UnifiedChatAdapter(
         }
     }
 
-    private fun style(view: View, platform: ChatPlatform) =
-        styles.getOrPut(platform) { ChatBubbleStyle(view.context, ChatStylePreference.read(view.context).forSource(platform)) }
+    private fun style(view: View) = styles.getOrPut(skin) { ChatBubbleStyle(view.context, skin) }
+
+    private fun addSourceToTimestamp(timestamp: TextView, message: UnifiedMessage) {
+        val time = timestamp.text
+        val starred = message.id in starredIds
+        timestamp.contentDescription = if (showSourceGlyph) "${message.platform.sourceName} · $time" else null
+        if (!showSourceGlyph && !starred) return
+        timestamp.text = SpannableStringBuilder().apply {
+            if (starred) append("★ ")
+            if (showSourceGlyph) {
+                val icon = if (message.platform == ChatPlatform.WHATSAPP) R.drawable.ic_whatsapp else R.drawable.ic_messenger
+                val glyph = requireNotNull(timestamp.context.getDrawable(icon)).mutate()
+                val size = (12 * timestamp.resources.displayMetrics.density).toInt()
+                glyph.setBounds(0, 0, size, size)
+                glyph.setTint(ColorUtils.blendARGB(timestamp.currentTextColor, 0xFF75838D.toInt(), .35f))
+                val start = length
+                append(" ")
+                setSpan(ImageSpan(glyph, ImageSpan.ALIGN_BASELINE), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                append(" ")
+            }
+            append(time)
+        }
+    }
 
     // ── Date header ──────────────────────────────────────────────────────────
 
@@ -224,7 +270,7 @@ class UnifiedChatAdapter(
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
                     ?.uppercaseChar()?.toString() ?: "?"
-                style(itemView, bubbleOverride ?: msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
+                style(itemView).senderAvatar(it, initial, avatarColorFor(msg.senderName))
             }
             tvSenderName?.text = msg.senderName
             tvSenderName?.visibility = View.VISIBLE
@@ -427,6 +473,8 @@ class UnifiedChatAdapter(
 
     companion object {
         const val TYPE_DATE      = 1
+        const val TYPE_WHATSAPP_DATE = 19
+        const val TYPE_INSTAGRAM_DATE = 20
         const val TYPE_DIVIDER   = 2
         const val TYPE_TEXT_SENT = 3
         const val TYPE_TEXT_RECV = 4
