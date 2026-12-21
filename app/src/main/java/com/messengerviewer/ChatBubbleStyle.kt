@@ -64,12 +64,11 @@ internal class ChatBubbleStyle(
         ChatPlatform.MESSENGER -> R.color.chat_msg_accent
         ChatPlatform.INSTAGRAM -> R.color.chat_ig_accent
     })
-    private val gradientStart = color(if (messenger) R.color.chat_msg_grad_start else R.color.chat_ig_accent)
-    private val gradientEnd = color(if (messenger) R.color.chat_msg_grad_end else R.color.chat_ig_grad_end)
-    private val sentGradient = arrayOf(
-        intArrayOf(gradientStart, ColorUtils.blendARGB(gradientStart, gradientEnd, 0.65f)),
-        intArrayOf(gradientStart, gradientEnd),
-        intArrayOf(ColorUtils.blendARGB(gradientStart, gradientEnd, 0.35f), gradientEnd)
+    private val instagramGradient = intArrayOf(
+        color(R.color.archive_ig_magenta),
+        color(R.color.archive_ig_plum),
+        color(R.color.archive_ig_violet),
+        color(R.color.archive_ig_indigo)
     )
     private val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
 
@@ -88,7 +87,7 @@ internal class ChatBubbleStyle(
         content: Content = Content.TEXT
     ) {
         val bubbleRadius = if (!whatsApp && content == Content.VOICE) pillRadius else radius
-        val canStack = messenger && content == Content.TEXT
+        val canStack = !whatsApp && content == Content.TEXT
         val start = if (canStack && stackedAbove) smallRadius else bubbleRadius
         val end = if (canStack && stackedBelow) smallRadius else bubbleRadius
         val radii = if (sent) {
@@ -98,12 +97,16 @@ internal class ChatBubbleStyle(
         }
         view.background = when {
             !whatsApp && content == Content.VISUAL -> null
-            !whatsApp && sent -> ScrollGradient(row, sentGradient).apply {
+            platform == ChatPlatform.INSTAGRAM && sent -> ScrollGradient(row, instagramGradient).apply {
                 (row.parent as? RecyclerView)?.let(::update)
             }
             whatsApp && !stackedAbove -> BubbleTail(sent, if (sent) whatsappSent else received, tailWidth, tailHeight)
             else -> GradientDrawable().apply {
-                setColor(if (sent) whatsappSent else received)
+                setColor(when {
+                    !sent -> received
+                    messenger -> color(R.color.archive_msg_sent)
+                    else -> whatsappSent
+                })
             }
         }?.apply { cornerRadii = radii }
 
@@ -127,7 +130,8 @@ internal class ChatBubbleStyle(
     }
 
     fun body(view: TextView, sent: Boolean, linkify: Boolean = false, missedCall: Boolean = false) {
-        TextViewCompat.setTextAppearance(view, if (whatsApp) R.style.TextAppearance_Stitch_BodyWa else R.style.TextAppearance_Stitch_BodyMsg)
+        TextViewCompat.setTextAppearance(view, if (whatsApp) R.style.TextAppearance_Stitch_BodyWa
+            else R.style.TextAppearance_Archive_Bubble)
         view.setTextColor(if (missedCall) color(R.color.stitch_wa_missed_red) else textColor(sent))
         view.setLinkTextColor(if (!whatsApp && sent) white else linkAccent)
         view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
@@ -199,13 +203,19 @@ internal class ChatBubbleStyle(
     fun reply(container: View, senderLabel: TextView?, quote: TextView?, sent: Boolean) {
         container.background = rounded(
             if (whatsApp) color(R.color.stitch_wa_quote)
+            else if (platform == ChatPlatform.INSTAGRAM) color(R.color.chat_ig_bubble_in)
             else if (sent) 0x33FFFFFF else color(R.color.stitch_surface_container_high),
             smallRadius
         )
-        senderLabel?.let { sender(it, sent) }
+        senderLabel?.let {
+            if (platform == ChatPlatform.INSTAGRAM) {
+                TextViewCompat.setTextAppearance(it, R.style.TextAppearance_Stitch_LabelSm)
+                it.setTextColor(secondary)
+            } else sender(it, sent)
+        }
         quote?.let {
             TextViewCompat.setTextAppearance(it, R.style.TextAppearance_Stitch_BodySm)
-            it.setTextColor(textColor(sent))
+            it.setTextColor(if (platform == ChatPlatform.INSTAGRAM) secondary else textColor(sent))
             it.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
         }
     }
@@ -232,6 +242,10 @@ internal class ChatBubbleStyle(
 
     fun separator(view: TextView, system: Boolean = false) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
+        if (!whatsApp) {
+            view.textSize = if (messenger) 14f else 13f
+            view.setAllCaps(!messenger && !system)
+        }
         view.setTextColor(when {
             !whatsApp -> secondary
             system -> color(R.color.chat_on_system_chip)
@@ -298,8 +312,8 @@ internal class ChatBubbleStyle(
 
     private class ScrollGradient(
         private val row: View,
-        private val palette: Array<IntArray>
-    ) : GradientDrawable(Orientation.TL_BR, palette.first()) {
+        private val palette: IntArray
+    ) : GradientDrawable(Orientation.TOP_BOTTOM, intArrayOf(palette.first(), palette[1])) {
         private var fraction = -1f
 
         fun update(viewport: RecyclerView) {
@@ -307,9 +321,14 @@ internal class ChatBubbleStyle(
                 (viewport.height - viewport.paddingTop - viewport.paddingBottom).coerceAtLeast(1)).coerceIn(0f, 1f)
             if (next == fraction) return
             fraction = next
-            val segment = if (fraction < 0.5f) 0 else 1
-            val local = fraction * 2f - segment
-            colors = IntArray(2) { ColorUtils.blendARGB(palette[segment][it], palette[segment + 1][it], local) }
+            val halfBubble = row.height.toFloat() / (2 * viewport.height.coerceAtLeast(1))
+            colors = intArrayOf(colorAt(fraction - halfBubble), colorAt(fraction + halfBubble))
+        }
+
+        private fun colorAt(position: Float): Int {
+            val index = position.coerceIn(0f, 1f) * palette.lastIndex
+            val start = index.toInt().coerceAtMost(palette.lastIndex - 1)
+            return ColorUtils.blendARGB(palette[start], palette[start + 1], index - start)
         }
     }
 

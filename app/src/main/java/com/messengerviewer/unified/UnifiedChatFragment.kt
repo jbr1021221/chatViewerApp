@@ -41,7 +41,8 @@ class UnifiedChatFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
-        val skin = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
+        val selection = ChatStylePreference.read(requireContext())
+        val skin = selection.forSource(ChatPlatform.MESSENGER)
         val chrome = ChatChrome(requireContext(), skin)
         chrome.wallpaper(binding.recyclerView)
         chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
@@ -52,7 +53,11 @@ class UnifiedChatFragment : Fragment() {
             currentPlayingUri = { viewModel.currentPlayingUri.value },
             onOpenImage = { openImage(it) },
             onOpenVideo = { openVideo(it) },
-            onOpenDocument = { openDocument(it) }
+            onOpenDocument = { openDocument(it) },
+            bubbleOverride = when (selection) {
+                ChatStylePreference.MESSENGER, ChatStylePreference.INSTAGRAM -> skin
+                else -> null
+            }
         )
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = adapter

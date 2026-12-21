@@ -141,8 +141,19 @@ class WhatsAppChatAdapter(
                 val deleted = media == WhatsAppMediaType.NONE &&
                     isUnsentNotice(item.message.textContent, item.message.senderName)
                 val bubbleStyle = style.forNotice(deleted)
-                bubbleStyle.bubble(row, row.findViewById(R.id.bubbleContainer), item.isSent, stackedAbove,
-                    stacksWith(position + 1), bubbleContent)
+                val bubble = row.findViewById<View>(R.id.bubbleContainer)
+                val stackedBelow = stacksWith(position + 1)
+                bubbleStyle.bubble(row, bubble, item.isSent, stackedAbove, stackedBelow, bubbleContent)
+                if (chatPlatform != ChatPlatform.WHATSAPP) {
+                    row.findViewById<TextView>(R.id.archiveSenderAvatar)?.let { avatar ->
+                        val initial = item.message.senderName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                        style.senderAvatar(avatar, initial, avatarColorFor(item.message.senderName))
+                        avatar.visibility = if (stackedBelow) View.INVISIBLE else View.VISIBLE
+                        val params = bubble.layoutParams as FrameLayout.LayoutParams
+                        params.marginStart = (42 * row.resources.displayMetrics.density).toInt()
+                        bubble.layoutParams = params
+                    }
+                }
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
                     if (deleted && !isWhatsAppDeletion(text.text)) text.text = bubbleStyle.unsentLabel(item.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)

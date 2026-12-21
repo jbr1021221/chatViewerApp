@@ -198,4 +198,9 @@
     <color name="chat_ig_bubble_in">#EFEFEF</color>
     <color name="chat_ig_on_bubble_in">#000000</color>
     <color name="chat_ig_divider">#DBDBDB</color>
+    <color name="archive_msg_sent">#283BB8</color>
+    <color name="archive_ig_magenta">#AD247D</color>
+    <color name="archive_ig_plum">#8C30A7</color>
+    <color name="archive_ig_violet">#6638C8</color>
+    <color name="archive_ig_indigo">#4446BD</color>
 </resources>

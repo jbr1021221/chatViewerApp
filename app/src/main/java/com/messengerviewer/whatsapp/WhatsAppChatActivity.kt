@@ -67,6 +67,7 @@ class WhatsAppChatActivity : AppCompatActivity() {
         chrome.toolbar(this, binding.toolbar)
         binding.tvToolbarName.setTextColor(chrome.title)
         binding.tvToolbarSub.setTextColor(chrome.subtitle)
+        binding.tvToolbarSub.visibility = if (chrome.showsSubtitle) android.view.View.VISIBLE else android.view.View.GONE
         fileUri = intent.getStringExtra("file_uri")?.let(Uri::parse) ?: run { finish(); return }
         val folder = (chatPreferences.getString("media:$fileUri", null) ?: intent.getStringExtra("folder_uri"))
             ?.takeIf { it.isNotEmpty() }?.let(Uri::parse)

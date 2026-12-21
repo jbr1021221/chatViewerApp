@@ -81,7 +81,7 @@ class UnifiedChatActivity : AppCompatActivity() {
             ?: run { finish(); return }
         binding.toolbar.logo = chrome.avatar(profile.displayName)
         supportActionBar?.title = profile.displayName
-        supportActionBar?.subtitle = getString(R.string.person_unified_timeline)
+        supportActionBar?.subtitle = if (chrome.showsSubtitle) getString(R.string.person_unified_timeline) else null
 
         if (profile != lastLoadedProfile) {
             lastLoadedProfile = profile

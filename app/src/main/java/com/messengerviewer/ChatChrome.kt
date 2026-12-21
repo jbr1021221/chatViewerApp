@@ -35,6 +35,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     private fun tone(whatsapp: Int, messenger: Int, instagram: Int) =
         context.getColor(if (wa) whatsapp else if (ig) instagram else messenger)
 
+    val showsSubtitle = wa || ig
     val surface = tone(R.color.chat_wallpaper, R.color.chat_msg_surface, R.color.chat_ig_surface)
     val header = tone(R.color.chat_header, R.color.chat_msg_header, R.color.chat_ig_surface)
     val title = tone(R.color.chat_on_header, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
@@ -52,6 +53,10 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
         bar.setTitleTextAppearance(context, R.style.ChatHeaderTitle)
         bar.setSubtitleTextAppearance(context, R.style.ChatHeaderSubtitle)
         bar.setTitleTextColor(title)
+        if (!wa) {
+            bar.elevation = if (ig) 0f else dp(1).toFloat()
+            bar.setOnClickListener(if (ig) View.OnClickListener { bar.showOverflowMenu() } else null)
+        }
         bar.setSubtitleTextColor(subtitle)
         bar.overflowIcon = context.getDrawable(if (wa || ig) R.drawable.chat_more else R.drawable.chat_info)
             ?.mutate()?.apply { setTint(action) }
@@ -61,9 +66,6 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     }
 
     fun avatar(name: String): Drawable {
-        if (skin == ChatPlatform.MESSENGER) {
-            return requireNotNull(context.getDrawable(R.drawable.messenger_default_avatar))
-        }
         val size = context.resources.getDimensionPixelSize(R.dimen.chat_avatar)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -81,8 +83,8 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     }
 
     fun addCallDecorations(menu: Menu) {
-        val icons = if (wa) listOf(R.drawable.chat_video, R.drawable.chat_call)
-            else listOf(R.drawable.chat_call, R.drawable.chat_video)
+        if (!wa) return
+        val icons = listOf(R.drawable.chat_video, R.drawable.chat_call)
         for (icon in icons) {
             menu.add(R.id.chatDecorations, icon, 0, "").apply {
                 setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -136,7 +138,13 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
         inputPill.backgroundTintList = ColorStateList.valueOf(panel)
         searchInput.setTextColor(text)
         searchInput.setHintTextColor(muted)
-        if (ig) searchInput.setHint(R.string.chat_instagram_hint)
+        if (!wa) {
+            searchInput.setHint(R.string.search_archived_messages)
+            searchInput.setTextSize(16f)
+            searchInput.minHeight = dp(46)
+            root.setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+            inputPill.setPaddingRelative(dp(6), 0, dp(8), 0)
+        }
         val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
         when (skin) {
             ChatPlatform.WHATSAPP -> {
@@ -145,18 +153,8 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
                 insideEnd.addView(decoration(R.drawable.chat_camera, muted))
                 endAction.background = circle
             }
-            ChatPlatform.MESSENGER -> {
-                leading.addView(decoration(R.drawable.chat_plus, accent))
-                leading.addView(decoration(R.drawable.chat_camera, accent))
-                leading.addView(decoration(R.drawable.chat_gallery, accent))
-                leading.addView(decoration(R.drawable.ic_archive_mic, accent))
-                insideEnd.addView(decoration(R.drawable.chat_smile, accent))
-            }
-            ChatPlatform.INSTAGRAM -> {
-                insideStart.addView(decoration(R.drawable.chat_camera, Color.WHITE, 38).apply { background = circle })
-                insideEnd.addView(decoration(R.drawable.ic_archive_mic, text))
-                insideEnd.addView(decoration(R.drawable.chat_gallery, text))
-                insideEnd.addView(decoration(R.drawable.chat_sticker, text))
+            ChatPlatform.MESSENGER, ChatPlatform.INSTAGRAM -> {
+                insideStart.addView(decoration(R.drawable.ic_archive_search, accent))
             }
         }
         searchResults.searchMatchCount.setTextColor(text)
@@ -180,17 +178,21 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
         searchInput.setOnEditorActionListener { _, id, _ ->
             if (id == EditorInfo.IME_ACTION_SEARCH) { submit(); true } else false
         }
-        endAction.setOnClickListener { submit() }
+        endAction.setOnClickListener {
+            if (wa) submit() else searchResults.searchNextMatch.performClick()
+        }
         fun update(typing: Boolean) {
-            endAction.isVisible = !ig || typing
+            endAction.isVisible = wa || typing
             endAction.isEnabled = typing
             endAction.isClickable = typing
             endAction.isFocusable = typing
             endAction.importantForAccessibility = if (typing) View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 else View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            endAction.contentDescription = if (typing) context.getString(R.string.search_archived_messages) else null
+            endAction.contentDescription = if (typing) context.getString(
+                if (wa) R.string.search_archived_messages else R.string.search_next_match
+            ) else null
             endAction.setImageResource(when {
-                typing -> R.drawable.chat_send
+                typing -> if (wa) R.drawable.chat_send else R.drawable.ic_archive_next
                 wa -> R.drawable.ic_archive_mic
                 else -> R.drawable.chat_like
             })

@@ -179,4 +179,9 @@
     <style name="ChatHeaderSubtitle" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">12sp</item>
     </style>
+    <style name="TextAppearance.Archive.Bubble" parent="TextAppearance.Stitch.BodyMsg">
+        <item name="android:textSize">17sp</item>
+        <item name="android:lineHeight">22sp</item>
+        <item name="lineHeight">22sp</item>
+    </style>
 </resources>

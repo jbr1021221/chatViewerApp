@@ -156,7 +156,8 @@ class MainActivity : AppCompatActivity() {
         }
         binding.toolbar.logo = if (hideParticipant) null else chrome.avatar(title)
         supportActionBar?.title = title
-        supportActionBar?.subtitle = resources.getQuantityString(R.plurals.archived_message_count, count, count)
+        supportActionBar?.subtitle = if (chrome.showsSubtitle)
+            resources.getQuantityString(R.plurals.archived_message_count, count, count) else null
     }
 
     private fun applyTheme() {

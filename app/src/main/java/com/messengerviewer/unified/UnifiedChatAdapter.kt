@@ -32,7 +32,8 @@ class UnifiedChatAdapter(
     private val currentPlayingUri: () -> String?,
     private val onOpenImage: (String) -> Unit,
     private val onOpenVideo: (String) -> Unit,
-    private val onOpenDocument: (String) -> Unit
+    private val onOpenDocument: (String) -> Unit,
+    private val bubbleOverride: ChatPlatform? = null
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
     var searchQuery = ""
@@ -81,7 +82,7 @@ class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row, ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
+                style(row, bubbleOverride ?: ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
             }
             is UnifiedChatItem.PlatformDivider -> Unit
             is UnifiedChatItem.MessageItem -> {
@@ -103,14 +104,18 @@ class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
                     isUnsentNotice(message.textContent, message.senderName))
-                val style = style(row, message.platform).forNotice(deleted)
+                val style = style(row, bubbleOverride ?: message.platform).forNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
+                val stackedBelow = stacksWith(position + 1)
+                val skin = bubbleOverride ?: message.platform
+                row.findViewById<View>(R.id.tvAvatar)?.visibility =
+                    if (skin != ChatPlatform.WHATSAPP && stackedBelow) View.INVISIBLE else View.VISIBLE
                 val bubbleContent = when (message.mediaType) {
                     UnifiedMediaType.IMAGE, UnifiedMediaType.VIDEO -> ChatBubbleStyle.Content.VISUAL
                     UnifiedMediaType.AUDIO -> ChatBubbleStyle.Content.VOICE
                     else -> ChatBubbleStyle.Content.TEXT
                 }
-                style.bubble(row, bubble, message.isSent, stackedAbove, stacksWith(position + 1), bubbleContent)
+                style.bubble(row, bubble, message.isSent, stackedAbove, stackedBelow, bubbleContent)
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
@@ -179,7 +184,7 @@ class UnifiedChatAdapter(
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
                     ?.uppercaseChar()?.toString() ?: "?"
-                style(itemView, msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
+                style(itemView, bubbleOverride ?: msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
             }
             tvSenderName?.text = msg.senderName
             tvSenderName?.visibility = View.VISIBLE
