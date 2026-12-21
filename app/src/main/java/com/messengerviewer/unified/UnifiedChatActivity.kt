@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.messengerviewer.ChatChrome
@@ -22,6 +23,11 @@ class UnifiedChatActivity : AppCompatActivity() {
     private var chatFragment: UnifiedChatFragment? = null
     private var currentProfileId: String = ""
     private var lastLoadedProfile: PersonProfile? = null
+    private val editProfile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK && result.data?.getBooleanExtra(EditPersonActivity.EXTRA_FORCE_RELOAD, false) == true) {
+            loadCurrentProfile(force = true)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +65,9 @@ class UnifiedChatActivity : AppCompatActivity() {
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(Menu.NONE, MENU_EDIT, Menu.NONE, "Edit sources")
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.add(Menu.NONE, MENU_DATE, Menu.NONE, "Jump to date").setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.add(Menu.NONE, MENU_SHARED, Menu.NONE, "Shared items").setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.add(Menu.NONE, MENU_STARRED, Menu.NONE, "Starred").setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         return true
     }
 
@@ -66,26 +75,31 @@ class UnifiedChatActivity : AppCompatActivity() {
         return when (item.itemId) {
             android.R.id.home -> { finish(); true }
             MENU_SEARCH -> { chatFragment?.toggleSearch(); true }
-            MENU_EDIT -> {
-                startActivity(Intent(this, EditPersonActivity::class.java).apply {
-                    putExtra(EditPersonActivity.EXTRA_PROFILE_ID, currentProfileId)
-                })
-                true
-            }
+            MENU_EDIT -> { editSources(); true }
+            MENU_DATE -> { chatFragment?.showDates(); true }
+            MENU_SHARED -> { chatFragment?.showShared(); true }
+            MENU_STARRED -> { chatFragment?.showStarred(); true }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
-    private fun loadCurrentProfile() {
+    internal fun editSources(sourceId: String? = null) {
+        editProfile.launch(Intent(this, EditPersonActivity::class.java).apply {
+            putExtra(EditPersonActivity.EXTRA_PROFILE_ID, currentProfileId)
+            if (sourceId != null) putExtra(EditPersonActivity.EXTRA_RELINK_SOURCE, sourceId)
+        })
+    }
+
+    private fun loadCurrentProfile(force: Boolean = false) {
         val profile = PersonProfileStore.getAll(this).find { it.id == currentProfileId }
             ?: run { finish(); return }
         binding.toolbar.logo = chrome.avatar(profile.displayName)
         supportActionBar?.title = profile.displayName
         supportActionBar?.subtitle = if (chrome.showsSubtitle) getString(R.string.person_unified_timeline) else null
 
-        if (profile != lastLoadedProfile) {
+        if (force || profile != lastLoadedProfile) {
             lastLoadedProfile = profile
-            viewModel.loadProfile(this, profile)
+            if (force || viewModel.currentProfile.value != profile) viewModel.loadProfile(this, profile)
         }
     }
 
@@ -93,5 +107,8 @@ class UnifiedChatActivity : AppCompatActivity() {
         const val EXTRA_PROFILE_ID = "extra_profile_id"
         private const val MENU_SEARCH = 1
         private const val MENU_EDIT = 2
+        private const val MENU_DATE = 3
+        private const val MENU_SHARED = 4
+        private const val MENU_STARRED = 5
     }
 }

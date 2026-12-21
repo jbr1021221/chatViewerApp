@@ -15,13 +15,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 enum class UnifiedLoadingState { IDLE, LOADING, SUCCESS, ERROR }
@@ -29,40 +31,89 @@ enum class UnifiedLoadingState { IDLE, LOADING, SUCCESS, ERROR }
 class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
 
     val allMessages = MutableLiveData<List<UnifiedMessage>>()
-    val chatItems = MutableLiveData<List<UnifiedChatItem>>()
-    val activePlatformFilter = MutableLiveData<ChatPlatform?>(null)
+    internal val timeline = MutableLiveData(UnifiedTimeline())
+    val unavailableSources = MutableLiveData<List<UnifiedSource>>(emptyList())
+    val sourcesRemaining = MutableLiveData(0)
+    val starred = MutableLiveData<Set<String>>(emptySet())
+    internal var filter: UnifiedFilter = UnifiedFilter.All
+        private set
     val loadingState = MutableLiveData(UnifiedLoadingState.IDLE)
     val currentPlayingUri = MutableLiveData<String?>()
     val currentProfile = MutableLiveData<PersonProfile?>()
 
     private var mediaPlayer: MediaPlayer? = null
-    private var searchQuery = ""
+    internal var searchQuery = ""
+        private set
 
     private var loadJob: Job? = null
+    private var filterJob: Job? = null
+    private val starPrefs by lazy { getApplication<Application>().getSharedPreferences("unified_stars", Context.MODE_PRIVATE) }
+
+    private data class SourceResult(val index: Int, val messages: List<UnifiedMessage>?)
 
     fun loadProfile(context: Context, profile: PersonProfile) {
+        val newPerson = currentProfile.value?.id != profile.id
         loadJob?.cancel()
+        filterJob?.cancel()
+        if (newPerson) {
+            filter = UnifiedFilter.All
+            searchQuery = ""
+            allMessages.value = emptyList()
+            timeline.value = UnifiedTimeline()
+        }
+        val sources = profile.sources.orEmpty()
+        if (filter is UnifiedFilter.Source && sources.none { it.id == (filter as UnifiedFilter.Source).id } ||
+            filter is UnifiedFilter.Platform && sources.none { it.platform == (filter as UnifiedFilter.Platform).platform }) {
+            filter = UnifiedFilter.All
+        }
         currentProfile.value = profile
+        starred.value = starPrefs.getStringSet(profile.id, emptySet()).orEmpty().toSet()
+        unavailableSources.value = emptyList()
+        sourcesRemaining.value = sources.size
         loadingState.value = UnifiedLoadingState.LOADING
-        loadJob = viewModelScope.launch(Dispatchers.IO) {
-            val messages = mutableListOf<UnifiedMessage>()
-            for (source in profile.sources.orEmpty()) {
-                ensureActive()
-                try {
-                    messages.addAll(readSource(context, profile.displayName, source) { ensureActive() })
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "Could not load a ${source.platform} source (${e.javaClass.simpleName})")
-                }
-            }
 
-            // The stable sort preserves source order and the original row order when times match.
-            messages.sortBy { it.timestamp }
-            ensureActive()
-            allMessages.postValue(messages)
-            applyFilters(messages, activePlatformFilter.value, searchQuery)
-            loadingState.postValue(UnifiedLoadingState.SUCCESS)
+        val application = context.applicationContext
+        loadJob = viewModelScope.launch {
+            coroutineScope {
+                val workers = Semaphore(3)
+                val complete = Channel<SourceResult>(Channel.UNLIMITED)
+                val batches = MutableList(sources.size) { emptyList<UnifiedMessage>() }
+                val unavailable = mutableSetOf<Int>()
+                sources.forEachIndexed { index, source ->
+                    launch(Dispatchers.IO) {
+                        workers.withPermit {
+                            val rows = try {
+                                readSource(application, profile.displayName, source) { ensureActive() }.sortedBy { it.timestamp }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Could not load a ${source.platform} source (${e.javaClass.simpleName})")
+                                null
+                            }
+                            complete.send(SourceResult(index, rows))
+                        }
+                    }
+                }
+                repeat(sources.size) {
+                    val result = complete.receive()
+                    if (result.messages == null) {
+                        unavailable.add(result.index)
+                        unavailableSources.value = sources.filterIndexed { index, _ -> index in unavailable }
+                    } else batches[result.index] = result.messages
+                    sourcesRemaining.value = sources.size - it - 1
+                    if (result.messages != null || it == sources.lastIndex) {
+                        allMessages.value = withContext(Dispatchers.Default) { mergeUnifiedSources(batches) }
+                        updateTimeline()
+                    }
+                }
+                if (sources.isEmpty()) {
+                    allMessages.value = emptyList()
+                    updateTimeline()
+                }
+                complete.close()
+                loadingState.value = if (sources.isNotEmpty() && unavailable.size == sources.size)
+                    UnifiedLoadingState.ERROR else UnifiedLoadingState.SUCCESS
+            }
         }
     }
 
@@ -158,14 +209,51 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun filterByPlatform(platform: ChatPlatform?) {
-        activePlatformFilter.value = platform
-        applyFilters(allMessages.value ?: return, platform, searchQuery)
+    internal fun selectFilter(selection: UnifiedFilter) {
+        if (selection == filter) return
+        filter = selection
+        updateTimeline()
     }
 
     fun searchMessages(query: String) {
-        searchQuery = query
-        applyFilters(allMessages.value ?: return, activePlatformFilter.value, query)
+        val trimmed = query.trim()
+        if (trimmed == searchQuery) return
+        searchQuery = trimmed
+        updateTimeline()
+    }
+
+    private fun updateTimeline() {
+        val profile = currentProfile.value ?: return
+        val rows = allMessages.value.orEmpty()
+        val selection = filter
+        val query = searchQuery
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch {
+            timeline.value = withContext(Dispatchers.Default) {
+                buildUnifiedTimeline(rows, profile.sources.orEmpty(), profile.removeDuplicates, query, selection) {
+                    ensureActive()
+                }
+            }
+        }
+    }
+
+    fun toggleStar(id: String) {
+        val profile = currentProfile.value ?: return
+        val updated = starred.value.orEmpty().toMutableSet()
+        if (!updated.add(id)) updated.remove(id)
+        starPrefs.edit().putStringSet(profile.id, updated).apply()
+        starred.value = updated.toSet()
+    }
+
+    fun starredMessages(): List<UnifiedMessage> {
+        val rows = allMessages.value.orEmpty()
+        val own = starred.value.orEmpty()
+        val legacy = if (sourcesRemaining.value == 0)
+            getApplication<Application>().getSharedPreferences("starred_messages", Context.MODE_PRIVATE)
+                .getStringSet("timestamps", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+            else emptySet()
+        val legacyIds = legacyUnifiedStars(rows, legacy)
+        return rows.filter { it.id in own || it.id in legacyIds }
     }
 
     fun playAudio(uri: Uri) {
@@ -205,13 +293,6 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         super.onCleared()
         stopAudio()
-    }
-
-    private fun applyFilters(all: List<UnifiedMessage>, platform: ChatPlatform?, query: String) {
-        val filtered = all
-            .filter { platform == null || it.platform == platform }
-            .filter { query.isEmpty() || it.textContent?.contains(query, ignoreCase = true) == true }
-        chatItems.postValue(buildChatItems(filtered))
     }
 
     private fun detectWaOwner(senders: Sequence<String>, contactName: String): String {
@@ -282,32 +363,6 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         } catch (_: Exception) {
             name
         }
-
-    private fun buildChatItems(messages: List<UnifiedMessage>): List<UnifiedChatItem> {
-        val items = mutableListOf<UnifiedChatItem>()
-        var lastDate = ""
-        var lastPlatform: ChatPlatform? = null
-        val dateFmt = SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
-
-        messages.forEach { msg ->
-            val dateStr = dateFmt.format(Date(msg.timestamp))
-            if (dateStr != lastDate) {
-                items.add(UnifiedChatItem.DateHeader(dateStr))
-                lastDate = dateStr
-            }
-            if (lastPlatform != null && lastPlatform != msg.platform) {
-                val (label, color) = when (msg.platform) {
-                    ChatPlatform.WHATSAPP -> "Continued on WhatsApp" to "#25D366"
-                    ChatPlatform.MESSENGER -> "Continued on Messenger" to "#0084FF"
-                    ChatPlatform.INSTAGRAM -> "Continued on Instagram" to "#C13584"
-                }
-                items.add(UnifiedChatItem.PlatformDivider(label, color))
-            }
-            lastPlatform = msg.platform
-            items.add(UnifiedChatItem.MessageItem(msg))
-        }
-        return items
-    }
 
     companion object {
         private const val TAG = "UnifiedChat"

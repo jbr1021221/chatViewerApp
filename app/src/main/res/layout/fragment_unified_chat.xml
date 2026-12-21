@@ -54,6 +54,16 @@
         </LinearLayout>
     </HorizontalScrollView>
 
+    <TextView android:id="@+id/loadingSources" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center"
+        android:paddingVertical="6dp" android:visibility="gone"
+        android:text="Loading sources…" android:textAppearance="@style/ArchiveNote" />
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/unavailableSources"
+        style="@style/ArchiveSecondary" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginHorizontal="8dp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_weight="1"
         android:layout_width="match_parent"
@@ -66,29 +76,6 @@
             android:paddingHorizontal="4dp"
             android:paddingBottom="12dp"
             android:clipToPadding="false" />
-
-        <!-- Loading indicator -->
-        <LinearLayout
-            android:id="@+id/layoutLoading"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Loading messages..."
-                android:textSize="14sp"
-                android:textColor="@color/stitch_on_surface_variant"
-                android:layout_marginTop="12dp" />
-
-        </LinearLayout>
 
         <!-- Empty state -->
         <LinearLayout

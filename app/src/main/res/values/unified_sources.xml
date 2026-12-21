@@ -1,0 +1,7 @@
+<resources>
+    <item name="unifiedSourceBadge" type="id" />
+    <plurals name="unified_unavailable_sources">
+        <item quantity="one">%d source unavailable. Tap to relink</item>
+        <item quantity="other">%d sources unavailable. Tap to relink</item>
+    </plurals>
+</resources>

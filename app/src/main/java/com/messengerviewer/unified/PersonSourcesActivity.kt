@@ -20,6 +20,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.text.DateFormat
 import java.util.Date
 import java.util.UUID
@@ -30,9 +32,11 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
     private val sources = mutableListOf<UnifiedSource>()
     private val details = mutableMapOf<String, Pair<String, UnifiedSourceSummary?>>()
     private val inFlight = mutableSetOf<String>()
+    private val summaryWorkers = Semaphore(3)
     private var pendingSourceId: String? = null
     private var pendingPlatform: ChatPlatform? = null
     private var extraFolder = false
+    private var refreshedSameExport = false
     private val gson = Gson()
     private val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
 
@@ -49,6 +53,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
             exportUri = uri.toString(),
             label = defaultLabel(platform)
         )
+        refreshedSameExport = refreshedSameExport || old?.exportUri == source.exportUri
         details.remove(source.id)
         replace(source)
         if (old == null) chooseMe(source)
@@ -72,6 +77,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         pendingSourceId = savedInstanceState?.getString("pendingId")
         pendingPlatform = savedInstanceState?.getString("pendingPlatform")?.let(ChatPlatform::valueOf)
         extraFolder = savedInstanceState?.getBoolean("extraFolder") ?: false
+        refreshedSameExport = savedInstanceState?.getBoolean("refreshExport") ?: false
         binding = ActivityPersonSourcesBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
@@ -79,6 +85,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         supportActionBar?.title = if (profileId == null) "New person" else "Edit person"
         binding.personName.setText(profile.displayName)
         binding.removeDuplicates.isChecked = profile.removeDuplicates
+        binding.useDisplayName.isChecked = profile.useDisplayNameForReceived
         binding.addSource.setOnClickListener {
             MaterialAlertDialogBuilder(this).setTitle("Add source")
                 .setItems(arrayOf("Messenger JSON", "WhatsApp TXT")) { _, which ->
@@ -90,7 +97,10 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
             when {
                 next.displayName.isBlank() -> binding.personName.error = "Enter a display name"
                 sources.isEmpty() -> toast("Add at least one source")
-                PersonProfileStore.save(this, next) -> { setResult(RESULT_OK); finish() }
+                PersonProfileStore.save(this, next) -> {
+                    setResult(RESULT_OK, Intent().putExtra(EditPersonActivity.EXTRA_FORCE_RELOAD, refreshedSameExport))
+                    finish()
+                }
                 else -> toast("Could not save profile")
             }
         }
@@ -117,13 +127,15 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         outState.putString("pendingId", pendingSourceId)
         outState.putString("pendingPlatform", pendingPlatform?.name)
         outState.putBoolean("extraFolder", extraFolder)
+        outState.putBoolean("refreshExport", refreshedSameExport)
         super.onSaveInstanceState(outState)
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
     private fun draft() = profile.copy(displayName = binding.personName.text.toString().trim(),
-        sources = sources.toList(), removeDuplicates = binding.removeDuplicates.isChecked)
+        sources = sources.toList(), removeDuplicates = binding.removeDuplicates.isChecked,
+        useDisplayNameForReceived = binding.useDisplayName.isChecked)
 
     private fun selectFile(platform: ChatPlatform, id: String? = null) {
         pendingSourceId = id
@@ -159,13 +171,13 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
     }
 
     private suspend fun readDetails(source: UnifiedSource): Pair<String, UnifiedSourceSummary?> =
-        withContext(Dispatchers.IO) {
+        summaryWorkers.withPermit { withContext(Dispatchers.IO) {
             val name = sourceFileName(Uri.parse(source.exportUri))
             val summary = try { inspectSource(source) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
             name to summary
-        }
+        } }
 
     private fun render() {
         binding.sourceRows.removeAllViews()

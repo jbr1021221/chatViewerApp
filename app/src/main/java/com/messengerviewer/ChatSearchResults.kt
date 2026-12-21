@@ -22,12 +22,14 @@ internal class ChatSearchResults(private val bar: View, private val list: Recycl
         next.setOnClickListener { move(1) }
     }
 
-    fun show(query: String, matchingPositions: List<Int>) {
+    val selectedIndex: Int get() = selected
+
+    fun show(query: String, matchingPositions: List<Int>, selectedIndex: Int = 0, scroll: Boolean = true) {
         positions = matchingPositions
-        selected = 0
+        selected = selectedIndex.coerceIn(0, positions.lastIndex.coerceAtLeast(0))
         bar.isVisible = query.isNotBlank()
         render()
-        if (bar.isVisible && positions.isNotEmpty()) list.scrollToPosition(positions.first())
+        if (scroll && bar.isVisible && positions.isNotEmpty()) list.scrollToPosition(positions[selected])
     }
 
     fun first() {

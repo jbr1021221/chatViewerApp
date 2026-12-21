@@ -44,12 +44,13 @@ data class PersonProfile(
     val messengerMediaFolderUri: String? = null, // dedicated media folder (separate export)
     val createdAt: Long = System.currentTimeMillis(),
     val removeDuplicates: Boolean = false,
-    // V1 and the fixed-field editor can construct a profile before it has a source list.
+    val useDisplayNameForReceived: Boolean = false,
+    // Old profiles have no source list until migrated.
     val sources: List<UnifiedSource>? = null
 )
 
 sealed class UnifiedChatItem {
     data class DateHeader(val dateLabel: String) : UnifiedChatItem()
-    data class PlatformDivider(val label: String, val colorHex: String) : UnifiedChatItem()
+    data class SourceDivider(val label: String, val nextMessageId: String) : UnifiedChatItem()
     data class MessageItem(val message: UnifiedMessage) : UnifiedChatItem()
 }

@@ -46,6 +46,10 @@
                 android:textAppearance="@style/ArchiveNote"
                 android:text="WhatsApp timestamps may have only minute precision. Identical quick messages may be hidden when this is on." />
 
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/useDisplayName"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Show display name for received messages" />
+
             <com.google.android.material.button.MaterialButton android:id="@+id/save"
                 style="@style/ArchiveAction" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="20dp"

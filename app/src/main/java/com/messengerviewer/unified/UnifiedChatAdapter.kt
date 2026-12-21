@@ -34,17 +34,21 @@ class UnifiedChatAdapter(
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit,
     private val bubbleOverride: ChatPlatform? = null,
-    private val messengerChrome: Boolean
+    private val messengerChrome: Boolean,
+    private val onStarMenu: (UnifiedMessage) -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
     var searchQuery = ""
+    var sourceLabels: Map<String, String> = emptyMap()
+    var starredIds: Set<String> = emptySet()
+    var receivedName: String? = null
 
     private val styles = mutableMapOf<ChatPlatform, ChatBubbleStyle>()
 
     override fun getItemViewType(position: Int): Int {
         return when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> TYPE_DATE
-            is UnifiedChatItem.PlatformDivider -> TYPE_DIVIDER
+            is UnifiedChatItem.SourceDivider -> TYPE_DIVIDER
             is UnifiedChatItem.MessageItem -> {
                 val sent = item.message.isSent
                 when (item.message.mediaType) {
@@ -60,7 +64,7 @@ class UnifiedChatAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         fun inflate(res: Int) = LayoutInflater.from(parent.context).inflate(res, parent, false)
-        return when (viewType) {
+        val holder = when (viewType) {
             TYPE_DATE -> DateVH(inflate(
                 if (messengerChrome) R.layout.item_messenger_date_header else R.layout.item_date_header
             ))
@@ -78,6 +82,19 @@ class UnifiedChatAdapter(
                         else R.layout.item_unified_message_received)
             )
         }
+        val time = holder.itemView.findViewById<TextView>(R.id.tvTime)
+        (time?.parent as? LinearLayout)?.let { metadata ->
+            val badge = TextView(parent.context).apply {
+                id = R.id.unifiedSourceBadge
+                setSingleLine()
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxWidth = (148 * resources.displayMetrics.density).toInt()
+                textSize = 10f
+                setPadding(0, 0, (6 * resources.displayMetrics.density).toInt(), 0)
+            }
+            metadata.addView(badge, metadata.indexOfChild(time))
+        }
+        return holder
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -88,7 +105,7 @@ class UnifiedChatAdapter(
                 style(row, bubbleOverride ?: ChatPlatform.MESSENGER)
                     .separator(row.findViewById(R.id.tvDate), regularWeight = messengerChrome)
             }
-            is UnifiedChatItem.PlatformDivider -> Unit
+            is UnifiedChatItem.SourceDivider -> (row as TextView).text = item.label
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
                 when (holder) {
@@ -100,7 +117,7 @@ class UnifiedChatAdapter(
                 }
                 fun stacksWith(index: Int): Boolean {
                     val neighbor = (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.message ?: return false
-                    return neighbor.platform == message.platform && neighbor.isSent == message.isSent &&
+                    return neighbor.sourceId == message.sourceId && neighbor.isSent == message.isSent &&
                         neighbor.senderName == message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.timestamp, message.timestamp)
                 }
@@ -123,8 +140,20 @@ class UnifiedChatAdapter(
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
+                val label = sourceLabels[message.sourceId] ?: message.platform.sourceName
+                row.findViewById<TextView>(R.id.unifiedSourceBadge)?.apply {
+                    val name = if (label.startsWith(message.platform.sourceName, ignoreCase = true)) label
+                        else "${message.platform.sourceName} · $label"
+                    text = if (message.id in starredIds) "★ $name" else name
+                    setTextColor(timestamp.currentTextColor)
+                }
+                row.setOnLongClickListener { onStarMenu(message); true }
+                bubble?.setOnLongClickListener { onStarMenu(message); true }
+                row.findViewById<TextView>(R.id.tvText)?.setOnLongClickListener { onStarMenu(message); true }
+                val hideSender = row.context.getSharedPreferences("settings", 0).getBoolean("hide_sender_name", false)
                 row.findViewById<TextView>(R.id.tvSenderName)?.let {
-                    if (stackedAbove || message.isSent) it.visibility = View.GONE
+                    if (stackedAbove || message.isSent || hideSender) it.visibility = View.GONE
+                    if (!message.isSent && receivedName != null) it.text = receivedName
                     style.sender(it, false)
                     highlightChatMatches(it, searchQuery)
                 }
@@ -380,8 +409,8 @@ class UnifiedChatAdapter(
         override fun areItemsTheSame(a: UnifiedChatItem, b: UnifiedChatItem) = when {
             a is UnifiedChatItem.DateHeader && b is UnifiedChatItem.DateHeader ->
                 a.dateLabel == b.dateLabel
-            a is UnifiedChatItem.PlatformDivider && b is UnifiedChatItem.PlatformDivider ->
-                a.label == b.label
+            a is UnifiedChatItem.SourceDivider && b is UnifiedChatItem.SourceDivider ->
+                a.nextMessageId == b.nextMessageId
             a is UnifiedChatItem.MessageItem && b is UnifiedChatItem.MessageItem ->
                 a.message.id == b.message.id
             else -> false
