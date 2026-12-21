@@ -33,7 +33,8 @@ class UnifiedChatAdapter(
     private val onOpenImage: (String) -> Unit,
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit,
-    private val bubbleOverride: ChatPlatform? = null
+    private val bubbleOverride: ChatPlatform? = null,
+    private val messengerChrome: Boolean
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
     var searchQuery = ""
@@ -60,7 +61,9 @@ class UnifiedChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         fun inflate(res: Int) = LayoutInflater.from(parent.context).inflate(res, parent, false)
         return when (viewType) {
-            TYPE_DATE       -> DateVH(inflate(R.layout.item_date_header))
+            TYPE_DATE -> DateVH(inflate(
+                if (messengerChrome) R.layout.item_messenger_date_header else R.layout.item_date_header
+            ))
             TYPE_DIVIDER    -> DividerVH(inflate(R.layout.item_platform_divider))
             TYPE_AUDIO_SENT,
             TYPE_AUDIO_RECV -> AudioVH(inflate(R.layout.item_unified_audio))
@@ -82,7 +85,8 @@ class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row, bubbleOverride ?: ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
+                style(row, bubbleOverride ?: ChatPlatform.MESSENGER)
+                    .separator(row.findViewById(R.id.tvDate), regularWeight = messengerChrome)
             }
             is UnifiedChatItem.PlatformDivider -> Unit
             is UnifiedChatItem.MessageItem -> {

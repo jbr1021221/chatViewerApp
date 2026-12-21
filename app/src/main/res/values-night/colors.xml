@@ -91,4 +91,6 @@
     <color name="chat_ig_bubble_in">#262626</color>
     <color name="chat_ig_on_bubble_in">#F5F5F5</color>
     <color name="chat_ig_divider">#262626</color>
+    <color name="archive_msg_controls">#9A8AFF</color>
+    <color name="archive_msg_intro_initials">#1B1248</color>
 </resources>

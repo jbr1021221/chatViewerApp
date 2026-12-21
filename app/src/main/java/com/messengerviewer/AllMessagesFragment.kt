@@ -23,6 +23,7 @@ class AllMessagesFragment : Fragment() {
     private lateinit var searchResults: ChatSearchResults
     private lateinit var platform: ChatPlatform
     private lateinit var adapter: ChatAdapter
+    private var intro: ChatIntro? = null
 
     private var floatingDateHideRunnable: Runnable? = null
 
@@ -65,20 +66,24 @@ class AllMessagesFragment : Fragment() {
         }
 
         adapter = ChatAdapter(viewModel, hideSenderName, theme, platform)
-        val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
+        intro = if (chrome.isMessenger) ChatIntro(chrome) else null
+        val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = !chrome.isMessenger }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
-        binding.recyclerView.adapter = adapter
+        binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.itemAnimator = null
 
         binding.btnScrollTop.setOnClickListener {
-            if (adapter.itemCount > 0) binding.recyclerView.scrollToPosition(adapter.itemCount - 1)
+            if (adapter.itemCount > 0) binding.recyclerView.scrollToPosition(
+                intro?.displayPosition(adapter.itemCount - 1) ?: (adapter.itemCount - 1)
+            )
             binding.btnScrollTop.visibility = View.GONE
         }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val lastVisible = layoutManager.findLastVisibleItemPosition()
+                val displayPosition = layoutManager.findLastVisibleItemPosition()
+                val lastVisible = intro?.timelinePosition(displayPosition) ?: displayPosition
                 binding.btnScrollTop.visibility = if (lastVisible >= 0 && lastVisible < adapter.itemCount - 3) View.VISIBLE else View.GONE
                 updateFloatingDate(layoutManager)
             }
@@ -124,8 +129,9 @@ class AllMessagesFragment : Fragment() {
         if (pos < 0) return
 
         val layoutManager = binding.recyclerView.layoutManager as LinearLayoutManager
-        layoutManager.scrollToPositionWithOffset(pos, 200)
-        highlightItem(pos)
+        val displayPosition = intro?.displayPosition(pos) ?: pos
+        layoutManager.scrollToPositionWithOffset(displayPosition, 200)
+        highlightItem(displayPosition)
     }
 
     private fun highlightItem(pos: Int) {
@@ -159,8 +165,12 @@ class AllMessagesFragment : Fragment() {
     }
 
     private fun updateFloatingDate(layoutManager: LinearLayoutManager) {
-        val firstVisible = layoutManager.findFirstVisibleItemPosition()
-        if (firstVisible < 0) return
+        val displayPosition = layoutManager.findFirstVisibleItemPosition()
+        val firstVisible = intro?.timelinePosition(displayPosition) ?: displayPosition
+        if (firstVisible < 0) {
+            binding.tvFloatingDate.visibility = View.GONE
+            return
+        }
         val dateText = (firstVisible downTo 0).firstNotNullOfOrNull { index ->
             (adapter.currentList.getOrNull(index) as? ChatItem.DateHeader)?.dayText
         } ?: return
@@ -185,9 +195,18 @@ class AllMessagesFragment : Fragment() {
         adapter.searchQuery = query
         val newItems = buildMessengerTimeline(filtered, owner, platform, viewModel.baseFolderUri.value.orEmpty(),
             viewModel.starredTimestamps.value.orEmpty())
+        intro?.let { header ->
+            val hideName = requireContext().getSharedPreferences("settings", 0)
+                .getBoolean("hide_participant_name", false)
+            val participant = conversation?.title?.ifBlank { conversation.threadName }
+                ?.replace(Regex("_\\d+$"), "")?.replace("_", " ")
+            header.display(participant.takeIf { !hideName && query.isEmpty() && newItems.isNotEmpty() })
+        }
         adapter.submitList(newItems) {
             if (scrollToLatest && query.isEmpty() && newItems.isNotEmpty()) {
-                binding.recyclerView.scrollToPosition(newItems.size - 1)
+                binding.recyclerView.scrollToPosition(
+                    intro?.displayPosition(newItems.lastIndex) ?: newItems.lastIndex
+                )
             }
         }
         

@@ -46,4 +46,5 @@
     <dimen name="chat_avatar_list">52dp</dimen>
     <dimen name="chat_avatar_large">56dp</dimen>
     <dimen name="chat_top_bar">56dp</dimen>
+    <dimen name="archive_msg_intro_avatar">160dp</dimen>
 </resources>

@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.messengerviewer.ChatSearchResults
 import com.messengerviewer.ChatStylePreference
 import com.messengerviewer.ChatChrome
+import com.messengerviewer.ChatIntro
 import com.messengerviewer.R
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.ImageViewerActivity
@@ -28,6 +29,7 @@ class UnifiedChatFragment : Fragment() {
     private val viewModel: UnifiedChatViewModel by activityViewModels()
     private lateinit var searchResults: ChatSearchResults
     private lateinit var adapter: UnifiedChatAdapter
+    private var intro: ChatIntro? = null
     private var currentProfile: PersonProfile? = null
 
     override fun onCreateView(
@@ -57,12 +59,14 @@ class UnifiedChatFragment : Fragment() {
             bubbleOverride = when (selection) {
                 ChatStylePreference.MESSENGER, ChatStylePreference.INSTAGRAM -> skin
                 else -> null
-            }
+            },
+            messengerChrome = chrome.isMessenger
         )
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
-        binding.recyclerView.adapter = adapter
+        intro = if (chrome.isMessenger) ChatIntro(chrome) else null
+        binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext()).apply {
-            stackFromEnd = true
+            stackFromEnd = !chrome.isMessenger
         }
 
         setupChips()
@@ -114,6 +118,7 @@ class UnifiedChatFragment : Fragment() {
 
         viewModel.chatItems.observe(viewLifecycleOwner) { items ->
             val query = binding.composer.searchInput.text.toString().trim()
+            intro?.display(if (query.isBlank() && items.isNotEmpty()) currentProfile?.displayName else null)
             val previousQuery = adapter.searchQuery
             adapter.searchQuery = query
             adapter.submitList(items) {
@@ -122,7 +127,9 @@ class UnifiedChatFragment : Fragment() {
                     searchResults.show(query, if (query.isBlank()) emptyList() else items.indices.filter {
                         items[it] is UnifiedChatItem.MessageItem
                     })
-                    if (query.isBlank() && items.isNotEmpty()) binding.recyclerView.scrollToPosition(items.size - 1)
+                    if (query.isBlank() && items.isNotEmpty()) {
+                        binding.recyclerView.scrollToPosition(intro?.displayPosition(items.lastIndex) ?: items.lastIndex)
+                    }
                 }
             }
             binding.layoutEmpty.visibility =

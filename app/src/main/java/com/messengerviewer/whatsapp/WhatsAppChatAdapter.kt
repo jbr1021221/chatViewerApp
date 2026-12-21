@@ -88,7 +88,10 @@ class WhatsAppChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         fun inflate(layout: Int) = LayoutInflater.from(parent.context).inflate(layout, parent, false)
         return when (viewType) {
-            TYPE_DATE_HEADER    -> DateHeaderVH(inflate(R.layout.item_wa_date_header))
+            TYPE_DATE_HEADER -> DateHeaderVH(inflate(
+                if (chatPlatform == ChatPlatform.MESSENGER) R.layout.item_messenger_date_header
+                else R.layout.item_wa_date_header
+            ))
             TYPE_SYSTEM_MESSAGE -> SystemMsgVH(inflate(R.layout.item_wa_system_message))
             TYPE_MSG_SENT       -> TextMsgVH(inflate(R.layout.item_wa_message_sent))
             TYPE_MSG_RECEIVED   -> TextMsgVH(inflate(R.layout.item_wa_message_received))

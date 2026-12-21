@@ -61,7 +61,10 @@ class ChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            VIEW_DATE -> DateHeaderViewHolder(inflater.inflate(R.layout.item_date_header, parent, false))
+            VIEW_DATE -> DateHeaderViewHolder(inflater.inflate(
+                if (chatPlatform == ChatPlatform.MESSENGER) R.layout.item_messenger_date_header
+                else R.layout.item_date_header, parent, false
+            ))
             else -> MessageViewHolder(inflater.inflate(R.layout.item_message_modern, parent, false), theme)
         }
     }
@@ -97,7 +100,8 @@ class ChatAdapter(
         private val style = ChatBubbleStyle(view.context, chatPlatform)
 
         fun bind(item: ChatItem.DateHeader) {
-            tvDate.text = item.dateText
+            tvDate.text = if (chatPlatform == ChatPlatform.MESSENGER)
+                item.dateText.replace(" · ", ", ") else item.dateText
             style.separator(tvDate)
         }
     }

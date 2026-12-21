@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
 internal class ChatChrome(private val context: Context, private val skin: ChatPlatform) {
     private val wa = skin == ChatPlatform.WHATSAPP
     private val ig = skin == ChatPlatform.INSTAGRAM
+    val isMessenger = skin == ChatPlatform.MESSENGER
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
     private fun tone(whatsapp: Int, messenger: Int, instagram: Int) =
         context.getColor(if (wa) whatsapp else if (ig) instagram else messenger)
@@ -40,15 +41,16 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     val header = tone(R.color.chat_header, R.color.chat_msg_header, R.color.chat_ig_surface)
     val title = tone(R.color.chat_on_header, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
     val subtitle = tone(R.color.chat_header_sub, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
-    val accent = tone(R.color.chat_mic_action, R.color.chat_msg_accent, R.color.chat_ig_accent)
+    val accent = tone(R.color.chat_mic_action, R.color.archive_msg_controls, R.color.chat_ig_accent)
     val panel = tone(R.color.chat_input_bar, R.color.chat_msg_input_pill, R.color.chat_ig_bubble_in)
     val text = tone(R.color.chat_on_input_bar, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
     private val muted = tone(R.color.chat_input_icon, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
     private val action = if (wa || ig) title else accent
 
-    fun toolbar(activity: Activity, bar: Toolbar) {
+    fun toolbar(activity: Activity, bar: Toolbar, timeline: Boolean = true) {
+        val toolbarAction = if (isMessenger && !timeline) context.getColor(R.color.chat_msg_accent) else action
         bar.setBackgroundColor(header)
-        bar.navigationIcon?.mutate()?.setTint(action)
+        bar.navigationIcon?.mutate()?.setTint(toolbarAction)
         bar.setTitleMarginStart(dp(8))
         bar.setTitleTextAppearance(context, R.style.ChatHeaderTitle)
         bar.setSubtitleTextAppearance(context, R.style.ChatHeaderSubtitle)
@@ -58,8 +60,11 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             bar.setOnClickListener(if (ig) View.OnClickListener { bar.showOverflowMenu() } else null)
         }
         bar.setSubtitleTextColor(subtitle)
-        bar.overflowIcon = context.getDrawable(if (wa || ig) R.drawable.chat_more else R.drawable.chat_info)
-            ?.mutate()?.apply { setTint(action) }
+        bar.overflowIcon = context.getDrawable(when {
+            wa || ig -> R.drawable.chat_more
+            timeline -> R.drawable.archive_msg_info
+            else -> R.drawable.chat_info
+        })?.mutate()?.apply { setTint(toolbarAction) }
         activity.window.statusBarColor = header
         WindowCompat.getInsetsController(activity.window, bar).isAppearanceLightStatusBars =
             ColorUtils.calculateLuminance(header) > 0.5
@@ -83,24 +88,29 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     }
 
     fun addCallDecorations(menu: Menu) {
-        if (!wa) return
-        val icons = listOf(R.drawable.chat_video, R.drawable.chat_call)
+        val icons = when {
+            wa -> listOf(R.drawable.chat_video, R.drawable.chat_call)
+            isMessenger -> listOf(R.drawable.archive_msg_phone, R.drawable.archive_msg_video)
+            else -> return
+        }
         for (icon in icons) {
             menu.add(R.id.chatDecorations, icon, 0, "").apply {
                 setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                actionView = decoration(icon, action, 38)
+                actionView = if (isMessenger) decoration(icon, action, 42, 26)
+                    else decoration(icon, action, 38)
                 isEnabled = false
             }
         }
     }
 
-    private fun decoration(icon: Int, tint: Int, width: Int = 34) = ImageView(context).apply {
+    private fun decoration(icon: Int, tint: Int, width: Int = 34, size: Int = 22) = ImageView(context).apply {
         layoutParams = LinearLayout.LayoutParams(dp(width), dp(38))
         setImageResource(icon)
         setColorFilter(tint)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        val inset = dp((width - 22) / 2)
-        setPadding(inset, dp(8), inset, dp(8))
+        val inset = dp((width - size) / 2)
+        val vertical = dp((38 - size) / 2)
+        setPadding(inset, vertical, inset, vertical)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
@@ -153,7 +163,19 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
                 insideEnd.addView(decoration(R.drawable.chat_camera, muted))
                 endAction.background = circle
             }
-            ChatPlatform.MESSENGER, ChatPlatform.INSTAGRAM -> {
+            ChatPlatform.MESSENGER -> {
+                val iconWidth = if (context.resources.configuration.screenWidthDp >= 360) 36 else 30
+                listOf(
+                    R.drawable.archive_msg_plus,
+                    R.drawable.archive_msg_camera,
+                    R.drawable.archive_msg_gallery,
+                    R.drawable.archive_msg_mic
+                ).forEach { leading.addView(decoration(it, accent, iconWidth, 24)) }
+                insideEnd.addView(decoration(R.drawable.archive_msg_smile, accent))
+                insideEnd.setOnClickListener { /* Decoration only. */ }
+                root.setPaddingRelative(dp(8), dp(7), dp(8), dp(7))
+            }
+            ChatPlatform.INSTAGRAM -> {
                 insideStart.addView(decoration(R.drawable.ic_archive_search, accent))
             }
         }
@@ -162,6 +184,12 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
         listOf(searchResults.searchPreviousMatch, searchResults.searchNextMatch, searchResults.searchClose)
             .forEach { it.setColorFilter(if (ig) text else accent) }
         val controller = WindowCompat.getInsetsController(activity.window, searchInput)
+        if (isMessenger) {
+            inputPill.setOnClickListener {
+                searchInput.requestFocus()
+                controller.show(WindowInsetsCompat.Type.ime())
+            }
+        }
         fun finishSearch() {
             controller.hide(WindowInsetsCompat.Type.ime())
             searchInput.clearFocus()
@@ -182,7 +210,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             if (wa) submit() else searchResults.searchNextMatch.performClick()
         }
         fun update(typing: Boolean) {
-            endAction.isVisible = wa || typing
+            endAction.isVisible = wa || isMessenger || typing
             endAction.isEnabled = typing
             endAction.isClickable = typing
             endAction.isFocusable = typing
@@ -192,16 +220,25 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
                 if (wa) R.string.search_archived_messages else R.string.search_next_match
             ) else null
             endAction.setImageResource(when {
-                typing -> if (wa) R.drawable.chat_send else R.drawable.ic_archive_next
+                typing -> if (wa || isMessenger) R.drawable.chat_send else R.drawable.ic_archive_next
                 wa -> R.drawable.ic_archive_mic
                 else -> R.drawable.chat_like
             })
             endAction.setColorFilter(if (wa) Color.WHITE else accent)
-            leading.isVisible = !typing
+            val searching = searchInput.hasFocus() || typing
+            if (isMessenger) searchInput.setHint(
+                if (searching) R.string.search_archived_messages else R.string.chat_message_hint
+            )
+            leading.isVisible = if (isMessenger) {
+                !searching || context.resources.configuration.screenWidthDp >= 390
+            } else !typing
             // Keep room for the hint on compact screens.
-            if (leading.childCount > 0) leading.getChildAt(1).isVisible =
+            if (!isMessenger && leading.childCount > 0) leading.getChildAt(1).isVisible =
                 context.resources.configuration.screenWidthDp >= 360
-            insideEnd.isVisible = !typing
+            insideEnd.isVisible = isMessenger || !typing
+        }
+        if (isMessenger) searchInput.setOnFocusChangeListener { _, _ ->
+            update(searchInput.text.isNotBlank())
         }
         update(searchInput.text.isNotBlank())
         searchInput.doAfterTextChanged { update(!it.isNullOrBlank()) }

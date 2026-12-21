@@ -240,11 +240,12 @@ internal class ChatBubbleStyle(
         view.elevation = dimension(R.dimen.stitch_space_gutter_2xs)
     }
 
-    fun separator(view: TextView, system: Boolean = false) {
+    fun separator(view: TextView, system: Boolean = false, regularWeight: Boolean = messenger && !system) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
         if (!whatsApp) {
             view.textSize = if (messenger) 14f else 13f
             view.setAllCaps(!messenger && !system)
+            if (regularWeight) view.typeface = android.graphics.Typeface.DEFAULT
         }
         view.setTextColor(when {
             !whatsApp -> secondary

@@ -184,7 +184,7 @@ class MainActivity : AppCompatActivity() {
             binding.appBarLayout.setBackgroundColor(chrome.header)
         } else {
             val shared = ChatChrome(this, ChatPlatform.MESSENGER)
-            shared.toolbar(this, binding.toolbar)
+            shared.toolbar(this, binding.toolbar, timeline = false)
             binding.appBarLayout.setBackgroundColor(shared.header)
         }
         binding.appBarLayout.elevation = 0f
@@ -207,7 +207,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
-        chrome.addCallDecorations(menu)
+        if (!chrome.isMessenger || binding.viewPager.currentItem == 0) chrome.addCallDecorations(menu)
         return true
     }
 

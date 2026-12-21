@@ -13,6 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.ChatChrome
+import com.messengerviewer.ChatIntro
 import com.messengerviewer.R
 import com.messengerviewer.ChatSearchResults
 import com.messengerviewer.ChatBubbleStyle
@@ -28,6 +29,7 @@ class WhatsAppChatFragment : Fragment() {
     private val viewModel: WhatsAppViewModel by activityViewModels()
     private lateinit var searchResults: ChatSearchResults
     private lateinit var chatAdapter: WhatsAppChatAdapter
+    private var intro: ChatIntro? = null
     private var allItems: List<WhatsAppChatItem> = emptyList()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -59,9 +61,10 @@ class WhatsAppChatFragment : Fragment() {
         chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform, activity::linkAttachmentFolder)
 
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
-        val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
+        intro = if (chrome.isMessenger) ChatIntro(chrome) else null
+        val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = !chrome.isMessenger }
         binding.recyclerView.apply {
-            adapter = chatAdapter
+            adapter = intro?.prependTo(chatAdapter) ?: chatAdapter
             this.layoutManager = layoutManager
 
         }
@@ -73,23 +76,28 @@ class WhatsAppChatFragment : Fragment() {
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                 val lm = rv.layoutManager as LinearLayoutManager
-                val last = lm.findLastVisibleItemPosition()
+                val lastPosition = lm.findLastVisibleItemPosition()
+                val last = intro?.timelinePosition(lastPosition) ?: lastPosition
                 val total = chatAdapter.itemCount
                 if (total > 0 && last < total - 3) binding.fabScrollDown.show()
                 else binding.fabScrollDown.hide()
 
                 // Update floating date label
-                val first = lm.findFirstVisibleItemPosition()
+                val firstPosition = lm.findFirstVisibleItemPosition()
+                val first = intro?.timelinePosition(firstPosition) ?: firstPosition
                 if (first >= 0) updateFloatingDate(first)
+                else if (intro != null) binding.tvFloatingDate.visibility = View.GONE
                 if (platform == ChatPlatform.MESSENGER) {
                     binding.tvFloatingDate.removeCallbacks(hideDate)
                     binding.tvFloatingDate.postDelayed(hideDate, 1500)
                 }
             }
         })
-        binding.fabScrollDown.setOnClickListener {
-            binding.recyclerView.scrollToPosition(chatAdapter.itemCount - 1)
+        fun scrollToLatest() {
+            val last = chatAdapter.itemCount - 1
+            binding.recyclerView.scrollToPosition(intro?.displayPosition(last) ?: last)
         }
+        binding.fabScrollDown.setOnClickListener { scrollToLatest() }
 
         // Loading state
         viewModel.loadingState.observe(viewLifecycleOwner) { state ->
@@ -116,9 +124,7 @@ class WhatsAppChatFragment : Fragment() {
             val query = binding.composer.searchInput.text.toString().trim()
             submitFiltered(query)
             if (items.isNotEmpty() && query.isBlank()) {
-                binding.recyclerView.post {
-                    binding.recyclerView.scrollToPosition(chatAdapter.itemCount - 1)
-                }
+                binding.recyclerView.post { if (_binding != null) scrollToLatest() }
             }
         }
 
@@ -152,6 +158,8 @@ class WhatsAppChatFragment : Fragment() {
                 }
             }
         }
+        intro?.display(if (query.isEmpty() && filtered.isNotEmpty())
+            requireActivity().intent.getStringExtra("contact_name") else null)
         val previousQuery = chatAdapter.searchQuery
         chatAdapter.searchQuery = query
         chatAdapter.submitList(filtered) {
@@ -180,7 +188,7 @@ class WhatsAppChatFragment : Fragment() {
             it is WhatsAppChatItem.MessageItem && it.message.timestamp >= timestamp
         }
         if (index >= 0) chatAdapter.submitList(allItems) {
-            _binding?.recyclerView?.scrollToPosition(index)
+            _binding?.recyclerView?.scrollToPosition(intro?.displayPosition(index) ?: index)
         }
     }
 
