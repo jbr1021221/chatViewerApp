@@ -248,7 +248,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
     fun starredMessages(): List<UnifiedMessage> {
         val rows = allMessages.value.orEmpty()
         val own = starred.value.orEmpty()
-        val legacy = if (sourcesRemaining.value == 0)
+        val legacy = if (sourcesRemaining.value == 0 && unavailableSources.value.orEmpty().isEmpty())
             getApplication<Application>().getSharedPreferences("starred_messages", Context.MODE_PRIVATE)
                 .getStringSet("timestamps", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
             else emptySet()

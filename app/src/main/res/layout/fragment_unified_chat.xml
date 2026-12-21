@@ -54,11 +54,6 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <TextView android:id="@+id/loadingSources" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:gravity="center"
-        android:paddingVertical="6dp" android:visibility="gone"
-        android:text="Loading sources…" android:textAppearance="@style/ArchiveNote" />
-
     <com.google.android.material.button.MaterialButton android:id="@+id/unavailableSources"
         style="@style/ArchiveSecondary" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginHorizontal="8dp"
@@ -96,6 +91,14 @@
                 android:textColor="@color/stitch_on_surface_variant" />
 
         </LinearLayout>
+
+        <TextView android:id="@+id/loadingSources"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal" android:layout_marginTop="4dp"
+            android:background="@drawable/archive_badge" android:accessibilityLiveRegion="polite"
+            android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+            android:visibility="gone" android:text="Loading sources…"
+            android:textAppearance="@style/ArchiveNote" />
 
     </FrameLayout>
 

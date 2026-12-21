@@ -1,6 +1,7 @@
 package com.messengerviewer.unified
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
 import android.text.format.DateUtils
@@ -12,6 +13,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -90,9 +92,13 @@ class UnifiedChatAdapter(
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 maxWidth = (148 * resources.displayMetrics.density).toInt()
                 textSize = 10f
-                setPadding(0, 0, (6 * resources.displayMetrics.density).toInt(), 0)
+                val inset = (4 * resources.displayMetrics.density).toInt()
+                setPadding(inset, 0, inset, 0)
+                setBackgroundResource(R.drawable.archive_badge)
             }
-            metadata.addView(badge, metadata.indexOfChild(time))
+            metadata.addView(badge, metadata.indexOfChild(time), LinearLayout.LayoutParams(-2, -2).apply {
+                marginEnd = (4 * parent.resources.displayMetrics.density).toInt()
+            })
         }
         return holder
     }
@@ -146,6 +152,7 @@ class UnifiedChatAdapter(
                         else "${message.platform.sourceName} · $label"
                     text = if (message.id in starredIds) "★ $name" else name
                     setTextColor(timestamp.currentTextColor)
+                    backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(timestamp.currentTextColor, 24))
                 }
                 row.setOnLongClickListener { onStarMenu(message); true }
                 bubble?.setOnLongClickListener { onStarMenu(message); true }

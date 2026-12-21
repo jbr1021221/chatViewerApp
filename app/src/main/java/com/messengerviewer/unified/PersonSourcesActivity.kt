@@ -160,7 +160,9 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
 
     private fun defaultLabel(platform: ChatPlatform): String {
         val used = sources.mapTo(mutableSetOf()) { it.label }
-        val number = generateSequence(1) { it + 1 }.first { "${platform.sourceName} $it" !in used }
+        val platformCount = sources.count { it.platform == platform }
+        val number = generateSequence(platformCount + 1) { it + 1 }
+            .first { "${platform.sourceName} $it" !in used }
         return "${platform.sourceName} $number"
     }
 

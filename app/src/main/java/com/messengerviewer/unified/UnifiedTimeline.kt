@@ -66,7 +66,7 @@ internal fun buildUnifiedTimeline(
         // Identical timestamps are inside both sources' date ranges. Keep one original
         // per occurrence within a source, pairing that occurrence across other sources.
         if (removeDuplicates && sources.size > 1 && message.timestamp > 0 && !text.isNullOrEmpty() &&
-            !message.isUnsent && message.mediaType == UnifiedMediaType.NONE) {
+            !message.isUnsent) {
             if (duplicateTimestamp != message.timestamp) {
                 canonical.clear()
                 occurrences.clear()

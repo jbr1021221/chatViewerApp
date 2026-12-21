@@ -178,7 +178,6 @@ class UnifiedChatFragment : Fragment() {
         val previous = lastTimeline
         val sameView = previous != null && previous.query == timeline.query && previous.filter == timeline.filter
         val anchor = restoredAnchor ?: if (sameView) currentAnchor() else null
-        val match = restoredMatch ?: if (sameView) matches.getOrNull(searchResults.selectedIndex) else null
         val previousQuery = adapter.searchQuery
         adapter.searchQuery = timeline.query
         intro?.display(if (timeline.query.isBlank() && timeline.items.isNotEmpty())
@@ -191,6 +190,7 @@ class UnifiedChatFragment : Fragment() {
             val rows = if (timeline.query.isBlank()) emptyList() else timeline.items.mapIndexedNotNull { i, item ->
                 (item as? UnifiedChatItem.MessageItem)?.let { i to it.message.id }
             }
+            val match = restoredMatch ?: if (sameView) matches.getOrNull(searchResults.selectedIndex) else null
             val index = rows.indexOfFirst { it.second == match }
             matches = rows.map { it.second }
             val jump = pendingJump?.let { targetPosition(timeline, it) }
@@ -202,7 +202,7 @@ class UnifiedChatFragment : Fragment() {
                 layout.scrollToPositionWithOffset(jump, 0)
             } else if (anchorPosition != null) {
                 layout.scrollToPositionWithOffset(anchorPosition, anchor.offset)
-            } else if (timeline.query.isBlank() && timeline.items.isNotEmpty() && (!sameView || previous!!.items.isEmpty())) {
+            } else if (timeline.query.isBlank() && timeline.items.isNotEmpty() && (!sameView || previous?.items.isNullOrEmpty())) {
                 binding.recyclerView.scrollToPosition(displayPosition(timeline.items.lastIndex))
             }
             if (timeline.items.isNotEmpty()) {
