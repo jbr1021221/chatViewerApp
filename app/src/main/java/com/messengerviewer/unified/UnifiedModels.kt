@@ -8,7 +8,8 @@ enum class ChatPlatform { WHATSAPP, MESSENGER, INSTAGRAM }
 enum class UnifiedMediaType { NONE, IMAGE, VIDEO, AUDIO, FILE }
 
 data class UnifiedMessage(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String,
+    val sourceId: String,
     val platform: ChatPlatform,
     val timestamp: Long,
     val senderName: String,
@@ -22,6 +23,16 @@ data class UnifiedMessage(
     val isUnsent: Boolean = false
 )
 
+data class UnifiedSource(
+    val id: String,
+    val platform: ChatPlatform,
+    val exportUri: String,
+    val label: String,
+    val chatFolderUri: String? = null,
+    val mediaFolderUri: String? = null,
+    val myName: String? = null
+)
+
 data class PersonProfile(
     val id: String = UUID.randomUUID().toString(),
     val displayName: String,
@@ -31,7 +42,10 @@ data class PersonProfile(
     val messengerFileUri: String? = null,
     val messengerFolderUri: String? = null,      // tree URI for media alongside chat
     val messengerMediaFolderUri: String? = null, // dedicated media folder (separate export)
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val removeDuplicates: Boolean = false,
+    // V1 and the fixed-field editor can construct a profile before it has a source list.
+    val sources: List<UnifiedSource>? = null
 )
 
 sealed class UnifiedChatItem {

@@ -12,7 +12,8 @@ data class WhatsAppMessage(
     val textContent: String?,
     val mediaFileName: String?,    // e.g. "PTT-20250615-WA0019.opus"
     val mediaType: WhatsAppMediaType,
-    val isSystem: Boolean
+    val isSystem: Boolean,
+    val exportTimestamp: String? = null
 )
 
 enum class WhatsAppMediaType { NONE, IMAGE, VIDEO, AUDIO, DOCUMENT }

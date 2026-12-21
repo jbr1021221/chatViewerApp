@@ -38,6 +38,7 @@ object WhatsAppParser {
         val participants = linkedSetOf<String>()
 
         var curTs = 0L
+        var curExportTimestamp = ""
         var curSender = ""
         var curContent = StringBuilder()
         var curIsSystem = false
@@ -58,7 +59,8 @@ object WhatsAppParser {
                     textContent = if (mediaFile != null) null else raw,
                     mediaFileName = mediaFile,
                     mediaType = mediaType,
-                    isSystem = curIsSystem
+                    isSystem = curIsSystem,
+                    exportTimestamp = curExportTimestamp
                 )
             )
         }
@@ -73,7 +75,8 @@ object WhatsAppParser {
                 val rest    = matched.groupValues[3].trim()
 
                 val time = if (usFormat) timeStr.replace(US_DAY_PERIOD, " $1") else timeStr
-                curTs = parseTime("$dateStr, $time", if (usFormat) usFormats else euFormats)
+                curExportTimestamp = "$dateStr, $time"
+                curTs = parseTime(curExportTimestamp, if (usFormat) usFormats else euFormats)
                 curContent = StringBuilder()
 
                 val senderMatch = SENDER_REGEX.matchEntire(rest)
