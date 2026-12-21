@@ -55,6 +55,15 @@
     <color name="stitch_wa_header">@color/chat_header</color>
 
     <!-- Chat surfaces and interaction colors from Stitch -->
+
+    <color name="chat_wa_header_surface">@color/chat_header</color>
+    <color name="chat_wa_header_ink">@color/chat_on_header</color>
+    <color name="chat_wa_header_muted">@color/chat_header_sub</color>
+    <color name="chat_wa_avatar_background">#293E57</color>
+    <color name="chat_wa_avatar_ink">#94B5DF</color>
+    <color name="chat_wa_interaction">#62D29F</color>
+    <color name="chat_wa_sender">#C9AAFF</color>
+    <color name="chat_wa_emoji_time">#D9202C33</color>
     <color name="chat_header">#1F2C34</color>
     <color name="chat_on_header">#E9EDEF</color>
     <color name="chat_header_sub">#8696A0</color>
@@ -69,7 +78,7 @@
     <color name="chat_timestamp">#8696A0</color>
     <color name="chat_date_pill">#182229</color>
     <color name="chat_on_date_pill">#8696A0</color>
-    <color name="chat_system_chip">#182229</color>
+    <color name="chat_system_chip">#302B22</color>
     <color name="chat_on_system_chip">#FFD279</color>
     <color name="chat_input_bar">#202C33</color>
     <color name="chat_on_input_bar">#E9EDEF</color>

@@ -33,6 +33,7 @@
     <dimen name="stitch_radius_xs">4dp</dimen>
     <dimen name="stitch_radius_sm">8dp</dimen>
     <dimen name="stitch_radius_wa">8dp</dimen>
+    <dimen name="chat_wa_bubble_radius">12dp</dimen>
     <dimen name="stitch_radius_md">12dp</dimen>
     <dimen name="stitch_radius_lg">16dp</dimen>
     <dimen name="stitch_radius_msg">18dp</dimen>

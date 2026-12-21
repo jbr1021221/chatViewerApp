@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
+import android.text.Layout
+import android.text.TextDirectionHeuristics
 import android.text.util.Linkify
 import android.view.View
 import android.widget.ImageView
@@ -30,7 +32,7 @@ internal class ChatBubbleStyle(
     private val whatsApp = platform == ChatPlatform.WHATSAPP
     private val messenger = platform == ChatPlatform.MESSENGER
     private val radius = dimension(when (platform) {
-        ChatPlatform.WHATSAPP -> R.dimen.stitch_radius_wa
+        ChatPlatform.WHATSAPP -> if (deletionNotice) R.dimen.stitch_radius_wa else R.dimen.chat_wa_bubble_radius
         ChatPlatform.MESSENGER -> R.dimen.stitch_radius_msg
         ChatPlatform.INSTAGRAM -> R.dimen.stitch_radius_ig
     })
@@ -179,7 +181,7 @@ internal class ChatBubbleStyle(
 
     fun sender(view: TextView, sent: Boolean) {
         TextViewCompat.setTextAppearance(view, R.style.TextAppearance_Stitch_LabelMd)
-        view.setTextColor(if (whatsApp) color(R.color.stitch_wa_quote_purple) else textColor(sent))
+        view.setTextColor(if (whatsApp) color(R.color.chat_wa_sender) else textColor(sent))
     }
 
     fun time(
@@ -198,6 +200,31 @@ internal class ChatBubbleStyle(
             else -> formatted
         }
         view.setTextColor(if (onMedia || (sent && !whatsApp && !bareBubble)) white else secondary)
+    }
+
+    fun whatsappTextTime(body: TextView, timestamp: TextView, sender: TextView?, deleted: Boolean) {
+        timestamp.background = null
+        timestamp.setPadding(0, 0, 0, 0)
+        val text = body.text
+        val width = Layout.getDesiredWidth(text, body.paint) +
+            timestamp.paint.measureText(timestamp.text.toString()) + dimension(R.dimen.stitch_space_gutter_sm)
+        val senderWidth = if (sender?.visibility == View.VISIBLE) Layout.getDesiredWidth(sender.text, sender.paint) else 0f
+        val inline = timestamp.text.isNotEmpty() && !text.contains('\n') &&
+            width <= body.maxWidth && width >= senderWidth &&
+            !TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length)
+        timestamp.visibility = if (inline || timestamp.text.isEmpty()) View.GONE else View.VISIBLE
+        if (inline) body.appendInlineTime(timestamp, deleted)
+    }
+
+    fun whatsappEmoji(bubble: View, text: TextView, timestamp: TextView) {
+        bubble.background = null
+        bubble.elevation = 0f
+        text.textSize = 48f
+        timestamp.visibility = if (timestamp.text.isEmpty()) View.GONE else View.VISIBLE
+        timestamp.background = rounded(color(R.color.chat_wa_emoji_time), pillRadius)
+        val horizontal = dimension(R.dimen.stitch_space_gutter_sm).toInt()
+        val vertical = dimension(R.dimen.stitch_space_gutter_2xs).toInt()
+        timestamp.setPadding(horizontal, vertical, horizontal, vertical)
     }
 
     fun reply(container: View, senderLabel: TextView?, quote: TextView?, sent: Boolean) {

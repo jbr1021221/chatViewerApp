@@ -8,6 +8,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.net.Uri
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -22,15 +23,18 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.messengerviewer.databinding.ChatComposerBinding
 import com.messengerviewer.databinding.IncludeChatSearchResultsBinding
 import com.messengerviewer.unified.ChatPlatform
+import java.io.File
 import kotlin.math.roundToInt
 
 /** Visual treatment only. The host fragment owns the query and its results. */
 internal class ChatChrome(private val context: Context, private val skin: ChatPlatform) {
     private val wa = skin == ChatPlatform.WHATSAPP
     private val ig = skin == ChatPlatform.INSTAGRAM
+    val isWhatsApp = wa
     val isMessenger = skin == ChatPlatform.MESSENGER
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
     private fun tone(whatsapp: Int, messenger: Int, instagram: Int) =
@@ -38,10 +42,10 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
 
     val showsSubtitle = wa || ig
     val surface = tone(R.color.chat_wallpaper, R.color.chat_msg_surface, R.color.chat_ig_surface)
-    val header = tone(R.color.chat_header, R.color.chat_msg_header, R.color.chat_ig_surface)
-    val title = tone(R.color.chat_on_header, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
-    val subtitle = tone(R.color.chat_header_sub, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
-    val accent = tone(R.color.chat_mic_action, R.color.archive_msg_controls, R.color.chat_ig_accent)
+    val header = tone(R.color.chat_wa_header_surface, R.color.chat_msg_header, R.color.chat_ig_surface)
+    val title = tone(R.color.chat_wa_header_ink, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
+    val subtitle = tone(R.color.chat_wa_header_muted, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
+    val accent = tone(R.color.chat_wa_interaction, R.color.archive_msg_controls, R.color.chat_ig_accent)
     val panel = tone(R.color.chat_input_bar, R.color.chat_msg_input_pill, R.color.chat_ig_bubble_in)
     val text = tone(R.color.chat_on_input_bar, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
     private val muted = tone(R.color.chat_input_icon, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
@@ -59,6 +63,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             bar.elevation = if (ig) 0f else dp(1).toFloat()
             bar.setOnClickListener(if (ig) View.OnClickListener { bar.showOverflowMenu() } else null)
         }
+        if (wa) bar.elevation = dp(1).toFloat()
         bar.setSubtitleTextColor(subtitle)
         bar.overflowIcon = context.getDrawable(when {
             wa || ig -> R.drawable.chat_more
@@ -71,6 +76,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
     }
 
     fun avatar(name: String): Drawable {
+        if (wa) return requireNotNull(context.getDrawable(R.drawable.chat_wa_avatar))
         val size = context.resources.getDimensionPixelSize(R.dimen.chat_avatar)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -114,6 +120,35 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
+    fun whatsappWallpaper(list: RecyclerView, photo: ImageView) {
+        val file = File(context.filesDir, "chat_wallpaper.jpg")
+        val isCustom = wa && file.isFile &&
+            context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("has_custom_wallpaper", false)
+        val uri = if (isCustom) Uri.fromFile(file) else null
+        val key = uri?.let { "$it:${file.lastModified()}" }
+        if (photo.tag != key || (isCustom && photo.drawable == null)) {
+            photo.tag = key
+            photo.setImageDrawable(null)
+            if (uri != null) photo.setImageURI(uri)
+        }
+        photo.isVisible = isCustom && photo.drawable != null
+        if (photo.isVisible) {
+            list.setBackgroundColor(Color.TRANSPARENT)
+        } else {
+            wallpaper(list)
+        }
+    }
+
+    fun scrollToLatestButton(button: FloatingActionButton) {
+        if (!wa) return
+        button.rotation = 0f
+        button.customSize = dp(44)
+        button.setImageResource(R.drawable.chat_wa_double_down)
+        button.backgroundTintList = ColorStateList.valueOf(panel)
+        button.imageTintList = ColorStateList.valueOf(muted)
+        button.compatElevation = dp(3).toFloat()
+    }
+
     fun wallpaper(list: RecyclerView) {
         val fill = GradientDrawable().apply { setColor(surface) }
         val tile = if (wa) context.getDrawable(R.drawable.ic_archive_doodles)?.mutate() else null
@@ -155,13 +190,24 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             root.setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
             inputPill.setPaddingRelative(dp(6), 0, dp(8), 0)
         }
-        val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
+        val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (wa) context.getColor(R.color.chat_wa_mic) else accent) }
         when (skin) {
             ChatPlatform.WHATSAPP -> {
-                insideStart.addView(decoration(R.drawable.chat_smile, muted))
-                insideEnd.addView(decoration(R.drawable.chat_clip, muted))
-                insideEnd.addView(decoration(R.drawable.chat_camera, muted))
+                insideStart.addView(decoration(R.drawable.chat_sticker, muted, 40))
+                insideEnd.addView(decoration(R.drawable.chat_clip, muted, 32))
+                insideEnd.addView(decoration(R.drawable.chat_camera, muted, 34))
+                inputPill.minimumHeight = dp(52)
+                inputPill.elevation = dp(2).toFloat()
+                searchInput.minHeight = dp(52)
+                root.setPaddingRelative(dp(8), dp(7), dp(8), dp(7))
+                (endAction.layoutParams as LinearLayout.LayoutParams).apply {
+                    width = dp(56)
+                    height = dp(56)
+                    marginStart = dp(6)
+                }.also { endAction.layoutParams = it }
+                endAction.setPadding(dp(15), dp(15), dp(15), dp(15))
                 endAction.background = circle
+                endAction.elevation = dp(2).toFloat()
             }
             ChatPlatform.MESSENGER -> {
                 val iconWidth = if (context.resources.configuration.screenWidthDp >= 360) 36 else 30
@@ -207,7 +253,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             if (id == EditorInfo.IME_ACTION_SEARCH) { submit(); true } else false
         }
         endAction.setOnClickListener {
-            if (wa) submit() else searchResults.searchNextMatch.performClick()
+            searchResults.searchNextMatch.performClick()
         }
         fun update(typing: Boolean) {
             endAction.isVisible = wa || isMessenger || typing
@@ -216,9 +262,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             endAction.isFocusable = typing
             endAction.importantForAccessibility = if (typing) View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 else View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            endAction.contentDescription = if (typing) context.getString(
-                if (wa) R.string.search_archived_messages else R.string.search_next_match
-            ) else null
+            endAction.contentDescription = if (typing) context.getString(R.string.search_next_match) else null
             endAction.setImageResource(when {
                 typing -> if (wa || isMessenger) R.drawable.chat_send else R.drawable.ic_archive_next
                 wa -> R.drawable.ic_archive_mic
@@ -226,7 +270,7 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             })
             endAction.setColorFilter(if (wa) Color.WHITE else accent)
             val searching = searchInput.hasFocus() || typing
-            if (isMessenger) searchInput.setHint(
+            if (wa || isMessenger) searchInput.setHint(
                 if (searching) R.string.search_archived_messages else R.string.chat_message_hint
             )
             leading.isVisible = if (isMessenger) {
@@ -235,9 +279,12 @@ internal class ChatChrome(private val context: Context, private val skin: ChatPl
             // Keep room for the hint on compact screens.
             if (!isMessenger && leading.childCount > 0) leading.getChildAt(1).isVisible =
                 context.resources.configuration.screenWidthDp >= 360
-            insideEnd.isVisible = isMessenger || !typing
+            insideEnd.isVisible = when {
+                wa -> !searching || context.resources.configuration.screenWidthDp >= 340
+                else -> isMessenger || !typing
+            }
         }
-        if (isMessenger) searchInput.setOnFocusChangeListener { _, _ ->
+        if (wa || isMessenger) searchInput.setOnFocusChangeListener { _, _ ->
             update(searchInput.text.isNotBlank())
         }
         update(searchInput.text.isNotBlank())

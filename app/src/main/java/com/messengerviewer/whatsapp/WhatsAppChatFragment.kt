@@ -28,6 +28,7 @@ class WhatsAppChatFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: WhatsAppViewModel by activityViewModels()
     private lateinit var searchResults: ChatSearchResults
+    private lateinit var chrome: ChatChrome
     private lateinit var chatAdapter: WhatsAppChatAdapter
     private var intro: ChatIntro? = null
     private var allItems: List<WhatsAppChatItem> = emptyList()
@@ -44,7 +45,7 @@ class WhatsAppChatFragment : Fragment() {
         val platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.WHATSAPP)
         val style = ChatBubbleStyle(requireContext(), platform)
         val activity = requireActivity() as WhatsAppChatActivity
-        val chrome = ChatChrome(activity, platform)
+        chrome = ChatChrome(activity, platform)
         binding.relinkAttachments.apply {
             setOnClickListener { activity.linkAttachmentFolder() }
             backgroundTintList = ColorStateList.valueOf(chrome.panel)
@@ -52,11 +53,12 @@ class WhatsAppChatFragment : Fragment() {
             iconTint = ColorStateList.valueOf(chrome.accent)
             cornerRadius = resources.getDimensionPixelSize(R.dimen.stitch_radius_lg)
         }
-        chrome.wallpaper(binding.recyclerView)
+        if (!chrome.isWhatsApp) chrome.wallpaper(binding.recyclerView)
         chrome.composer(activity, binding.composer, binding.searchResults, searchResults)
         chrome.empty(binding.chatEmpty)
         binding.fabScrollDown.backgroundTintList = ColorStateList.valueOf(chrome.panel)
         binding.fabScrollDown.imageTintList = ColorStateList.valueOf(chrome.accent)
+        chrome.scrollToLatestButton(binding.fabScrollDown)
         style.floatingDate(binding.tvFloatingDate)
         chatAdapter = WhatsAppChatAdapter(viewModel, requireContext(), platform, activity::linkAttachmentFolder)
 
@@ -79,15 +81,18 @@ class WhatsAppChatFragment : Fragment() {
                 val lastPosition = lm.findLastVisibleItemPosition()
                 val last = intro?.timelinePosition(lastPosition) ?: lastPosition
                 val total = chatAdapter.itemCount
-                if (total > 0 && last < total - 3) binding.fabScrollDown.show()
+                val canReturn = if (chrome.isWhatsApp) rv.canScrollVertically(1) else last < total - 3
+                if (total > 0 && canReturn) binding.fabScrollDown.show()
                 else binding.fabScrollDown.hide()
 
                 // Update floating date label
                 val firstPosition = lm.findFirstVisibleItemPosition()
                 val first = intro?.timelinePosition(firstPosition) ?: firstPosition
-                if (first >= 0) updateFloatingDate(first)
-                else if (intro != null) binding.tvFloatingDate.visibility = View.GONE
-                if (platform == ChatPlatform.MESSENGER) {
+                if (first >= 0 && (!chrome.isWhatsApp || (dy != 0 &&
+                        chatAdapter.currentList.getOrNull(first) !is WhatsAppChatItem.DateHeader))) {
+                    updateFloatingDate(first)
+                } else if (chrome.isWhatsApp || intro != null) binding.tvFloatingDate.visibility = View.GONE
+                if (chrome.isWhatsApp || platform == ChatPlatform.MESSENGER) {
                     binding.tvFloatingDate.removeCallbacks(hideDate)
                     binding.tvFloatingDate.postDelayed(hideDate, 1500)
                 }
@@ -116,6 +121,11 @@ class WhatsAppChatFragment : Fragment() {
             if (viewModel.loadingState.value == ListLoadingState.SUCCESS || allItems.isNotEmpty()) {
                 chatAdapter.notifyDataSetChanged()
             }
+        }
+
+        if (chrome.isWhatsApp) {
+            viewModel.conversation.observe(viewLifecycleOwner) { chatAdapter.refreshSenderVisibility() }
+            viewModel.starredTimestamps.observe(viewLifecycleOwner) { chatAdapter.notifyDataSetChanged() }
         }
 
         // Chat items
@@ -203,6 +213,14 @@ class WhatsAppChatFragment : Fragment() {
             }
         }
         binding.tvFloatingDate.visibility = View.GONE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (chrome.isWhatsApp) {
+            chrome.whatsappWallpaper(binding.recyclerView, binding.whatsappWallpaper)
+            chatAdapter.refreshSenderVisibility()
+        }
     }
 
     override fun onDestroyView() {

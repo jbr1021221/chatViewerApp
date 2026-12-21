@@ -142,4 +142,6 @@
     <string name="folder_picker_unavailable">No folder picker is available on this device.</string>
     <string name="wa_deleted_sent">You deleted this message</string>
     <string name="wa_deleted_received">This message was deleted</string>
+    <string name="chat_wa_star">Star</string>
+    <string name="chat_wa_unstar">Unstar</string>
 </resources>

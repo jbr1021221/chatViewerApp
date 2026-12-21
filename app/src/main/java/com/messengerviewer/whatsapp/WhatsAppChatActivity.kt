@@ -77,10 +77,15 @@ class WhatsAppChatActivity : AppCompatActivity() {
         // Wire up custom toolbar views
         binding.tvToolbarName.text = contactName
         binding.tvToolbarSub.text = ""
-        binding.tvToolbarAvatar.text =
-            contactName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-        (binding.tvToolbarAvatar.background.mutate() as? GradientDrawable)
-            ?.setColor(avatarColorFor(contactName))
+        if (chrome.isWhatsApp) {
+            binding.tvToolbarAvatar.text = null
+            binding.tvToolbarAvatar.background = chrome.avatar(contactName)
+        } else {
+            binding.tvToolbarAvatar.text =
+                contactName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
+            (binding.tvToolbarAvatar.background.mutate() as? GradientDrawable)
+                ?.setColor(avatarColorFor(contactName))
+        }
 
         if (viewModel.loadingState.value == ListLoadingState.IDLE) {
             viewModel.setOwnerName(ownerName)

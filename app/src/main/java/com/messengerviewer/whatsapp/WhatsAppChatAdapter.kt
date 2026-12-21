@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.appendInlineTime
+import com.messengerviewer.isStandaloneWhatsAppEmoji
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.messengerviewer.isUnsentNotice
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.isWhatsAppDeletion
@@ -43,6 +45,20 @@ class WhatsAppChatAdapter(
     var searchQuery = ""
 
     private val style = ChatBubbleStyle(context, chatPlatform)
+    private val isWhatsApp = chatPlatform == ChatPlatform.WHATSAPP
+    private var showGroupSenders = false
+
+    fun refreshSenderVisibility() {
+        if (!isWhatsApp) return
+        val isGroup = viewModel.conversation.value?.participants.orEmpty().size >= 3
+        val hidden = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            .getBoolean("hide_sender_name", false)
+        val show = isGroup && !hidden
+        if (show != showGroupSenders) {
+            showGroupSenders = show
+            notifyDataSetChanged()
+        }
+    }
 
     companion object {
         private const val TYPE_DATE_HEADER    = 0
@@ -123,6 +139,8 @@ class WhatsAppChatAdapter(
             }
             is WhatsAppChatItem.MessageItem -> {
                 val media = item.message.mediaType
+                val emojiOnly = isWhatsApp && media == WhatsAppMediaType.NONE &&
+                    isStandaloneWhatsAppEmoji(item.message.textContent)
                 when (holder) {
                     is TextMsgVH -> holder.bind(item)
                     is AudioVH -> holder.bind(item)
@@ -131,6 +149,8 @@ class WhatsAppChatAdapter(
                 }
                 fun stacksWith(index: Int): Boolean {
                     val neighbor = currentList.getOrNull(index) as? WhatsAppChatItem.MessageItem ?: return false
+                    if (isWhatsApp && (emojiOnly || (neighbor.message.mediaType == WhatsAppMediaType.NONE &&
+                            isStandaloneWhatsAppEmoji(neighbor.message.textContent)))) return false
                     return neighbor.isSent == item.isSent && neighbor.message.senderName == item.message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.message.timestamp, item.message.timestamp)
                 }
@@ -164,16 +184,40 @@ class WhatsAppChatAdapter(
                     bubbleStyle.messageNotice(text, item.isSent, deleted, missedCall)
                     highlightChatMatches(text, searchQuery)
                 }
-                row.findViewById<TextView>(R.id.tvSender)?.let { sender ->
-                    if (stackedAbove) sender.visibility = View.GONE
-                    style.sender(sender, item.isSent)
-                    highlightChatMatches(sender, searchQuery)
+                val sender = row.findViewById<TextView>(R.id.tvSender)
+                sender?.let {
+                    if (stackedAbove || (isWhatsApp && !showGroupSenders)) it.visibility = View.GONE
+                    style.sender(it, item.isSent)
+                    highlightChatMatches(it, searchQuery)
                 }
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 bubbleStyle.time(timestamp, item.message.timestamp, item.isSent, onMedia = isVisual)
-                val inlineTime = deleted || (chatPlatform == ChatPlatform.WHATSAPP && media == WhatsAppMediaType.NONE)
-                timestamp.visibility = if (inlineTime) View.GONE else View.VISIBLE
-                if (inlineTime) row.findViewById<TextView>(R.id.tvContent)?.appendInlineTime(timestamp, deleted)
+                val body = row.findViewById<TextView>(R.id.tvContent)
+                if (isWhatsApp) {
+                    val starred = item.message.timestamp in viewModel.starredTimestamps.value.orEmpty()
+                    if (starred) timestamp.text = "★ ${timestamp.text}"
+                    if (media == WhatsAppMediaType.NONE && body != null) {
+                        bubble.elevation = row.resources.displayMetrics.density
+                        if (emojiOnly) style.whatsappEmoji(bubble, body, timestamp)
+                        else bubbleStyle.whatsappTextTime(body, timestamp, sender, deleted)
+                    } else timestamp.visibility = View.VISIBLE
+
+                    val starAction = View.OnLongClickListener {
+                        val action = if (starred) R.string.chat_wa_unstar else R.string.chat_wa_star
+                        MaterialAlertDialogBuilder(row.context)
+                            .setItems(arrayOf(row.context.getString(action))) { _, _ ->
+                                viewModel.toggleStar(item.message.timestamp)
+                            }.show()
+                        true
+                    }
+                    row.setOnLongClickListener(starAction)
+                    bubble.setOnLongClickListener(starAction)
+                    body?.setOnLongClickListener(starAction)
+                    row.findViewById<View>(R.id.ivMedia)?.setOnLongClickListener(starAction)
+                } else {
+                    timestamp.visibility = if (deleted) View.GONE else View.VISIBLE
+                    if (deleted) body?.appendInlineTime(timestamp, deleted = true)
+                }
                 row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
 
             }
@@ -257,7 +301,7 @@ class WhatsAppChatAdapter(
 
             sender.text = message.senderName
             sender.visibility = if (!isSent && message.senderName.isNotEmpty()) View.VISIBLE else View.GONE
-            avatarGroup.visibility = if (whatsApp) View.VISIBLE else View.GONE
+            avatarGroup.visibility = View.GONE
             avatar.text = message.senderName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
             (avatar.background.mutate() as? GradientDrawable)?.setColor(avatarColorFor(message.senderName))
             val fill = color(if (isSent) R.color.stitch_wa_sent else R.color.stitch_wa_received)
