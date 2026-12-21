@@ -31,7 +31,7 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /** Visual treatment only. The host fragment owns the query and its results. */
-internal class ChatChrome(private val context: Context, private val skin: ChatPlatform) {
+internal class ChatChrome(private val context: Context, val skin: ChatPlatform) {
     private val wa = skin == ChatPlatform.WHATSAPP
     private val ig = skin == ChatPlatform.INSTAGRAM
     val isWhatsApp = wa

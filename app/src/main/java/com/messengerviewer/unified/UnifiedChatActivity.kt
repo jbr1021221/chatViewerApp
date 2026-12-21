@@ -17,6 +17,8 @@ import com.messengerviewer.databinding.ActivityUnifiedChatBinding
 class UnifiedChatActivity : AppCompatActivity() {
 
     internal val chatSkin = MutableLiveData<ChatPlatform>()
+    /** True once the reader has scrolled or filtered to another platform, so Auto stops recomputing. */
+    internal var skinFollowsScroll = false
     private var chrome: ChatChrome? = null
     private lateinit var binding: ActivityUnifiedChatBinding
     private val viewModel: UnifiedChatViewModel by viewModels()
@@ -52,6 +54,7 @@ class UnifiedChatActivity : AppCompatActivity() {
         loadCurrentProfile()
         viewModel.allMessages.observe(this) { updateAppearance() }
         viewModel.loadingState.observe(this) { updateAppearance() }
+        chatSkin.observe(this) { updateAppearance() }
     }
 
     override fun onResume() {
@@ -106,15 +109,17 @@ class UnifiedChatActivity : AppCompatActivity() {
         val sources = profile.sources.orEmpty()
         val messages = viewModel.allMessages.value.orEmpty()
         val preference = ChatStylePreference.read(this)
-        val skin = if (preference == ChatStylePreference.AUTO &&
-            viewModel.loadingState.value == UnifiedLoadingState.LOADING) {
+        // In Auto the header follows the platform on screen (set by the fragment while scrolling),
+        // so keep the current value once there is one. A fixed Chat style locks the header.
+        val keepCurrent = skinFollowsScroll || viewModel.loadingState.value == UnifiedLoadingState.LOADING
+        val skin = if (preference == ChatStylePreference.AUTO && keepCurrent) {
             chatSkin.value ?: preference.unifiedPlatform(sources, messages)
         } else preference.unifiedPlatform(sources, messages)
-        val appearance = if (chatSkin.value != skin || chrome == null) {
+        val appearance = if (chrome?.skin != skin) {
             ChatChrome(this, skin).also {
                 it.toolbar(this, binding.toolbar)
                 chrome = it
-                chatSkin.value = skin
+                if (chatSkin.value != skin) chatSkin.value = skin
                 invalidateOptionsMenu()
             }
         } else checkNotNull(chrome)

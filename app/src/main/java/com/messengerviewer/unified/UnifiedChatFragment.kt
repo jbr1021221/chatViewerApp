@@ -94,12 +94,12 @@ class UnifiedChatFragment : Fragment() {
         binding.recyclerView.layoutManager = layout
         binding.recyclerView.itemAnimator = null
 
-        binding.chipAll.setOnClickListener { viewModel.selectFilter(UnifiedFilter.All); selectChips() }
+        binding.chipAll.setOnClickListener { viewModel.selectFilter(UnifiedFilter.All); selectChips(); followVisiblePlatform() }
         binding.chipMessenger.setOnClickListener {
-            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)); selectChips()
+            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)); selectChips(); followVisiblePlatform()
         }
         binding.chipWhatsApp.setOnClickListener {
-            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)); selectChips()
+            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)); selectChips(); followVisiblePlatform()
         }
         binding.unifiedLatest.setOnClickListener {
             val index = adapter.currentList.lastIndex
@@ -108,6 +108,11 @@ class UnifiedChatFragment : Fragment() {
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 binding.unifiedLatest.isVisible = recyclerView.canScrollVertically(1)
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                // Switch only once scrolling settles, so the header and composer do not flicker.
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) followVisiblePlatform()
             }
         })
         host.chatSkin.observe(viewLifecycleOwner, ::switchSkin)
@@ -170,6 +175,29 @@ class UnifiedChatFragment : Fragment() {
                     WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
                 }
             }
+        }
+    }
+
+    /**
+     * In Auto the header, composer and wallpaper follow the platform of the messages on screen.
+     * A platform chip locks them to that platform. A fixed Chat style in Settings locks them too.
+     */
+    private fun followVisiblePlatform() {
+        if (_binding == null || !::adapter.isInitialized) return
+        if (ChatStylePreference.read(requireContext()) != ChatStylePreference.AUTO) return
+        val target = (viewModel.filter as? UnifiedFilter.Platform)?.platform ?: run {
+            val first = layout.findFirstVisibleItemPosition()
+            val last = layout.findLastVisibleItemPosition()
+            if (first < 0 || last < 0) return
+            if (adapter.currentList.isEmpty()) return
+            val middle = (first + last) / 2
+            val index = (intro?.timelinePosition(middle) ?: middle).coerceIn(0, adapter.currentList.lastIndex)
+            adapter.platformAt(index)
+        } ?: return
+        if (target != skin) {
+            val host = requireActivity() as UnifiedChatActivity
+            host.skinFollowsScroll = true
+            host.chatSkin.value = target
         }
     }
 

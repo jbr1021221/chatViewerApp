@@ -49,9 +49,23 @@ class UnifiedChatAdapter(
 
     private val styles = mutableMapOf<ChatPlatform, ChatBubbleStyle>()
 
+    /**
+     * The platform a row is drawn in. Messages use their own source platform. Date headers and
+     * source dividers use the platform of the message that follows them, or the previous one at the end.
+     */
+    internal fun platformAt(position: Int): ChatPlatform? {
+        for (index in position until currentList.size) {
+            (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.let { return it.message.platform }
+        }
+        for (index in minOf(position, currentList.lastIndex) downTo 0) {
+            (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.let { return it.message.platform }
+        }
+        return null
+    }
+
     override fun getItemViewType(position: Int): Int {
         return when (val item = getItem(position)) {
-            is UnifiedChatItem.DateHeader -> when (skin) {
+            is UnifiedChatItem.DateHeader -> when (platformAt(position) ?: skin) {
                 ChatPlatform.WHATSAPP -> TYPE_WHATSAPP_DATE
                 ChatPlatform.MESSENGER -> TYPE_DATE
                 ChatPlatform.INSTAGRAM -> TYPE_INSTAGRAM_DATE
@@ -97,15 +111,16 @@ class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row).separator(row.findViewById(R.id.tvDate))
+                style(row, platformAt(position) ?: skin).separator(row.findViewById(R.id.tvDate))
             }
             is UnifiedChatItem.SourceDivider -> row.findViewById<TextView>(R.id.unifiedDividerLabel).apply {
                 text = item.label
-                style(row).separator(this, system = true)
+                style(row, platformAt(position) ?: skin).separator(this, system = true)
             }
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
-                val isWhatsApp = skin == ChatPlatform.WHATSAPP
+                val platform = message.platform
+                val isWhatsApp = platform == ChatPlatform.WHATSAPP
                 val emoji = isWhatsApp && message.mediaType == UnifiedMediaType.NONE &&
                     isStandaloneWhatsAppEmoji(message.textContent)
                 when (holder) {
@@ -127,7 +142,7 @@ class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
                     isUnsentNotice(message.textContent, message.senderName))
-                val style = style(row).timelineNotice(deleted)
+                val style = style(row, platform).timelineNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
                 val stackedBelow = stacksWith(position + 1)
                 row.findViewById<View>(R.id.tvAvatar)?.visibility = when {
@@ -222,7 +237,8 @@ class UnifiedChatAdapter(
         }
     }
 
-    private fun style(view: View) = styles.getOrPut(skin) { ChatBubbleStyle(view.context, skin) }
+    private fun style(view: View, platform: ChatPlatform) =
+        styles.getOrPut(platform) { ChatBubbleStyle(view.context, platform) }
 
     private fun addSourceToTimestamp(timestamp: TextView, message: UnifiedMessage) {
         val time = timestamp.text
@@ -270,7 +286,7 @@ class UnifiedChatAdapter(
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
                     ?.uppercaseChar()?.toString() ?: "?"
-                style(itemView).senderAvatar(it, initial, avatarColorFor(msg.senderName))
+                style(itemView, msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
             }
             tvSenderName?.text = msg.senderName
             tvSenderName?.visibility = View.VISIBLE
