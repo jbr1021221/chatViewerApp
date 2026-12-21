@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import java.util.UUID
 
 object PersonProfileStore {
     private const val PREF_NAME = "unified_persons"
@@ -17,15 +16,14 @@ object PersonProfileStore {
     fun getAll(context: Context): List<PersonProfile> = readOrMigrate(prefs(context)).orEmpty()
 
     @Synchronized
-    fun save(context: Context, profile: PersonProfile) {
+    fun save(context: Context, profile: PersonProfile): Boolean {
+        require(!profile.sources.isNullOrEmpty())
         val prefs = prefs(context)
-        val all = readOrMigrate(prefs)?.toMutableList() ?: return
+        val all = readOrMigrate(prefs)?.toMutableList() ?: return false
         val index = all.indexOfFirst { it.id == profile.id }
-        // The current editor still writes the two fixed slots. Reconcile its edits by
-        // updating only the first source in each slot, retaining stable IDs and any other sources.
-        val updated = profile.withLegacySlots(all.getOrNull(index)?.sources.orEmpty())
+        val updated = profile.withSourceProjection()
         if (index >= 0) all[index] = updated else all.add(updated)
-        prefs.edit().putString(V2, gson.toJson(all)).apply()
+        return prefs.edit().putString(V2, gson.toJson(all)).commit()
     }
 
     @Synchronized
@@ -38,7 +36,7 @@ object PersonProfileStore {
     private fun readOrMigrate(prefs: SharedPreferences): List<PersonProfile>? {
         if (prefs.contains(V2)) return read(prefs, V2)?.map { it.withSourceProjection() }
         val legacy = if (prefs.contains(V1)) read(prefs, V1) ?: return null else emptyList()
-        val migrated = legacy.map { it.withLegacySlots(emptyList(), migrating = true) }
+        val migrated = legacy.map { it.withMigratedSources() }
         return if (prefs.edit().putString(V2, gson.toJson(migrated)).commit()) migrated else null
     }
 
@@ -65,36 +63,15 @@ object PersonProfileStore {
         )
     }
 
-    private fun PersonProfile.withLegacySlots(
-        previousSources: List<UnifiedSource>,
-        migrating: Boolean = false
-    ): PersonProfile {
-        val links = previousSources.toMutableList()
-
-        fun update(platform: ChatPlatform, label: String, export: String?, folder: String?, media: String?) {
-            val slotId = sources?.firstOrNull { it.platform == platform }?.id
-            val index = if (slotId != null) links.indexOfFirst { it.id == slotId }
-                else links.indexOfFirst { it.platform == platform }
-            val previous = links.getOrNull(index)
-            if (export.isNullOrBlank()) {
-                if (index >= 0) links.removeAt(index)
-                return
-            }
-            val source = previous?.copy(exportUri = export, chatFolderUri = folder, mediaFolderUri = media)
-                ?: UnifiedSource(
-                    id = if (migrating) "$id:${platform.name}" else UUID.randomUUID().toString(),
-                    platform = platform,
-                    exportUri = export,
-                    label = label,
-                    chatFolderUri = folder,
-                    mediaFolderUri = media
-                )
-            if (index >= 0) links[index] = source else links.add(source)
+    private fun PersonProfile.withMigratedSources(): PersonProfile = copy(sources = buildList {
+        // Match the former timeline ordering when two platform timestamps are equal.
+        whatsappFileUri?.takeIf { it.isNotBlank() }?.let {
+            add(UnifiedSource("$id:WHATSAPP", ChatPlatform.WHATSAPP, it, "WhatsApp 1",
+                whatsappFolderUri, whatsappMediaFolderUri))
         }
-
-        // Preserve legacy ordering for WhatsApp and Messenger messages with the same timestamp.
-        update(ChatPlatform.WHATSAPP, "WhatsApp 1", whatsappFileUri, whatsappFolderUri, whatsappMediaFolderUri)
-        update(ChatPlatform.MESSENGER, "Messenger 1", messengerFileUri, messengerFolderUri, messengerMediaFolderUri)
-        return copy(sources = links)
-    }
+        messengerFileUri?.takeIf { it.isNotBlank() }?.let {
+            add(UnifiedSource("$id:MESSENGER", ChatPlatform.MESSENGER, it, "Messenger 1",
+                messengerFolderUri, messengerMediaFolderUri))
+        }
+    })
 }

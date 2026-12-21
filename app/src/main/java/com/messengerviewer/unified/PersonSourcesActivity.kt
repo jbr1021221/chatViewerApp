@@ -1,0 +1,266 @@
+package com.messengerviewer.unified
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.ContextThemeWrapper
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.gson.Gson
+import com.messengerviewer.R
+import com.messengerviewer.databinding.ActivityPersonSourcesBinding
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
+import java.util.UUID
+
+abstract class PersonSourcesActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityPersonSourcesBinding
+    private lateinit var profile: PersonProfile
+    private val sources = mutableListOf<UnifiedSource>()
+    private val details = mutableMapOf<String, Pair<String, UnifiedSourceSummary?>>()
+    private val inFlight = mutableSetOf<String>()
+    private var pendingSourceId: String? = null
+    private var pendingPlatform: ChatPlatform? = null
+    private var extraFolder = false
+    private val gson = Gson()
+    private val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val id = pendingSourceId
+        val platform = pendingPlatform
+        pendingSourceId = null
+        pendingPlatform = null
+        if (uri == null || platform == null || !keepReadAccess(uri)) return@registerForActivityResult
+        val old = sources.firstOrNull { it.id == id }
+        val source = old?.copy(exportUri = uri.toString()) ?: UnifiedSource(
+            id = UUID.randomUUID().toString(),
+            platform = platform,
+            exportUri = uri.toString(),
+            label = defaultLabel(platform)
+        )
+        details.remove(source.id)
+        replace(source)
+        if (old == null) chooseMe(source)
+    }
+
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val source = sources.firstOrNull { it.id == pendingSourceId }
+        pendingSourceId = null
+        if (uri == null || source == null || !keepReadAccess(uri)) return@registerForActivityResult
+        replace(if (extraFolder) source.copy(mediaFolderUri = uri.toString())
+            else source.copy(chatFolderUri = uri.toString()))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val profileId = intent.getStringExtra(EditPersonActivity.EXTRA_PROFILE_ID)
+        profile = savedInstanceState?.getString("draft")?.let { gson.fromJson(it, PersonProfile::class.java) }
+            ?: if (profileId == null) PersonProfile(displayName = "", sources = emptyList())
+            else PersonProfileStore.getAll(this).firstOrNull { it.id == profileId } ?: run { finish(); return }
+        sources.addAll(profile.sources.orEmpty())
+        pendingSourceId = savedInstanceState?.getString("pendingId")
+        pendingPlatform = savedInstanceState?.getString("pendingPlatform")?.let(ChatPlatform::valueOf)
+        extraFolder = savedInstanceState?.getBoolean("extraFolder") ?: false
+        binding = ActivityPersonSourcesBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.title = if (profileId == null) "New person" else "Edit person"
+        binding.personName.setText(profile.displayName)
+        binding.removeDuplicates.isChecked = profile.removeDuplicates
+        binding.addSource.setOnClickListener {
+            MaterialAlertDialogBuilder(this).setTitle("Add source")
+                .setItems(arrayOf("Messenger JSON", "WhatsApp TXT")) { _, which ->
+                    selectFile(if (which == 0) ChatPlatform.MESSENGER else ChatPlatform.WHATSAPP)
+                }.show()
+        }
+        binding.save.setOnClickListener {
+            val next = draft()
+            when {
+                next.displayName.isBlank() -> binding.personName.error = "Enter a display name"
+                sources.isEmpty() -> toast("Add at least one source")
+                PersonProfileStore.save(this, next) -> { setResult(RESULT_OK); finish() }
+                else -> toast("Could not save profile")
+            }
+        }
+        binding.deletePerson.isVisible = profileId != null
+        binding.deletePerson.setOnClickListener {
+            MaterialAlertDialogBuilder(this).setTitle("Delete profile?")
+                .setMessage("This removes the saved profile. Your exports stay on the device.")
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Delete") { _, _ ->
+                    PersonProfileStore.delete(this, profile.id)
+                    setResult(RESULT_OK)
+                    finish()
+                }.show()
+        }
+        render()
+        if (savedInstanceState == null) {
+            val relinkId = intent.getStringExtra(EditPersonActivity.EXTRA_RELINK_SOURCE)
+            sources.firstOrNull { it.id == relinkId }?.let { selectFile(it.platform, it.id) }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::binding.isInitialized) outState.putString("draft", gson.toJson(draft()))
+        outState.putString("pendingId", pendingSourceId)
+        outState.putString("pendingPlatform", pendingPlatform?.name)
+        outState.putBoolean("extraFolder", extraFolder)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    private fun draft() = profile.copy(displayName = binding.personName.text.toString().trim(),
+        sources = sources.toList(), removeDuplicates = binding.removeDuplicates.isChecked)
+
+    private fun selectFile(platform: ChatPlatform, id: String? = null) {
+        pendingSourceId = id
+        pendingPlatform = platform
+        val type = if (platform == ChatPlatform.MESSENGER) "application/json" else "text/plain"
+        pickFile.launch(arrayOf(type, "application/octet-stream"))
+    }
+
+    private fun selectFolder(source: UnifiedSource, extra: Boolean) {
+        pendingSourceId = source.id
+        extraFolder = extra
+        pickFolder.launch(null)
+    }
+
+    private fun keepReadAccess(uri: Uri): Boolean = try {
+        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        true
+    } catch (_: SecurityException) {
+        toast("Could not keep read access to that file or folder")
+        false
+    }
+
+    private fun defaultLabel(platform: ChatPlatform): String {
+        val used = sources.mapTo(mutableSetOf()) { it.label }
+        val number = generateSequence(1) { it + 1 }.first { "${platform.sourceName} $it" !in used }
+        return "${platform.sourceName} $number"
+    }
+
+    private fun replace(source: UnifiedSource) {
+        val index = sources.indexOfFirst { it.id == source.id }
+        if (index >= 0) sources[index] = source else sources.add(source)
+        render()
+    }
+
+    private suspend fun readDetails(source: UnifiedSource): Pair<String, UnifiedSourceSummary?> =
+        withContext(Dispatchers.IO) {
+            val name = sourceFileName(Uri.parse(source.exportUri))
+            val summary = try { inspectSource(source) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
+            name to summary
+        }
+
+    private fun render() {
+        binding.sourceRows.removeAllViews()
+        for (source in sources) {
+            val description = details[source.id]
+            val info = description?.second
+            val status = when {
+                description == null -> "Reading export…"
+                info == null -> "Source unavailable"
+                info.first != null && info.last != null ->
+                    "${info.count} messages · ${displayDate(info.first)} to ${displayDate(info.last)}"
+                else -> "${info.count} messages"
+            }
+            val row = MaterialButton(ContextThemeWrapper(this, R.style.ArchiveSecondary)).apply {
+                text = listOf(source.label, description?.first, status, source.myName?.let { "Me: $it" })
+                    .filterNotNull().joinToString("\n")
+                isAllCaps = false
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                setIconResource(if (source.platform == ChatPlatform.MESSENGER) R.drawable.ic_messenger else R.drawable.ic_whatsapp)
+                setOnClickListener { sourceActions(source) }
+            }
+            binding.sourceRows.addView(row, LinearLayout.LayoutParams(-1, -2))
+            val request = "${source.id}:${source.exportUri}"
+            if (description == null && inFlight.add(request)) lifecycleScope.launch {
+                val result = readDetails(source)
+                inFlight.remove(request)
+                if (sources.any { it.id == source.id && it.exportUri == source.exportUri }) {
+                    details[source.id] = result
+                    render()
+                }
+            }
+        }
+        val overlaps = buildList {
+            for (i in sources.indices) for (j in 0 until i) {
+                val first = details[sources[j].id]?.second ?: continue
+                val second = details[sources[i].id]?.second ?: continue
+                val start = maxOf(first.first ?: continue, second.first ?: continue)
+                val end = minOf(first.last ?: continue, second.last ?: continue)
+                if (start <= end) add("${sources[j].label} and ${sources[i].label}\nThese sources overlap from ${displayDate(start)} to ${displayDate(end)}.")
+            }
+        }
+        binding.overlap.isVisible = overlaps.isNotEmpty()
+        binding.overlap.text = overlaps.joinToString("\n\n")
+    }
+
+    private fun sourceActions(source: UnifiedSource) {
+        val actions = linkedMapOf<String, () -> Unit>(
+            "Edit label" to { editLabel(source) },
+            "Choose Me" to { chooseMe(source) },
+            "Replace or relink export" to { selectFile(source.platform, source.id) },
+            "Link media folder" to { selectFolder(source, true) },
+            "Link chat folder" to { selectFolder(source, false) }
+        )
+        if (source.mediaFolderUri != null) actions["Unlink media folder"] = { replace(source.copy(mediaFolderUri = null)) }
+        if (source.chatFolderUri != null) actions["Unlink chat folder"] = { replace(source.copy(chatFolderUri = null)) }
+        actions["Remove source"] = {
+            sources.removeAll { it.id == source.id }
+            details.remove(source.id)
+            render()
+        }
+        MaterialAlertDialogBuilder(this).setTitle(source.label)
+            .setItems(actions.keys.toTypedArray()) { _, index -> actions.values.elementAt(index).invoke() }.show()
+    }
+
+    private fun editLabel(source: UnifiedSource) {
+        val input = EditText(this).apply { setSingleLine(); setText(source.label); selectAll() }
+        val box = LinearLayout(this).apply {
+            val padding = resources.getDimensionPixelSize(R.dimen.stitch_space_page_margin)
+            setPadding(padding, 0, padding, 0)
+            addView(input, LinearLayout.LayoutParams(-1, -2))
+        }
+        MaterialAlertDialogBuilder(this).setTitle("Source label").setView(box)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton("Save") { _, _ ->
+                input.text.toString().trim().takeIf(String::isNotBlank)?.let { label ->
+                    sources.firstOrNull { it.id == source.id }?.let { replace(it.copy(label = label)) }
+                }
+            }.show()
+    }
+
+    private fun chooseMe(source: UnifiedSource) = lifecycleScope.launch {
+        val info = details[source.id] ?: readDetails(source)
+        val current = sources.firstOrNull { it.id == source.id && it.exportUri == source.exportUri } ?: return@launch
+        details[source.id] = info
+        render()
+        val participants = info.second?.participants.orEmpty()
+        if (participants.isEmpty()) { toast("No participants could be read from this export"); return@launch }
+        val names = listOf("Keep automatic alignment") + participants
+        MaterialAlertDialogBuilder(this@PersonSourcesActivity).setTitle("Which participant is you?")
+            .setSingleChoiceItems(names.toTypedArray(), (participants.indexOf(current.myName) + 1)) { dialog, index ->
+                replace(current.copy(myName = participants.getOrNull(index - 1)))
+                dialog.dismiss()
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun displayDate(time: Long) = date.format(Date(time))
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+}

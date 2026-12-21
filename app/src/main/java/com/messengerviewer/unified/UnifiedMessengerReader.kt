@@ -13,7 +13,11 @@ private val messageAdapter = gson.getAdapter(Message::class.java)
 private val participantsAdapter = gson.getAdapter(JsonArray::class.java)
 
 /** Reads one Message at a time. Participants can appear before or after the message array. */
-internal fun readUnifiedMessenger(reader: Reader, onMessage: (Message) -> Unit): String {
+internal fun readUnifiedMessenger(
+    reader: Reader,
+    onParticipants: (List<String>) -> Unit = {},
+    onMessage: (Message) -> Unit
+): String {
     val json = JsonReader(reader).apply { isLenient = true }
     var participant = ""
     json.beginObject()
@@ -21,7 +25,9 @@ internal fun readUnifiedMessenger(reader: Reader, onMessage: (Message) -> Unit):
         when (json.nextName()) {
             "participants" -> {
                 val participants = participantsAdapter.read(json)
-                participant = Conversation(participantsRaw = participants).participants.lastOrNull()?.name.orEmpty()
+                val names = Conversation(participantsRaw = participants).participants.map { it.name }
+                onParticipants(names)
+                participant = names.lastOrNull().orEmpty()
             }
             "messages" -> {
                 if (json.peek() == JsonToken.NULL) {
