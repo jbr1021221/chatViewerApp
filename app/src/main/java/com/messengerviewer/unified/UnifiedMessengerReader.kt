@@ -2,6 +2,7 @@ package com.messengerviewer.unified
 
 import com.google.gson.Gson
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import com.messengerviewer.Conversation
@@ -11,6 +12,7 @@ import java.io.Reader
 private val gson = Gson()
 private val messageAdapter = gson.getAdapter(Message::class.java)
 private val participantsAdapter = gson.getAdapter(JsonArray::class.java)
+private val elementAdapter = gson.getAdapter(JsonElement::class.java)
 
 /** Reads one Message at a time. Participants can appear before or after the message array. */
 internal fun readUnifiedMessenger(
@@ -18,16 +20,46 @@ internal fun readUnifiedMessenger(
     onParticipants: (List<String>) -> Unit = {},
     onMessage: (Message) -> Unit
 ): String {
-    val json = JsonReader(reader).apply { isLenient = true }
     var participant = ""
+    readMetaArchive(
+        reader,
+        lenient = true,
+        onParticipants = { names ->
+            onParticipants(names)
+            participant = names.lastOrNull().orEmpty()
+        },
+        readMessage = messageAdapter::read,
+        onMessage = onMessage
+    )
+    return participant
+}
+
+internal fun readMetaMessageObject(json: JsonReader): JsonElement = elementAdapter.read(json)
+
+internal fun decodeMetaMessage(fields: JsonElement): Message = messageAdapter.fromJsonTree(fields)
+
+internal fun <T : Any> readMetaArchive(
+    reader: Reader,
+    lenient: Boolean,
+    onParticipants: (List<String>) -> Unit,
+    readMessage: (JsonReader) -> T?,
+    onTitle: ((String) -> Unit)? = null,
+    requireMessages: Boolean = false,
+    onMessage: (T) -> Unit
+) {
+    val json = JsonReader(reader).apply { isLenient = lenient }
+    var hasMessageArray = false
     json.beginObject()
     while (json.hasNext()) {
         when (json.nextName()) {
+            "title" -> {
+                if (onTitle != null && json.peek() == JsonToken.STRING) onTitle(json.nextString())
+                else json.skipValue()
+            }
             "participants" -> {
                 val participants = participantsAdapter.read(json)
                 val names = Conversation(participantsRaw = participants).participants.map { it.name }
                 onParticipants(names)
-                participant = names.lastOrNull().orEmpty()
             }
             "messages" -> {
                 if (json.peek() == JsonToken.NULL) {
@@ -35,7 +67,8 @@ internal fun readUnifiedMessenger(
                     continue
                 }
                 json.beginArray()
-                while (json.hasNext()) messageAdapter.read(json)?.let(onMessage)
+                hasMessageArray = true
+                while (json.hasNext()) readMessage(json)?.let(onMessage)
                 json.endArray()
             }
             else -> json.skipValue()
@@ -43,5 +76,5 @@ internal fun readUnifiedMessenger(
     }
     json.endObject()
     check(json.peek() == JsonToken.END_DOCUMENT)
-    return participant
+    check(!requireMessages || hasMessageArray)
 }
