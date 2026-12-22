@@ -117,6 +117,14 @@ class UnifiedChatFragment : Fragment() {
         binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
         binding.recyclerView.layoutManager = layout
         binding.recyclerView.itemAnimator = null
+        val timelineView = binding.recyclerView
+        timelineView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top > oldBottom - oldTop) {
+                timelineView.post {
+                    if (_binding?.recyclerView === timelineView) revealSelectedSearchMatch(timelineView)
+                }
+            }
+        }
 
         binding.chipAll.setOnClickListener { selectFilter(UnifiedFilter.All) }
         binding.chipMessenger.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)) }
@@ -404,11 +412,15 @@ class UnifiedChatFragment : Fragment() {
             matches = rows.map { it.second }
             val jump = pendingJump?.let { targetPosition(timeline, it) }
             val anchorPosition = anchor?.let { targetPosition(timeline, it.id) }
+            // A saved offset from a taller window can put the selected match below the viewport.
+            val restoredSearchPosition = if (restoredMatch != null && index >= 0) displayPosition(rows[index].first) else null
             searchResults.show(timeline.query, rows.map { displayPosition(it.first) },
                 selectedIndex = index.coerceAtLeast(0), scroll = index < 0 && anchorPosition == null && jump == null)
             if (jump != null) {
                 pendingJump = null
                 layout.scrollToPositionWithOffset(jump, 0)
+            } else if (restoredSearchPosition != null) {
+                layout.scrollToPositionWithOffset(restoredSearchPosition, 0)
             } else if (anchorPosition != null) {
                 layout.scrollToPositionWithOffset(anchorPosition, anchor.offset)
             } else if (timeline.query.isBlank() && timeline.items.isNotEmpty() && (!sameView || previous?.items.isNullOrEmpty())) {
@@ -420,6 +432,17 @@ class UnifiedChatFragment : Fragment() {
             }
             updateEmpty()
             queueViewportUpdate(binding.recyclerView)
+        }
+    }
+
+    private fun revealSelectedSearchMatch(list: RecyclerView) {
+        val timeline = lastTimeline ?: return
+        if (timeline.query.isBlank() || timeline.query != viewModel.searchQuery) return
+        val match = matches.getOrNull(searchResults.selectedIndex) ?: return
+        val position = targetPosition(timeline, match) ?: return
+        val row = layout.findViewByPosition(position)
+        if (row == null || row.top < list.paddingTop || row.bottom > list.height - list.paddingBottom) {
+            layout.scrollToPositionWithOffset(position, 0)
         }
     }
 
