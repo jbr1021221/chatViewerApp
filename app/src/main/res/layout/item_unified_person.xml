@@ -14,6 +14,9 @@
                 android:text="@string/chat_style_whatsapp" android:textColor="@color/inbox_whatsapp_action" />
             <TextView android:id="@+id/dotMessenger" style="@style/ArchiveSource"
                 android:text="@string/chat_style_messenger" android:textColor="@color/inbox_messenger_action" />
+            <TextView android:id="@+id/dotInstagram" style="@style/ArchiveSource"
+                android:text="@string/chat_style_instagram" android:textColor="@color/inbox_instagram_action"
+                android:visibility="gone" />
         </com.google.android.material.chip.ChipGroup>
         <TextView android:id="@+id/tvPreview" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textAppearance="@style/ArchiveNote" android:text="@string/archive_no_sources" />

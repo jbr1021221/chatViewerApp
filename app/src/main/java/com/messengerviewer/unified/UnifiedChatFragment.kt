@@ -121,6 +121,7 @@ class UnifiedChatFragment : Fragment() {
         binding.chipAll.setOnClickListener { selectFilter(UnifiedFilter.All) }
         binding.chipMessenger.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)) }
         binding.chipWhatsApp.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)) }
+        binding.chipInstagram.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.INSTAGRAM)) }
         binding.unifiedLatest.setOnClickListener {
             val index = adapter.currentList.lastIndex
             if (index >= 0) binding.recyclerView.scrollToPosition(displayPosition(index))
@@ -164,13 +165,8 @@ class UnifiedChatFragment : Fragment() {
             adapter.starredIds = it
             adapter.notifyDataSetChanged()
         }
-        viewModel.unavailableSources.observe(viewLifecycleOwner) { unavailable ->
-            binding.unavailableSources.isVisible = unavailable.isNotEmpty()
-            binding.unavailableText.text = resources.getQuantityString(
-                R.plurals.unified_unavailable_sources, unavailable.size, unavailable.size
-            )
-            binding.relinkSource.setOnClickListener { relink(unavailable) }
-        }
+        viewModel.unavailableSources.observe(viewLifecycleOwner) { updateSourceWarning() }
+        viewModel.incompleteInstagramSources.observe(viewLifecycleOwner) { updateSourceWarning() }
         viewModel.sourcesRemaining.observe(viewLifecycleOwner) {
             binding.loadingSources.isVisible = it > 0
             updateEmpty()
@@ -343,6 +339,7 @@ class UnifiedChatFragment : Fragment() {
         val platforms = sources.groupingBy { it.platform }.eachCount()
         binding.chipMessenger.isVisible = ChatPlatform.MESSENGER in platforms
         binding.chipWhatsApp.isVisible = ChatPlatform.WHATSAPP in platforms
+        binding.chipInstagram.isVisible = ChatPlatform.INSTAGRAM in platforms
         sourceChips.values.forEach(binding.chipGroup::removeView)
         sourceChips.clear()
         val spacing = (6 * resources.displayMetrics.density).toInt()
@@ -359,7 +356,8 @@ class UnifiedChatFragment : Fragment() {
     }
 
     private fun styleFilterChips() {
-        (listOf(binding.chipAll, binding.chipWhatsApp, binding.chipMessenger) + sourceChips.values).forEach(::styleChip)
+        (listOf(binding.chipAll, binding.chipWhatsApp, binding.chipMessenger, binding.chipInstagram) +
+            sourceChips.values).forEach(::styleChip)
     }
 
     private fun selectChips() {
@@ -367,6 +365,7 @@ class UnifiedChatFragment : Fragment() {
         binding.chipAll.isChecked = filter == UnifiedFilter.All
         binding.chipMessenger.isChecked = filter == UnifiedFilter.Platform(ChatPlatform.MESSENGER)
         binding.chipWhatsApp.isChecked = filter == UnifiedFilter.Platform(ChatPlatform.WHATSAPP)
+        binding.chipInstagram.isChecked = filter == UnifiedFilter.Platform(ChatPlatform.INSTAGRAM)
         sourceChips.forEach { (key, chip) -> chip.isChecked = filter == key }
     }
 
@@ -444,6 +443,22 @@ class UnifiedChatFragment : Fragment() {
         val input = composer.searchInput
         input.requestFocus()
         WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
+    }
+
+    private fun updateSourceWarning() {
+        val unavailable = viewModel.unavailableSources.value.orEmpty()
+        val incomplete = viewModel.incompleteInstagramSources.value.orEmpty()
+        val affected = unavailable + incomplete
+        binding.unavailableSources.isVisible = affected.isNotEmpty()
+        binding.unavailableText.text = buildList {
+            if (unavailable.isNotEmpty()) add(resources.getQuantityString(
+                R.plurals.unified_unavailable_sources, unavailable.size, unavailable.size
+            ))
+            if (incomplete.isNotEmpty()) add(resources.getQuantityString(
+                R.plurals.unified_incomplete_instagram_sources, incomplete.size, incomplete.size
+            ))
+        }.joinToString("\n")
+        binding.relinkSource.setOnClickListener { relink(affected) }
     }
 
     private fun relink(sources: List<UnifiedSource>) {

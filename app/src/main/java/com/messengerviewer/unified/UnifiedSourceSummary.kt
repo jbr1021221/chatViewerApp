@@ -2,10 +2,13 @@ package com.messengerviewer.unified
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import com.messengerviewer.ArchiveEntry
+import com.messengerviewer.R
 import com.messengerviewer.SummaryCache
+import com.messengerviewer.instagram.InstagramArchiveDocuments
 import com.messengerviewer.whatsapp.WhatsAppParser
 import java.io.File
 import java.util.TimeZone
@@ -16,11 +19,18 @@ internal val ChatPlatform.sourceName get() = when (this) {
     ChatPlatform.INSTAGRAM -> "Instagram"
 }
 
+internal val ChatPlatform.sourceIcon: Int get() = when (this) {
+    ChatPlatform.WHATSAPP -> R.drawable.ic_whatsapp
+    ChatPlatform.MESSENGER -> R.drawable.ic_messenger
+    ChatPlatform.INSTAGRAM -> R.drawable.ic_instagram
+}
+
 internal data class UnifiedSourceSummary(
     val count: Int,
     val first: Long?,
     val last: Long?,
-    val participants: List<String>
+    val participants: List<String>,
+    val unreadableParts: Int = 0
 )
 
 private val summaries = SummaryCache<UnifiedSourceSummary>()
@@ -32,8 +42,27 @@ internal fun Context.sourceFileName(uri: Uri): String {
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Export"
 }
 
+internal fun Context.sourceDisplayName(source: UnifiedSource): String {
+    val uri = Uri.parse(source.exportUri)
+    if (source.platform != ChatPlatform.INSTAGRAM) return sourceFileName(uri)
+    return runCatching {
+        val id = if (DocumentsContract.isDocumentUri(this, uri)) DocumentsContract.getDocumentId(uri)
+            else DocumentsContract.getTreeDocumentId(uri)
+        sourceFileName(DocumentsContract.buildDocumentUriUsingTree(uri, id))
+    }.getOrDefault(source.platform.sourceName)
+}
+
 internal fun Context.inspectSource(source: UnifiedSource): UnifiedSourceSummary? {
     val uri = Uri.parse(source.exportUri)
+    if (source.platform == ChatPlatform.INSTAGRAM) {
+        val documents = InstagramArchiveDocuments(this)
+        val result = documents.summary(documents.openThread(uri, source.label))
+        val archive = result.archive ?: return null
+        return UnifiedSourceSummary(
+            archive.preview.count, archive.firstTimestamp, archive.preview.timestamp.takeIf { it > 0 },
+            archive.participants, result.unreadableParts.size
+        )
+    }
     val file = if (uri.scheme == "file") uri.path?.let(::File) else null
     val metadata = if (file != null) file.length() to file.lastModified() else runCatching {
         contentResolver.query(uri, arrayOf(OpenableColumns.SIZE, Document.COLUMN_LAST_MODIFIED), null, null, null)

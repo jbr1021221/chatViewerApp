@@ -294,8 +294,7 @@ internal class UnifiedChatAdapter(
         timestamp.text = SpannableStringBuilder().apply {
             if (starred) append("★ ")
             if (showSourceGlyph) {
-                val icon = if (message.platform == ChatPlatform.WHATSAPP) R.drawable.ic_whatsapp else R.drawable.ic_messenger
-                val glyph = requireNotNull(timestamp.context.getDrawable(icon)).mutate()
+                val glyph = requireNotNull(timestamp.context.getDrawable(message.platform.sourceIcon)).mutate()
                 val size = (12 * timestamp.resources.displayMetrics.density).toInt()
                 glyph.setBounds(0, 0, size, size)
                 glyph.setTint(ColorUtils.blendARGB(timestamp.currentTextColor, 0xFF75838D.toInt(), .35f))

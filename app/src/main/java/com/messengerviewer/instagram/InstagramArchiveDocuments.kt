@@ -58,8 +58,13 @@ internal class InstagramArchiveDocuments(private val context: Context) {
         Thread(folder, fallbackTitle, parts(context.archiveChildren(folder)))
 
     fun preview(thread: Thread): InstagramArchiveResult<ArchivePreview> {
+        val result = summary(thread)
+        return InstagramArchiveResult(result.archive?.preview, result.unreadableParts)
+    }
+
+    fun summary(thread: Thread): InstagramArchiveResult<InstagramSummary> {
         val files = thread.parts.associateBy { instagramPartNumber(it.name) }
-        return readInstagramPreview(sources(thread), thread.fallbackTitle) { part ->
+        return readInstagramSummary(sources(thread), thread.fallbackTitle) { part ->
             summaries.read(checkNotNull(files[part.number])) { readInstagramPartPreview(part) }
         }
     }

@@ -37,6 +37,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
     val allMessages = MutableLiveData<List<UnifiedMessage>>()
     internal val timeline = MutableLiveData(UnifiedTimeline())
     val unavailableSources = MutableLiveData<List<UnifiedSource>>(emptyList())
+    internal val incompleteInstagramSources = MutableLiveData<List<UnifiedSource>>(emptyList())
     val sourcesRemaining = MutableLiveData(0)
     val starred = MutableLiveData<Set<String>>(emptySet())
     internal var filter: UnifiedFilter = UnifiedFilter.All
@@ -53,7 +54,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
     private var filterJob: Job? = null
     private val starPrefs by lazy { getApplication<Application>().getSharedPreferences("unified_stars", Context.MODE_PRIVATE) }
 
-    private data class SourceResult(val index: Int, val messages: List<UnifiedMessage>?)
+    private data class SourceResult(val index: Int, val messages: List<UnifiedMessage>?, val incomplete: Boolean = false)
 
     fun loadProfile(context: Context, profile: PersonProfile) {
         val newPerson = currentProfile.value?.id != profile.id
@@ -73,6 +74,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         currentProfile.value = profile
         starred.value = starPrefs.getStringSet(profile.id, emptySet()).orEmpty().toSet()
         unavailableSources.value = emptyList()
+        incompleteInstagramSources.value = emptyList()
         sourcesRemaining.value = sources.size
         loadingState.value = UnifiedLoadingState.LOADING
 
@@ -83,18 +85,25 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                 val complete = Channel<SourceResult>(Channel.UNLIMITED)
                 val batches = MutableList(sources.size) { emptyList<UnifiedMessage>() }
                 val unavailable = mutableSetOf<Int>()
+                val incomplete = mutableSetOf<Int>()
                 sources.forEachIndexed { index, source ->
                     launch(Dispatchers.IO) {
                         workers.withPermit {
-                            val rows = try {
-                                readSource(application, profile.displayName, source) { ensureActive() }.sortedBy { it.timestamp }
+                            val result = try {
+                                if (source.platform == ChatPlatform.INSTAGRAM) {
+                                    val (rows, partial) = readUnifiedInstagram(application, source) { ensureActive() }
+                                    SourceResult(index, rows, partial)
+                                } else {
+                                    val rows = readFileSource(application, profile.displayName, source) { ensureActive() }
+                                    SourceResult(index, rows.sortedBy { it.timestamp })
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
                                 Log.w(TAG, "Could not load a ${source.platform} source (${e.javaClass.simpleName})")
-                                null
+                                SourceResult(index, null)
                             }
-                            complete.send(SourceResult(index, rows))
+                            complete.send(result)
                         }
                     }
                 }
@@ -103,7 +112,13 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     if (result.messages == null) {
                         unavailable.add(result.index)
                         unavailableSources.value = sources.filterIndexed { index, _ -> index in unavailable }
-                    } else batches[result.index] = result.messages
+                    } else {
+                        batches[result.index] = result.messages
+                        if (result.incomplete) {
+                            incomplete.add(result.index)
+                            incompleteInstagramSources.value = sources.filterIndexed { index, _ -> index in incomplete }
+                        }
+                    }
                     sourcesRemaining.value = sources.size - it - 1
                     if (result.messages != null || it == sources.lastIndex) {
                         allMessages.value = withContext(Dispatchers.Default) { mergeUnifiedSources(batches) }
@@ -121,7 +136,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun readSource(
+    private fun readFileSource(
         context: Context,
         contactName: String,
         source: UnifiedSource,
@@ -208,7 +223,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     messages
                 }
-                ChatPlatform.INSTAGRAM -> error("Unsupported Unified Chat source")
+                ChatPlatform.INSTAGRAM -> error("Instagram sources are opened as conversation folders")
             }
         }
     }

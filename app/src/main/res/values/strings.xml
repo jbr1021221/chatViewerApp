@@ -64,7 +64,7 @@
     <string name="shared_starred">Starred</string>
     <string name="photo_position">%1$d / %2$d</string>
     <string name="person_chat_export">Chat export</string>
-    <string name="person_export_summary">Link a WhatsApp .txt or Messenger .json file. You can add both.</string>
+    <string name="person_export_summary">Link WhatsApp TXT files, Messenger JSON files, or Instagram conversation folders.</string>
     <string name="person_display_name">Display name</string>
     <string name="person_save_name">Save name</string>
     <string name="person_sources">Connected sources</string>
@@ -159,5 +159,12 @@
     <plurals name="instagram_unreadable_parts">
         <item quantity="one">%d Instagram JSON file could not be read</item>
         <item quantity="other">%d Instagram JSON files could not be read</item>
+    </plurals>
+    <string name="instagram_select_conversation">Choose Instagram conversation folder</string>
+    <string name="instagram_select_conversation_detail">Select the folder containing message_1.json and the other JSON files for this conversation.</string>
+    <string name="instagram_no_owner">Show all messages as received</string>
+    <plurals name="unified_incomplete_instagram_sources">
+        <item quantity="one">%d Instagram source is incomplete</item>
+        <item quantity="other">%d Instagram sources are incomplete</item>
     </plurals>
 </resources>

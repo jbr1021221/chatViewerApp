@@ -80,6 +80,7 @@ private class PersonAdapter(
         private val tvPreview: TextView = view.findViewById(R.id.tvPreview)
         private val dotWA: View = view.findViewById(R.id.dotWA)
         private val dotMSG: View = view.findViewById(R.id.dotMessenger)
+        private val dotIG: View = view.findViewById(R.id.dotInstagram)
 
         fun bind(p: PersonProfile) {
             val initial = p.displayName.firstOrNull { it.isLetterOrDigit() }
@@ -90,11 +91,13 @@ private class PersonAdapter(
 
             tvName.text = p.displayName
 
-            tvPreview.visibility = if (p.whatsappFileUri == null && p.messengerFileUri == null)
+            val hasInstagram = p.sources.orEmpty().any { it.platform == ChatPlatform.INSTAGRAM }
+            tvPreview.visibility = if (p.whatsappFileUri == null && p.messengerFileUri == null && !hasInstagram)
                 View.VISIBLE else View.GONE
 
             dotWA.visibility = if (p.whatsappFileUri != null) View.VISIBLE else View.GONE
             dotMSG.visibility = if (p.messengerFileUri != null) View.VISIBLE else View.GONE
+            dotIG.visibility = if (hasInstagram) View.VISIBLE else View.GONE
 
             itemView.setOnClickListener { onClick(p) }
             itemView.setOnLongClickListener {

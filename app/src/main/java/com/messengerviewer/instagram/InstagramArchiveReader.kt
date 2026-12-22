@@ -26,10 +26,17 @@ internal data class InstagramConversation(
 
 internal data class InstagramPartPreview(
     val title: String?,
-    val initial: String?,
+    val participants: List<String>,
     val count: Int,
     val text: String,
-    val timestamp: Long
+    val timestamp: Long,
+    val firstTimestamp: Long?
+)
+
+internal data class InstagramSummary(
+    val preview: ArchivePreview,
+    val participants: List<String>,
+    val firstTimestamp: Long?
 )
 
 private val partName = Regex("""message_([1-9][0-9]*)\.json""")
@@ -65,23 +72,39 @@ internal fun readInstagramPreview(
     fallback: String,
     summarize: (InstagramArchivePart) -> InstagramPartPreview? = ::readInstagramPartPreview
 ): InstagramArchiveResult<ArchivePreview> {
+    val result = readInstagramSummary(parts, fallback, summarize)
+    return InstagramArchiveResult(result.archive?.preview, result.unreadableParts)
+}
+
+internal fun readInstagramSummary(
+    parts: List<InstagramArchivePart>,
+    fallback: String,
+    summarize: (InstagramArchivePart) -> InstagramPartPreview?
+): InstagramArchiveResult<InstagramSummary> {
     val unreadable = mutableListOf<Int>()
     val summaries = parts.sortedBy { it.number }.mapNotNull { part ->
         summarize(part).also { if (it == null) unreadable.add(part.number) }
     }
     if (summaries.isEmpty()) return InstagramArchiveResult(null, unreadable)
     val title = summaries.firstNotNullOfOrNull { it.title } ?: fallback
-    val initial = summaries.firstNotNullOfOrNull { it.initial } ?: title.firstOrNull()?.toString() ?: "?"
+    val participants = summaries.flatMap { it.participants }.distinct()
+    val initial = (participants.firstOrNull() ?: title).firstOrNull()?.toString() ?: "?"
     val latest = summaries.filter { it.count > 0 }.maxByOrNull { it.timestamp }
     val preview = ArchivePreview(title, initial, summaries.sumOf { it.count }, latest?.text ?: "...", latest?.timestamp ?: 0L)
-    return InstagramArchiveResult(preview, unreadable)
+    val first = summaries.mapNotNull { it.firstTimestamp }.minOrNull()
+    return InstagramArchiveResult(InstagramSummary(preview, participants, first), unreadable)
 }
 
 internal fun readInstagramPartPreview(part: InstagramArchivePart): InstagramPartPreview? {
     var count = 0
     var timestamp = 0L
     var text = "..."
+    var first: Long? = null
+    val senders = linkedSetOf<String>()
     val metadata = readInstagramPart(part) { message ->
+        val time = message.effectiveTimestamp
+        if (time > 0) first = minOf(first ?: time, time)
+        message.effectiveSenderName.takeIf(String::isNotBlank)?.let(senders::add)
         if (count == 0 || message.effectiveTimestamp > timestamp) {
             timestamp = message.effectiveTimestamp
             text = when {
@@ -93,8 +116,7 @@ internal fun readInstagramPartPreview(part: InstagramArchivePart): InstagramPart
         }
         count++
     } ?: return null
-    val initial = metadata.participants.firstOrNull()?.firstOrNull()?.toString()
-    return InstagramPartPreview(metadata.title, initial, count, text, timestamp)
+    return InstagramPartPreview(metadata.title, (metadata.participants + senders).distinct(), count, text, timestamp, first)
 }
 
 private data class InstagramPartMetadata(val title: String?, val participants: List<String>)

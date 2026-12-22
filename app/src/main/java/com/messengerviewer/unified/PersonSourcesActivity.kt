@@ -40,12 +40,15 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
     private val gson = Gson()
     private val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument(), ::acceptExport)
+    private val pickInstagram = registerForActivityResult(ActivityResultContracts.OpenDocumentTree(), ::acceptExport)
+
+    private fun acceptExport(uri: Uri?) {
         val id = pendingSourceId
         val platform = pendingPlatform
         pendingSourceId = null
         pendingPlatform = null
-        if (uri == null || platform == null || !keepReadAccess(uri)) return@registerForActivityResult
+        if (uri == null || platform == null || !keepReadAccess(uri)) return
         val old = sources.firstOrNull { it.id == id }
         val source = old?.copy(exportUri = uri.toString()) ?: UnifiedSource(
             id = UUID.randomUUID().toString(),
@@ -87,9 +90,10 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         binding.removeDuplicates.isChecked = profile.removeDuplicates
         binding.useDisplayName.isChecked = profile.useDisplayNameForReceived
         binding.addSource.setOnClickListener {
+            val platforms = listOf(ChatPlatform.MESSENGER, ChatPlatform.WHATSAPP, ChatPlatform.INSTAGRAM)
             MaterialAlertDialogBuilder(this).setTitle("Add source")
-                .setItems(arrayOf("Messenger JSON", "WhatsApp TXT")) { _, which ->
-                    selectFile(if (which == 0) ChatPlatform.MESSENGER else ChatPlatform.WHATSAPP)
+                .setItems(arrayOf("Messenger JSON", "WhatsApp TXT", getString(R.string.instagram_archive_source))) { _, which ->
+                    selectExport(platforms[which])
                 }.show()
         }
         binding.save.setOnClickListener {
@@ -118,7 +122,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         render()
         if (savedInstanceState == null) {
             val relinkId = intent.getStringExtra(EditPersonActivity.EXTRA_RELINK_SOURCE)
-            sources.firstOrNull { it.id == relinkId }?.let { selectFile(it.platform, it.id) }
+            sources.firstOrNull { it.id == relinkId }?.let { selectExport(it.platform, it.id) }
         }
     }
 
@@ -137,11 +141,29 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         sources = sources.toList(), removeDuplicates = binding.removeDuplicates.isChecked,
         useDisplayNameForReceived = binding.useDisplayName.isChecked)
 
-    private fun selectFile(platform: ChatPlatform, id: String? = null) {
-        pendingSourceId = id
-        pendingPlatform = platform
-        val type = if (platform == ChatPlatform.MESSENGER) "application/json" else "text/plain"
-        pickFile.launch(arrayOf(type, "application/octet-stream"))
+    private fun selectExport(platform: ChatPlatform, id: String? = null) {
+        if (platform == ChatPlatform.INSTAGRAM) {
+            MaterialAlertDialogBuilder(this).setTitle(R.string.instagram_select_conversation)
+                .setMessage(R.string.instagram_select_conversation_detail)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.choose_archive_folder) { _, _ ->
+                    pendingSourceId = id
+                    pendingPlatform = platform
+                    val previous = sources.firstOrNull { it.id == id }?.exportUri?.let(Uri::parse)
+                    try {
+                        pickInstagram.launch(previous)
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        pendingSourceId = null
+                        pendingPlatform = null
+                        Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+                    }
+                }.show()
+        } else {
+            pendingSourceId = id
+            pendingPlatform = platform
+            val type = if (platform == ChatPlatform.MESSENGER) "application/json" else "text/plain"
+            pickFile.launch(arrayOf(type, "application/octet-stream"))
+        }
     }
 
     private fun selectFolder(source: UnifiedSource, extra: Boolean) {
@@ -174,7 +196,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
 
     private suspend fun readDetails(source: UnifiedSource): Pair<String, UnifiedSourceSummary?> =
         summaryWorkers.withPermit { withContext(Dispatchers.IO) {
-            val name = sourceFileName(Uri.parse(source.exportUri))
+            val name = sourceDisplayName(source)
             val summary = try { inspectSource(source) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
@@ -194,11 +216,14 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
                 else -> "${info.count} messages"
             }
             val row = MaterialButton(ContextThemeWrapper(this, R.style.ArchiveSecondary)).apply {
-                text = listOf(source.label, description?.first, status, source.myName?.let { "Me: $it" })
+                val unreadable = info?.unreadableParts?.takeIf { it > 0 }?.let { count ->
+                    resources.getQuantityString(R.plurals.instagram_unreadable_parts, count, count)
+                }
+                text = listOf(source.label, description?.first, status, unreadable, source.myName?.let { "Me: $it" })
                     .filterNotNull().joinToString("\n")
                 isAllCaps = false
                 gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-                setIconResource(if (source.platform == ChatPlatform.MESSENGER) R.drawable.ic_messenger else R.drawable.ic_whatsapp)
+                setIconResource(source.platform.sourceIcon)
                 setOnClickListener { sourceActions(source) }
             }
             binding.sourceRows.addView(row, LinearLayout.LayoutParams(-1, -2))
@@ -229,7 +254,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         val actions = linkedMapOf<String, () -> Unit>(
             "Edit label" to { editLabel(source) },
             "Choose Me" to { chooseMe(source) },
-            "Replace or relink export" to { selectFile(source.platform, source.id) },
+            "Replace or relink export" to { selectExport(source.platform, source.id) },
             "Link media folder" to { selectFolder(source, true) },
             "Link chat folder" to { selectFolder(source, false) }
         )
@@ -267,7 +292,9 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         render()
         val participants = info.second?.participants.orEmpty()
         if (participants.isEmpty()) { toast("No participants could be read from this export"); return@launch }
-        val names = listOf("Keep automatic alignment") + participants
+        val default = if (source.platform == ChatPlatform.INSTAGRAM) getString(R.string.instagram_no_owner)
+            else "Keep automatic alignment"
+        val names = listOf(default) + participants
         MaterialAlertDialogBuilder(this@PersonSourcesActivity).setTitle("Which participant is you?")
             .setSingleChoiceItems(names.toTypedArray(), (participants.indexOf(current.myName) + 1)) { dialog, index ->
                 replace(current.copy(myName = participants.getOrNull(index - 1)))

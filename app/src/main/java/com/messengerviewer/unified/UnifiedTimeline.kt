@@ -109,7 +109,7 @@ internal fun legacyUnifiedStars(rows: List<UnifiedMessage>, timestamps: Set<Long
     if (timestamps.isEmpty()) return emptySet()
     val sourceAtTimestamp = mutableMapOf<Long, String>()
     val ambiguous = mutableSetOf<Long>()
-    for (row in rows) if (row.timestamp in timestamps) {
+    for (row in rows) if (row.platform != ChatPlatform.INSTAGRAM && row.timestamp in timestamps) {
         val previous = sourceAtTimestamp.putIfAbsent(row.timestamp, row.sourceId)
         if (previous != null && previous != row.sourceId) ambiguous.add(row.timestamp)
     }
