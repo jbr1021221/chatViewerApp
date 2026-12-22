@@ -1,6 +1,10 @@
 package com.messengerviewer.unified
 
 import android.app.Application
+import com.messengerviewer.VoiceNoteProgress
+import com.messengerviewer.readVoiceSpeed
+import com.messengerviewer.cycleVoiceSpeed
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
@@ -256,38 +260,85 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
         return rows.filter { it.id in own || it.id in legacyIds }
     }
 
-    fun playAudio(uri: Uri) {
+    private var voiceTicker: Job? = null
+    private var audioRequest: Job? = null
+    private val voiceProgress = MutableLiveData<Pair<Uri, VoiceNoteProgress>?>(null)
+    internal val whatsappVoiceProgress: androidx.lifecycle.LiveData<Pair<Uri, VoiceNoteProgress>?> = voiceProgress
+
+    internal fun toggleWhatsAppVoice(uri: Uri) {
+        if (currentPlayingUri.value == uri.toString() || voiceProgress.value?.first == uri) stopAudio()
+        else playAudio(uri, trackWhatsApp = true)
+    }
+
+    internal fun cycleWhatsAppVoiceSpeed() {
+        val player = mediaPlayer ?: return
+        val uri = voiceProgress.value?.first ?: return
+        if (voiceProgress.value?.second?.playing != true) return
+        player.cycleVoiceSpeed()
+        publishVoiceProgress(player, uri)
+    }
+
+    private fun publishVoiceProgress(player: MediaPlayer, uri: Uri) {
+        if (mediaPlayer !== player) return
+        val progress = runCatching {
+            VoiceNoteProgress(player.currentPosition, player.duration, player.isPlaying, speed = player.readVoiceSpeed())
+        }.getOrNull() ?: return
+        voiceProgress.value = uri to progress
+    }
+
+    fun playAudio(uri: Uri) = playAudio(uri, trackWhatsApp = false)
+
+    private fun playAudio(uri: Uri, trackWhatsApp: Boolean) {
         stopAudio()
-        viewModelScope.launch(Dispatchers.IO) {
+        if (trackWhatsApp) voiceProgress.value = uri to VoiceNoteProgress(0, 0, false, preparing = true)
+        audioRequest = viewModelScope.launch {
+            val player = MediaPlayer()
             try {
-                val player = MediaPlayer()
-                player.setDataSource(getApplication(), uri)
-                player.prepare()
-                withContext(Dispatchers.Main) {
-                    mediaPlayer = player
-                    currentPlayingUri.value = uri.toString()
-                    player.start()
-                    player.setOnCompletionListener {
-                        currentPlayingUri.value = null
-                        mediaPlayer = null
-                    }
-                    player.setOnErrorListener { _, _, _ ->
-                        currentPlayingUri.value = null
-                        mediaPlayer = null
-                        true
+                withContext(Dispatchers.IO) {
+                    player.setDataSource(getApplication(), uri)
+                    player.prepare()
+                }
+                mediaPlayer = player
+                player.setOnCompletionListener { if (mediaPlayer === it) stopAudio() }
+                player.setOnErrorListener { current, _, _ ->
+                    if (mediaPlayer === current) stopAudio()
+                    true
+                }
+                player.start()
+                currentPlayingUri.value = uri.toString()
+                if (trackWhatsApp) {
+                    publishVoiceProgress(player, uri)
+                    voiceTicker = viewModelScope.launch {
+                        while (mediaPlayer === player) {
+                            delay(120)
+                            publishVoiceProgress(player, uri)
+                        }
                     }
                 }
-            } catch (e: Exception) {
-                Log.w("Unified_Audio", "Playback failed (${e.javaClass.simpleName})")
-                withContext(Dispatchers.Main) { currentPlayingUri.value = null }
+            } catch (e: CancellationException) {
+                if (mediaPlayer !== player) player.release()
+                throw e
+            } catch (_: Exception) {
+                if (mediaPlayer === player) stopAudio()
+                else {
+                    player.release()
+                    currentPlayingUri.value = null
+                    if (trackWhatsApp) voiceProgress.value = null
+                }
             }
         }
     }
 
     fun stopAudio() {
-        try { mediaPlayer?.apply { if (isPlaying) stop(); release() } } catch (_: Exception) {}
+        audioRequest?.cancel()
+        audioRequest = null
+        voiceTicker?.cancel()
+        voiceTicker = null
+        val player = mediaPlayer
         mediaPlayer = null
+        runCatching { player?.release() }
         currentPlayingUri.value = null
+        voiceProgress.value = null
     }
 
     override fun onCleared() {

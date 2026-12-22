@@ -213,6 +213,12 @@ internal class ChatBubbleStyle(
         view.setTextColor(if (onMedia || (sent && !whatsApp && !bareBubble)) white else secondary)
     }
 
+    fun whatsappEditedTime(timestamp: TextView, raw: String?) {
+        if (whatsappDisplayText(raw) != raw) {
+            timestamp.text = context.getString(R.string.chat_wa_edited_time, timestamp.text)
+        }
+    }
+
     fun whatsappTextTime(body: TextView, timestamp: TextView, sender: TextView?, deleted: Boolean) {
         timestamp.background = null
         timestamp.setPadding(0, 0, 0, 0)

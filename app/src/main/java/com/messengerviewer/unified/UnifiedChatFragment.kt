@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
@@ -103,7 +104,12 @@ class UnifiedChatFragment : Fragment() {
             onOpenImage = { openMedia(it, ImageViewerActivity::class.java) },
             onOpenVideo = { openMedia(it, VideoPlayerActivity::class.java) },
             onOpenDocument = ::openDocument,
-            onStarMenu = ::messageActions
+            onStarMenu = ::messageActions,
+            voiceScope = viewLifecycleOwner.lifecycleScope,
+            whatsappVoiceProgress = { uri -> viewModel.whatsappVoiceProgress.value?.takeIf { it.first == uri }?.second },
+            onWhatsAppVoice = viewModel::toggleWhatsAppVoice,
+            onWhatsAppSpeed = viewModel::cycleWhatsAppVoiceSpeed,
+            onRelink = { (activity as? UnifiedChatActivity)?.editSources() }
         ).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         intro = ChatIntro(ChatChrome(requireContext(), ChatPlatform.MESSENGER))
@@ -153,6 +159,7 @@ class UnifiedChatFragment : Fragment() {
             }
         }
         viewModel.currentPlayingUri.observe(viewLifecycleOwner) { adapter.notifyDataSetChanged() }
+        viewModel.whatsappVoiceProgress.observe(viewLifecycleOwner) { adapter.refreshWhatsAppVoices(binding.recyclerView) }
         viewModel.starred.observe(viewLifecycleOwner) {
             adapter.starredIds = it
             adapter.notifyDataSetChanged()

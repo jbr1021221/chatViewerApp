@@ -23,6 +23,7 @@ class WaveformView @JvmOverloads constructor(
     private var voicePlayedColor = 0
     private var voiceRemainingColor = 0
     private var voiceShowThumb = false
+    private var voiceDotsOnly = false
 
     fun setSeed(newSeed: Int) {
         bars = makeBars(newSeed)
@@ -34,11 +35,12 @@ class WaveformView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun setVoiceProgress(progress: Float, playedColor: Int, remainingColor: Int, showThumb: Boolean) {
+    fun setVoiceProgress(progress: Float, playedColor: Int, remainingColor: Int, showThumb: Boolean, dotsOnly: Boolean = false) {
         voiceProgress = progress.coerceIn(0f, 1f)
         voicePlayedColor = playedColor
         voiceRemainingColor = remainingColor
         voiceShowThumb = showThumb
+        voiceDotsOnly = dotsOnly
         invalidate()
     }
 
@@ -60,8 +62,10 @@ class WaveformView @JvmOverloads constructor(
         var index = 0
         while (x < end) {
             if (progress != null) paint.color = if (x < thumbPosition) voicePlayedColor else voiceRemainingColor
-            val barHeight = bars[index % bars.size] * maxHeight
-            canvas.drawLine(x, (h - barHeight) / 2, x, (h + barHeight) / 2, paint)
+            val amplitude = bars[index % bars.size]
+            val barHeight = amplitude * maxHeight
+            if (voiceDotsOnly || (voiceShowThumb && amplitude < .32f)) canvas.drawPoint(x, h / 2, paint)
+            else canvas.drawLine(x, (h - barHeight) / 2, x, (h + barHeight) / 2, paint)
             x += spacing
             index++
         }

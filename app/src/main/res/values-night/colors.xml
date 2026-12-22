@@ -102,4 +102,5 @@
     <color name="chat_ig_divider">#262626</color>
     <color name="archive_msg_controls">#9A8AFF</color>
     <color name="archive_msg_intro_initials">#1B1248</color>
+    <color name="chat_wa_voice_wave">#A1AFB0</color>
 </resources>

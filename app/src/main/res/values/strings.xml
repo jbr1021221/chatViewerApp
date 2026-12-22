@@ -144,4 +144,7 @@
     <string name="wa_deleted_received">This message was deleted</string>
     <string name="chat_wa_star">Star</string>
     <string name="chat_wa_unstar">Unstar</string>
+    <string name="chat_wa_edited_time">Edited %1$s</string>
+    <string name="chat_wa_voice_missing">Voice note not found</string>
+    <string name="chat_wa_voice_speed">Playback speed %1$s</string>
 </resources>

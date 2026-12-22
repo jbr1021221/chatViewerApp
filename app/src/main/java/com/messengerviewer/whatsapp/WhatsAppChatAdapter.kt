@@ -22,6 +22,11 @@ import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.appendInlineTime
 import com.messengerviewer.isStandaloneWhatsAppEmoji
+import com.messengerviewer.whatsappDisplayText
+import com.messengerviewer.WhatsAppVoiceRow
+import com.messengerviewer.VoiceNoteProgress
+import com.messengerviewer.bindWhatsAppMediaPreview
+import com.messengerviewer.databinding.ItemWaCompactVoiceBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.messengerviewer.isUnsentNotice
 import com.messengerviewer.highlightChatMatches
@@ -66,6 +71,7 @@ class WhatsAppChatAdapter(
         private const val TYPE_MSG_SENT       = 2
         private const val TYPE_MSG_RECEIVED   = 3
         private const val TYPE_AUDIO          = 4
+        private const val TYPE_COMPACT_AUDIO  = 12
         private const val TYPE_IMAGE_SENT     = 6
         private const val TYPE_IMAGE_RECEIVED = 7
         private const val TYPE_VIDEO_SENT     = 8
@@ -88,7 +94,7 @@ class WhatsAppChatAdapter(
             is WhatsAppChatItem.DateHeader    -> TYPE_DATE_HEADER
             is WhatsAppChatItem.SystemMessage -> TYPE_SYSTEM_MESSAGE
             is WhatsAppChatItem.MessageItem   -> when {
-                item.message.mediaType == WhatsAppMediaType.AUDIO -> TYPE_AUDIO
+                item.message.mediaType == WhatsAppMediaType.AUDIO -> if (isWhatsApp) TYPE_COMPACT_AUDIO else TYPE_AUDIO
                 item.message.mediaType == WhatsAppMediaType.IMAGE && item.isSent     -> TYPE_IMAGE_SENT
                 item.message.mediaType == WhatsAppMediaType.IMAGE && !item.isSent    -> TYPE_IMAGE_RECEIVED
                 item.message.mediaType == WhatsAppMediaType.VIDEO && item.isSent     -> TYPE_VIDEO_SENT
@@ -112,6 +118,13 @@ class WhatsAppChatAdapter(
             TYPE_MSG_SENT       -> TextMsgVH(inflate(R.layout.item_wa_message_sent))
             TYPE_MSG_RECEIVED   -> TextMsgVH(inflate(R.layout.item_wa_message_received))
             TYPE_AUDIO          -> AudioVH(inflate(R.layout.item_wa_voice))
+            TYPE_COMPACT_AUDIO -> WhatsAppVoiceRow(
+                ItemWaCompactVoiceBinding.inflate(LayoutInflater.from(parent.context), parent, false),
+                viewModel.viewModelScope, viewModel::voiceDuration,
+                { uri -> viewModel.playback.value?.takeIf { it.uri == uri }?.let {
+                    VoiceNoteProgress(it.position, it.duration, it.playing, it.preparing, it.speed)
+                } }, viewModel::playAudio, viewModel::cycleWhatsAppVoiceSpeed
+            )
             TYPE_IMAGE_SENT     -> ImageVH(inflate(R.layout.item_wa_image_sent))
             TYPE_IMAGE_RECEIVED -> ImageVH(inflate(R.layout.item_wa_image_received))
             TYPE_VIDEO_SENT     -> ImageVH(inflate(R.layout.item_wa_image_sent)) // reuse image layout + play overlay
@@ -140,17 +153,19 @@ class WhatsAppChatAdapter(
             is WhatsAppChatItem.MessageItem -> {
                 val media = item.message.mediaType
                 val emojiOnly = isWhatsApp && media == WhatsAppMediaType.NONE &&
-                    isStandaloneWhatsAppEmoji(item.message.textContent)
+                    isStandaloneWhatsAppEmoji(whatsappDisplayText(item.message.textContent))
                 when (holder) {
                     is TextMsgVH -> holder.bind(item)
                     is AudioVH -> holder.bind(item)
+                    is WhatsAppVoiceRow -> holder.bind(item.message.mediaFileName?.let(viewModel::resolveMediaFile),
+                        item.message.mediaFileName, item.message.senderName, item.isSent, relink)
                     is ImageVH -> holder.bind(item, viewModel, context, isVideo = media == WhatsAppMediaType.VIDEO)
                     is DocVH -> holder.bind(item)
                 }
                 fun stacksWith(index: Int): Boolean {
                     val neighbor = currentList.getOrNull(index) as? WhatsAppChatItem.MessageItem ?: return false
                     if (isWhatsApp && (emojiOnly || (neighbor.message.mediaType == WhatsAppMediaType.NONE &&
-                            isStandaloneWhatsAppEmoji(neighbor.message.textContent)))) return false
+                            isStandaloneWhatsAppEmoji(whatsappDisplayText(neighbor.message.textContent))))) return false
                     return neighbor.isSent == item.isSent && neighbor.message.senderName == item.message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.message.timestamp, item.message.timestamp)
                 }
@@ -178,7 +193,8 @@ class WhatsAppChatAdapter(
                     }
                 }
                 row.findViewById<TextView>(R.id.tvContent)?.let { text ->
-                    if (deleted && !isWhatsAppDeletion(text.text)) text.text = bubbleStyle.unsentLabel(item.isSent)
+                    if (holder is TextMsgVH) text.text = whatsappDisplayText(item.message.textContent).orEmpty()
+                    if (deleted && !isWhatsAppDeletion(item.message.textContent)) text.text = bubbleStyle.unsentLabel(item.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(text.text)
                     bubbleStyle.body(text, item.isSent, linkify = media == WhatsAppMediaType.NONE, missedCall = missedCall)
                     bubbleStyle.messageNotice(text, item.isSent, deleted, missedCall)
@@ -192,6 +208,7 @@ class WhatsAppChatAdapter(
                 }
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 bubbleStyle.time(timestamp, item.message.timestamp, item.isSent, onMedia = isVisual)
+                style.whatsappEditedTime(timestamp, item.message.textContent)
                 val body = row.findViewById<TextView>(R.id.tvContent)
                 if (isWhatsApp) {
                     val starred = item.message.timestamp in viewModel.starredTimestamps.value.orEmpty()
@@ -214,6 +231,7 @@ class WhatsAppChatAdapter(
                     bubble.setOnLongClickListener(starAction)
                     body?.setOnLongClickListener(starAction)
                     row.findViewById<View>(R.id.ivMedia)?.setOnLongClickListener(starAction)
+                    row.findViewById<View>(R.id.mediaRelink)?.setOnLongClickListener(starAction)
                 } else {
                     timestamp.visibility = if (deleted) View.GONE else View.VISIBLE
                     if (deleted) body?.appendInlineTime(timestamp, deleted = true)
@@ -252,13 +270,17 @@ class WhatsAppChatAdapter(
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         if (holder is AudioVH) holder.recycle()
+        if (holder is WhatsAppVoiceRow) holder.recycle()
         super.onViewRecycled(holder)
     }
 
     fun refreshVisibleVoiceRows(recyclerView: RecyclerView) {
         for (index in 0 until recyclerView.childCount) {
             val row = recyclerView.getChildAt(index)
-            (recyclerView.getChildViewHolder(row) as? AudioVH)?.renderPlayback()
+            when (val holder = recyclerView.getChildViewHolder(row)) {
+                is AudioVH -> holder.renderPlayback()
+                is WhatsAppVoiceRow -> holder.render()
+            }
         }
     }
 
@@ -383,11 +405,16 @@ class WhatsAppChatAdapter(
 
 
 
-            val resolvedUri: Uri? = try {
-                msg.mediaFileName?.let(viewModel::resolveMediaFile)
-            } catch (e: Exception) {
-                android.util.Log.e("WA_Image", "Cannot resolve ${msg.mediaFileName}: ${e.message}")
-                null
+            val resolvedUri = runCatching { msg.mediaFileName?.let(viewModel::resolveMediaFile) }.getOrNull()
+            if (isWhatsApp) {
+                bindWhatsAppMediaPreview(ivMedia, missing, ivPlayOverlay.takeIf { isVideo }, resolvedUri, {
+                    if (resolvedUri != null) {
+                        val target = if (isVideo) com.messengerviewer.VideoPlayerActivity::class.java
+                            else com.messengerviewer.ImageViewerActivity::class.java
+                        context.startActivity(Intent(context, target).putExtra("uri", resolvedUri.toString()))
+                    }
+                }, relink)
+                return
             }
             missing.visibility = if (resolvedUri == null) View.VISIBLE else View.GONE
             ivPlayOverlay?.visibility = if (isVideo && resolvedUri != null) View.VISIBLE else View.GONE

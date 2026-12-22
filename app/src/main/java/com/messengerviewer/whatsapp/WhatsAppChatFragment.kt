@@ -13,6 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.ChatChrome
+import com.messengerviewer.whatsappSearchableText
 import com.messengerviewer.ChatIntro
 import com.messengerviewer.R
 import com.messengerviewer.ChatSearchResults
@@ -160,7 +161,7 @@ class WhatsAppChatFragment : Fragment() {
             allItems.filter { item ->
                 when (item) {
                     is WhatsAppChatItem.MessageItem ->
-                        item.message.textContent?.contains(query, ignoreCase = true) == true ||
+                        whatsappSearchableText(item.message.textContent)?.contains(query, ignoreCase = true) == true ||
                             item.message.mediaFileName?.contains(query, ignoreCase = true) == true ||
                             item.message.senderName.contains(query, ignoreCase = true)
                     is WhatsAppChatItem.SystemMessage -> item.text.contains(query, ignoreCase = true)

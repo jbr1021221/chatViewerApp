@@ -23,6 +23,13 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.isStandaloneWhatsAppEmoji
+import com.messengerviewer.whatsappDisplayText
+import com.messengerviewer.WhatsAppVoiceRow
+import com.messengerviewer.VoiceNoteProgress
+import com.messengerviewer.bindWhatsAppMediaPreview
+import com.messengerviewer.readVoiceDuration
+import com.messengerviewer.databinding.ItemWaCompactVoiceBinding
+import kotlinx.coroutines.CoroutineScope
 import com.messengerviewer.highlightChatMatches
 import com.messengerviewer.isWhatsAppDeletion
 import com.messengerviewer.isUnsentNotice
@@ -30,14 +37,19 @@ import com.messengerviewer.R
 import com.messengerviewer.WaveformView
 import java.io.File
 
-class UnifiedChatAdapter(
+internal class UnifiedChatAdapter(
     private val onPlayAudio: (Uri) -> Unit,
     private val onStopAudio: () -> Unit,
     private val currentPlayingUri: () -> String?,
     private val onOpenImage: (String) -> Unit,
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit,
-    private val onStarMenu: (UnifiedMessage) -> Unit
+    private val onStarMenu: (UnifiedMessage) -> Unit,
+    private val voiceScope: CoroutineScope,
+    private val whatsappVoiceProgress: (Uri) -> VoiceNoteProgress?,
+    private val onWhatsAppVoice: (Uri) -> Unit,
+    private val onWhatsAppSpeed: () -> Unit,
+    private val onRelink: () -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
     var searchQuery = ""
@@ -97,7 +109,11 @@ class UnifiedChatAdapter(
             }))
             TYPE_DIVIDER    -> DividerVH(inflate(R.layout.item_platform_divider))
             TYPE_AUDIO_SENT,
-            TYPE_AUDIO_RECV -> AudioVH(inflate(R.layout.item_unified_audio))
+            TYPE_AUDIO_RECV -> if (platform == ChatPlatform.WHATSAPP) WhatsAppVoiceRow(
+                ItemWaCompactVoiceBinding.inflate(LayoutInflater.from(parent.context), parent, false),
+                voiceScope, { readVoiceDuration(parent.context.applicationContext, it) }, whatsappVoiceProgress,
+                onWhatsAppVoice, onWhatsAppSpeed
+            ) else AudioVH(inflate(R.layout.item_unified_audio))
             TYPE_IMAGE_SENT,
             TYPE_IMAGE_RECV -> ImageVH(inflate(R.layout.item_unified_image))
             TYPE_VIDEO_SENT,
@@ -127,10 +143,12 @@ class UnifiedChatAdapter(
                 val platform = message.platform
                 val isWhatsApp = platform == ChatPlatform.WHATSAPP
                 val emoji = isWhatsApp && message.mediaType == UnifiedMediaType.NONE &&
-                    isStandaloneWhatsAppEmoji(message.textContent)
+                    isStandaloneWhatsAppEmoji(whatsappDisplayText(message.textContent))
                 when (holder) {
                     is TextVH -> holder.bind(message)
                     is AudioVH -> holder.bind(message)
+                    is WhatsAppVoiceRow -> holder.bind(message.mediaUri?.let(::toUri), message.mediaFileName,
+                        message.senderName, message.isSent, onRelink)
                     is ImageVH -> holder.bind(message)
                     is VideoVH -> holder.bind(message)
                     is DocumentVH -> holder.bind(message)
@@ -139,7 +157,7 @@ class UnifiedChatAdapter(
                     val neighbor = currentList.messageAt(index) ?: return false
                     if (neighbor.platform != platform || neighbor.sourceId != message.sourceId) return false
                     if (isWhatsApp && (emoji || (neighbor.mediaType == UnifiedMediaType.NONE &&
-                            isStandaloneWhatsAppEmoji(neighbor.textContent)))) return false
+                            isStandaloneWhatsAppEmoji(whatsappDisplayText(neighbor.textContent))))) return false
                     return neighbor.isSent == message.isSent &&
                         neighbor.senderName == message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.timestamp, message.timestamp)
@@ -165,6 +183,7 @@ class UnifiedChatAdapter(
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
+                if (isWhatsApp) style.whatsappEditedTime(timestamp, message.textContent)
                 timestamp.visibility = View.VISIBLE
                 if (message.mediaType == UnifiedMediaType.NONE) {
                     timestamp.background = null
@@ -175,8 +194,14 @@ class UnifiedChatAdapter(
                 row.setOnLongClickListener { onStarMenu(message); true }
                 bubble?.setOnLongClickListener { onStarMenu(message); true }
                 row.findViewById<TextView>(R.id.tvText)?.setOnLongClickListener { onStarMenu(message); true }
+                if (isWhatsApp) {
+                    val star = View.OnLongClickListener { onStarMenu(message); true }
+                    row.findViewById<View>(R.id.tvMissingMedia)?.setOnLongClickListener(star)
+                    row.findViewById<View>(R.id.imgPhoto)?.setOnLongClickListener(star)
+                    row.findViewById<View>(R.id.imgThumbnail)?.setOnLongClickListener(star)
+                }
                 val hideSender = row.context.getSharedPreferences("settings", 0).getBoolean("hide_sender_name", false)
-                val sender = row.findViewById<TextView>(R.id.tvSenderName)
+                val sender: TextView? = row.findViewById<TextView>(R.id.tvSenderName) ?: row.findViewById<TextView>(R.id.tvSender)
                 sender?.let {
                     if (stackedAbove || message.isSent || hideSender || (isWhatsApp && message.sourceId !in groupSources)) {
                         it.visibility = View.GONE
@@ -196,6 +221,7 @@ class UnifiedChatAdapter(
                 }
                 row.findViewById<TextView>(R.id.tvText)?.let {
                     it.contentDescription = null
+                    if (holder is TextVH && isWhatsApp) it.text = whatsappDisplayText(message.textContent) ?: "[Message]"
                     if (deleted && !isWhatsAppDeletion(message.textContent)) it.text = style.unsentLabel(message.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)
@@ -218,28 +244,42 @@ class UnifiedChatAdapter(
                     }
                 }
                 val reply = row.findViewById<View>(R.id.unifiedReply)
-                reply.visibility = if (message.reply == null) View.GONE else View.VISIBLE
-                message.reply?.let { source ->
-                    val quotedSender = reply.findViewById<TextView>(R.id.unifiedReplySender)
-                    val quote = reply.findViewById<TextView>(R.id.unifiedReplyQuote)
+                reply?.visibility = if (message.reply == null) View.GONE else View.VISIBLE
+                message.reply?.takeIf { reply != null }?.let { source ->
+                    val replyView = checkNotNull(reply)
+                    val quotedSender = replyView.findViewById<TextView>(R.id.unifiedReplySender)
+                    val quote = replyView.findViewById<TextView>(R.id.unifiedReplyQuote)
                     quotedSender.text = source.senderName
                     quote.text = source.content
-                    style.reply(reply, quotedSender, quote, message.isSent)
+                    style.reply(replyView, quotedSender, quote, message.isSent)
                 }
                 val reactions = row.findViewById<TextView>(R.id.unifiedReactions)
-                reactions.text = message.reactions.joinToString(" ")
-                reactions.visibility = if (message.reactions.isEmpty()) View.GONE else View.VISIBLE
-                style.reaction(reactions)
+                reactions?.let {
+                    it.text = message.reactions.joinToString(" ")
+                    it.visibility = if (message.reactions.isEmpty()) View.GONE else View.VISIBLE
+                    style.reaction(it)
+                }
                 row.findViewById<TextView>(R.id.tvFileName)?.let { style.body(it, message.isSent) }
                 row.findViewById<TextView>(R.id.tvDuration)?.let { style.body(it, message.isSent) }
                 row.findViewById<ImageView>(R.id.imgPhoto)?.let { style.mediaPreview(it, message.isSent) }
                 row.findViewById<ImageView>(R.id.imgThumbnail)?.let { style.mediaPreview(it, message.isSent) }
-                if (message.mediaType == UnifiedMediaType.AUDIO) {
+                if (message.mediaType == UnifiedMediaType.AUDIO && holder !is WhatsAppVoiceRow) {
                     val wave = row.findViewById<WaveformView>(R.id.waveformView)
                     wave.setSeed(message.mediaFileName?.hashCode() ?: message.timestamp.toInt())
                     style.voice(row.findViewById(R.id.btnPlay), wave, message.isSent)
                 }
             }
+        }
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is WhatsAppVoiceRow) holder.recycle()
+        super.onViewRecycled(holder)
+    }
+
+    fun refreshWhatsAppVoices(recyclerView: RecyclerView) {
+        for (index in 0 until recyclerView.childCount) {
+            (recyclerView.getChildViewHolder(recyclerView.getChildAt(index)) as? WhatsAppVoiceRow)?.render()
         }
     }
 
@@ -359,6 +399,11 @@ class UnifiedChatAdapter(
             tvSender.text = msg.senderName
 
             val uriStr = msg.mediaUri
+            if (msg.platform == ChatPlatform.WHATSAPP) {
+                bindWhatsAppMediaPreview(imgPhoto, tvMissing, null, uriStr?.let(::toUri),
+                    { uriStr?.let(onOpenImage) }, onRelink)
+                return
+            }
             if (uriStr != null) {
                 tvMissing.visibility = View.GONE
                 imgPhoto.visibility = View.VISIBLE
@@ -397,6 +442,11 @@ class UnifiedChatAdapter(
             tvSender.text = msg.senderName
 
             val uriStr = msg.mediaUri
+            if (msg.platform == ChatPlatform.WHATSAPP) {
+                bindWhatsAppMediaPreview(imgThumbnail, tvMissing, btnOverlay, uriStr?.let(::toUri),
+                    { uriStr?.let(onOpenVideo) }, onRelink)
+                return
+            }
             if (uriStr != null) {
                 tvMissing.visibility = View.GONE
                 imgThumbnail.visibility = View.VISIBLE

@@ -1,5 +1,6 @@
 package com.messengerviewer.unified
 
+import com.messengerviewer.whatsappSearchableText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -84,7 +85,11 @@ internal fun buildUnifiedTimeline(
             }
             originals.add(message.id)
         }
-        if (!filter.accepts(message) || (query.isNotEmpty() && text?.contains(query, ignoreCase = true) != true)) continue
+        if (!filter.accepts(message)) continue
+        if (query.isNotEmpty()) {
+            val searchable = if (message.platform == ChatPlatform.WHATSAPP) whatsappSearchableText(text) else text
+            if (searchable?.contains(query, ignoreCase = true) != true) continue
+        }
         val day = date.format(Date(message.timestamp))
         if (day != lastDate) {
             items.add(UnifiedChatItem.DateHeader(day))

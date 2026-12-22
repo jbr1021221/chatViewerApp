@@ -1,6 +1,8 @@
 package com.messengerviewer.whatsapp
 
 import android.app.Application
+import com.messengerviewer.cycleVoiceSpeed
+import com.messengerviewer.readVoiceSpeed
 import android.content.Context
 import android.net.Uri
 import android.media.AudioAttributes
@@ -42,7 +44,8 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
         val position: Int = 0,
         val duration: Int = 0,
         val playing: Boolean = false,
-        val preparing: Boolean = false
+        val preparing: Boolean = false,
+        val speed: Float = 1f
     )
 
     private val _playback = MutableLiveData<Playback?>()
@@ -188,7 +191,16 @@ class WhatsAppViewModel(app: Application) : AndroidViewModel(app) {
     private fun publishPlayback(player: MediaPlayer, uri: Uri) {
         val duration = player.duration.coerceAtLeast(0)
         if (duration > 0) durations[uri] = duration
-        _playback.value = Playback(uri, player.currentPosition.coerceAtLeast(0), duration, player.isPlaying)
+        _playback.value = Playback(uri, player.currentPosition.coerceAtLeast(0), duration, player.isPlaying,
+            speed = player.readVoiceSpeed())
+    }
+
+    internal fun cycleWhatsAppVoiceSpeed() {
+        val player = mediaPlayer ?: return
+        val state = _playback.value ?: return
+        if (!state.playing) return
+        player.cycleVoiceSpeed()
+        publishPlayback(player, state.uri)
     }
 
     private fun showPlaybackError() {
