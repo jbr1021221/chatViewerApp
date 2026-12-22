@@ -37,7 +37,6 @@ class UnifiedChatAdapter(
     private val onOpenImage: (String) -> Unit,
     private val onOpenVideo: (String) -> Unit,
     private val onOpenDocument: (String) -> Unit,
-    var skin: ChatPlatform,
     private val onStarMenu: (UnifiedMessage) -> Unit
 ) : ListAdapter<UnifiedChatItem, RecyclerView.ViewHolder>(Diff()) {
 
@@ -49,27 +48,13 @@ class UnifiedChatAdapter(
 
     private val styles = mutableMapOf<ChatPlatform, ChatBubbleStyle>()
 
-    /**
-     * The platform a row is drawn in. Messages use their own source platform. Date headers and
-     * source dividers use the platform of the message that follows them, or the previous one at the end.
-     */
-    internal fun platformAt(position: Int): ChatPlatform? {
-        for (index in position until currentList.size) {
-            (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.let { return it.message.platform }
-        }
-        for (index in minOf(position, currentList.lastIndex) downTo 0) {
-            (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.let { return it.message.platform }
-        }
-        return null
-    }
+    internal fun platformAt(position: Int) = platformAt(currentList, position)
 
     override fun getItemViewType(position: Int): Int {
-        return when (val item = getItem(position)) {
-            is UnifiedChatItem.DateHeader -> when (platformAt(position) ?: skin) {
-                ChatPlatform.WHATSAPP -> TYPE_WHATSAPP_DATE
-                ChatPlatform.MESSENGER -> TYPE_DATE
-                ChatPlatform.INSTAGRAM -> TYPE_INSTAGRAM_DATE
-            }
+        val item = getItem(position)
+        val platform = platformAt(position) ?: ChatPlatform.MESSENGER
+        val rowType = when (item) {
+            is UnifiedChatItem.DateHeader -> TYPE_DATE
             is UnifiedChatItem.SourceDivider -> TYPE_DIVIDER
             is UnifiedChatItem.MessageItem -> {
                 val sent = item.message.isSent
@@ -77,19 +62,39 @@ class UnifiedChatAdapter(
                     UnifiedMediaType.AUDIO -> if (sent) TYPE_AUDIO_SENT else TYPE_AUDIO_RECV
                     UnifiedMediaType.IMAGE -> if (sent) TYPE_IMAGE_SENT else TYPE_IMAGE_RECV
                     UnifiedMediaType.VIDEO -> if (sent) TYPE_VIDEO_SENT else TYPE_VIDEO_RECV
-                    UnifiedMediaType.FILE  -> if (sent) TYPE_DOC_SENT   else TYPE_DOC_RECV
-                    UnifiedMediaType.NONE  -> if (sent) TYPE_TEXT_SENT  else TYPE_TEXT_RECV
+                    UnifiedMediaType.FILE -> if (sent) TYPE_DOC_SENT else TYPE_DOC_RECV
+                    UnifiedMediaType.NONE -> if (sent) TYPE_TEXT_SENT else TYPE_TEXT_RECV
                 }
             }
+        }
+        return platform.ordinal * ROW_TYPES_PER_PLATFORM + rowType
+    }
+
+    override fun onCurrentListChanged(previousList: List<UnifiedChatItem>, currentList: List<UnifiedChatItem>) {
+        if (previousList.isEmpty() || currentList.isEmpty()) return
+        val previousPositions = previousList.withIndex().associate { it.value to it.index }
+        currentList.forEachIndexed { index, item ->
+            val old = previousPositions[item] ?: return@forEachIndexed
+            val presentationChanged = when (item) {
+                is UnifiedChatItem.MessageItem ->
+                    previousList.messageAt(old - 1)?.id != currentList.messageAt(index - 1)?.id ||
+                        previousList.messageAt(old + 1)?.id != currentList.messageAt(index + 1)?.id
+                else -> platformAt(previousList, old) != platformAt(currentList, index)
+            }
+            if (presentationChanged) notifyItemChanged(index)
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         fun inflate(res: Int) = LayoutInflater.from(parent.context).inflate(res, parent, false)
-        return when (viewType) {
-            TYPE_WHATSAPP_DATE -> DateVH(inflate(R.layout.item_wa_date_header))
-            TYPE_DATE -> DateVH(inflate(R.layout.item_messenger_date_header))
-            TYPE_INSTAGRAM_DATE -> DateVH(inflate(R.layout.item_date_header))
+        val platform = ChatPlatform.entries[viewType / ROW_TYPES_PER_PLATFORM]
+        val rowType = viewType % ROW_TYPES_PER_PLATFORM
+        return when (rowType) {
+            TYPE_DATE -> DateVH(inflate(when (platform) {
+                ChatPlatform.WHATSAPP -> R.layout.item_wa_date_header
+                ChatPlatform.MESSENGER -> R.layout.item_messenger_date_header
+                ChatPlatform.INSTAGRAM -> R.layout.item_date_header
+            }))
             TYPE_DIVIDER    -> DividerVH(inflate(R.layout.item_platform_divider))
             TYPE_AUDIO_SENT,
             TYPE_AUDIO_RECV -> AudioVH(inflate(R.layout.item_unified_audio))
@@ -100,7 +105,7 @@ class UnifiedChatAdapter(
             TYPE_DOC_SENT,
             TYPE_DOC_RECV   -> DocumentVH(inflate(R.layout.item_unified_document))
             else            -> TextVH(
-                inflate(if (viewType == TYPE_TEXT_SENT) R.layout.item_unified_message_sent
+                inflate(if (rowType == TYPE_TEXT_SENT) R.layout.item_unified_message_sent
                         else R.layout.item_unified_message_received)
             )
         }
@@ -111,11 +116,11 @@ class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row, platformAt(position) ?: skin).separator(row.findViewById(R.id.tvDate))
+                style(row, platformAt(position) ?: ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
             }
             is UnifiedChatItem.SourceDivider -> row.findViewById<TextView>(R.id.unifiedDividerLabel).apply {
                 text = item.label
-                style(row, platformAt(position) ?: skin).separator(this, system = true)
+                style(row, platformAt(position) ?: ChatPlatform.MESSENGER).separator(this, system = true)
             }
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
@@ -131,10 +136,11 @@ class UnifiedChatAdapter(
                     is DocumentVH -> holder.bind(message)
                 }
                 fun stacksWith(index: Int): Boolean {
-                    val neighbor = (currentList.getOrNull(index) as? UnifiedChatItem.MessageItem)?.message ?: return false
+                    val neighbor = currentList.messageAt(index) ?: return false
+                    if (neighbor.platform != platform || neighbor.sourceId != message.sourceId) return false
                     if (isWhatsApp && (emoji || (neighbor.mediaType == UnifiedMediaType.NONE &&
                             isStandaloneWhatsAppEmoji(neighbor.textContent)))) return false
-                    return neighbor.sourceId == message.sourceId && neighbor.isSent == message.isSent &&
+                    return neighbor.isSent == message.isSent &&
                         neighbor.senderName == message.senderName &&
                         ChatBubbleStyle.sameGroup(neighbor.timestamp, message.timestamp)
                 }
@@ -488,9 +494,23 @@ class UnifiedChatAdapter(
     }
 
     companion object {
+        private fun List<UnifiedChatItem>.messageAt(position: Int) =
+            (getOrNull(position) as? UnifiedChatItem.MessageItem)?.message
+
+        /** Headers and dividers follow the next message. A trailing header follows the last one. */
+        internal fun platformAt(items: List<UnifiedChatItem>, position: Int): ChatPlatform? {
+            if (position !in items.indices) return null
+            for (index in position..items.lastIndex) {
+                items.messageAt(index)?.let { return it.platform }
+            }
+            for (index in position - 1 downTo 0) {
+                items.messageAt(index)?.let { return it.platform }
+            }
+            return null
+        }
+
+        private const val ROW_TYPES_PER_PLATFORM = 32
         const val TYPE_DATE      = 1
-        const val TYPE_WHATSAPP_DATE = 19
-        const val TYPE_INSTAGRAM_DATE = 20
         const val TYPE_DIVIDER   = 2
         const val TYPE_TEXT_SENT = 3
         const val TYPE_TEXT_RECV = 4

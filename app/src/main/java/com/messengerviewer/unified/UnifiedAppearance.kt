@@ -10,7 +10,8 @@ internal fun ChatStylePreference.unifiedPlatform(
     if (this != ChatStylePreference.AUTO) return forSource(ChatPlatform.MESSENGER)
     // The chat opens at the newest messages, so start from their platform. The header and
     // composer then follow whichever platform is on screen (see UnifiedChatFragment).
-    messages.maxByOrNull { it.timestamp }?.let { return it.platform }
+    // The merged timeline is ascending, with stable source order for identical timestamps.
+    messages.lastOrNull()?.let { return it.platform }
     val platforms = sources.map { it.platform }.distinct()
     return platforms.lastOrNull() ?: ChatPlatform.MESSENGER
 }

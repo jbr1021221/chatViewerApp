@@ -8,6 +8,7 @@ import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.messengerviewer.ChatChrome
 import com.messengerviewer.ChatStylePreference
@@ -16,9 +17,10 @@ import com.messengerviewer.databinding.ActivityUnifiedChatBinding
 
 class UnifiedChatActivity : AppCompatActivity() {
 
-    internal val chatSkin = MutableLiveData<ChatPlatform>()
-    /** True once the reader has scrolled or filtered to another platform, so Auto stops recomputing. */
-    internal var skinFollowsScroll = false
+    private val displayedSkin = MutableLiveData<ChatPlatform>()
+    internal val chatSkin: LiveData<ChatPlatform> get() = displayedSkin
+    private var viewportPlatform: ChatPlatform? = null
+    private var lastPreference: ChatStylePreference? = null
     private var chrome: ChatChrome? = null
     private lateinit var binding: ActivityUnifiedChatBinding
     private val viewModel: UnifiedChatViewModel by viewModels()
@@ -40,6 +42,10 @@ class UnifiedChatActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         currentProfileId = intent.getStringExtra(EXTRA_PROFILE_ID) ?: run { finish(); return }
+        if (savedInstanceState?.getString("chromeProfile") == currentProfileId) {
+            viewportPlatform = ChatPlatform.entries.firstOrNull { it.name == savedInstanceState.getString("viewportPlatform") }
+            lastPreference = ChatStylePreference.entries.firstOrNull { it.name == savedInstanceState.getString("chromePreference") }
+        }
 
         if (savedInstanceState == null) {
             chatFragment = UnifiedChatFragment()
@@ -54,12 +60,18 @@ class UnifiedChatActivity : AppCompatActivity() {
         loadCurrentProfile()
         viewModel.allMessages.observe(this) { updateAppearance() }
         viewModel.loadingState.observe(this) { updateAppearance() }
-        chatSkin.observe(this) { updateAppearance() }
     }
 
     override fun onResume() {
         super.onResume()
         if (currentProfileId.isNotEmpty()) loadCurrentProfile()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("chromeProfile", currentProfileId)
+        outState.putString("viewportPlatform", viewportPlatform?.name)
+        outState.putString("chromePreference", lastPreference?.name)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -98,28 +110,47 @@ class UnifiedChatActivity : AppCompatActivity() {
         val profile = PersonProfileStore.getAll(this).find { it.id == currentProfileId }
             ?: run { finish(); return }
         if (force || profile != lastLoadedProfile) {
+            val previous = lastLoadedProfile
+            val changedPerson = previous != null && previous.id != profile.id
+            val viewportSourceRemoved = viewportPlatform != null &&
+                profile.sources.orEmpty().none { it.platform == viewportPlatform }
+            if (changedPerson || viewportSourceRemoved) {
+                viewportPlatform = null
+            }
             lastLoadedProfile = profile
             if (force || viewModel.currentProfile.value != profile) viewModel.loadProfile(this, profile)
         }
         updateAppearance()
     }
 
-    private fun updateAppearance() {
+    internal fun updateViewportPlatform(platform: ChatPlatform? = null) {
+        updateAppearance(platform)
+    }
+
+    private fun updateAppearance(visiblePlatform: ChatPlatform? = null) {
         val profile = lastLoadedProfile ?: return
         val sources = profile.sources.orEmpty()
         val messages = viewModel.allMessages.value.orEmpty()
         val preference = ChatStylePreference.read(this)
-        // In Auto the header follows the platform on screen (set by the fragment while scrolling),
-        // so keep the current value once there is one. A fixed Chat style locks the header.
-        val keepCurrent = skinFollowsScroll || viewModel.loadingState.value == UnifiedLoadingState.LOADING
-        val skin = if (preference == ChatStylePreference.AUTO && keepCurrent) {
-            chatSkin.value ?: preference.unifiedPlatform(sources, messages)
-        } else preference.unifiedPlatform(sources, messages)
+        if (lastPreference != null && lastPreference != preference) viewportPlatform = null
+        lastPreference = preference
+        val lock = when (val filter = viewModel.filter) {
+            UnifiedFilter.All -> null
+            is UnifiedFilter.Platform -> filter.platform
+            is UnifiedFilter.Source -> sources.firstOrNull { it.id == filter.id }?.platform
+        }
+        if (preference == ChatStylePreference.AUTO && lock == null && visiblePlatform != null) {
+            viewportPlatform = visiblePlatform
+        }
+        val skin = when {
+            preference != ChatStylePreference.AUTO -> preference.forSource(ChatPlatform.MESSENGER)
+            else -> lock ?: viewportPlatform ?: preference.unifiedPlatform(sources, messages)
+        }
         val appearance = if (chrome?.skin != skin) {
             ChatChrome(this, skin).also {
                 it.toolbar(this, binding.toolbar)
                 chrome = it
-                if (chatSkin.value != skin) chatSkin.value = skin
+                displayedSkin.value = skin
                 invalidateOptionsMenu()
             }
         } else checkNotNull(chrome)

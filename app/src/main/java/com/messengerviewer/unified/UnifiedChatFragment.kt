@@ -13,7 +13,10 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.view.isVisible
+import androidx.core.view.doOnLayout
+import androidx.core.view.doOnNextLayout
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
@@ -54,6 +57,16 @@ class UnifiedChatFragment : Fragment() {
     private var restoredMatch: String? = null
     private var restoredAnchor: Anchor? = null
     private var pendingJump: String? = null
+    private var viewportUpdatePending = false
+    private var applyingChromeLayout = false
+
+    private data class ComposerState(
+        val text: String,
+        val start: Int,
+        val end: Int,
+        val focused: Boolean,
+        val keyboardVisible: Boolean
+    )
 
     private data class Anchor(val id: String, val offset: Int)
 
@@ -75,7 +88,13 @@ class UnifiedChatFragment : Fragment() {
         }
         pendingJump = savedInstanceState?.getString("jump")
         searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
-        attachComposer(viewModel.searchQuery, false)
+        val savedText = savedInstanceState?.getString("composerText")
+        val initialText = savedText ?: viewModel.searchQuery
+        attachComposer(ComposerState(initialText,
+            savedInstanceState?.getInt("composerStart") ?: initialText.length,
+            savedInstanceState?.getInt("composerEnd") ?: initialText.length,
+            savedInstanceState?.getBoolean("composerFocused") ?: false,
+            savedInstanceState?.getBoolean("composerKeyboard") ?: false))
         applyChrome()
         adapter = UnifiedChatAdapter(
             onPlayAudio = viewModel::playAudio,
@@ -84,23 +103,18 @@ class UnifiedChatFragment : Fragment() {
             onOpenImage = { openMedia(it, ImageViewerActivity::class.java) },
             onOpenVideo = { openMedia(it, VideoPlayerActivity::class.java) },
             onOpenDocument = ::openDocument,
-            skin = skin,
             onStarMenu = ::messageActions
         ).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         intro = ChatIntro(ChatChrome(requireContext(), ChatPlatform.MESSENGER))
-        layout = LinearLayoutManager(requireContext()).apply { stackFromEnd = !chrome.isMessenger }
+        layout = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
         binding.recyclerView.layoutManager = layout
         binding.recyclerView.itemAnimator = null
 
-        binding.chipAll.setOnClickListener { viewModel.selectFilter(UnifiedFilter.All); selectChips(); followVisiblePlatform() }
-        binding.chipMessenger.setOnClickListener {
-            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)); selectChips(); followVisiblePlatform()
-        }
-        binding.chipWhatsApp.setOnClickListener {
-            viewModel.selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)); selectChips(); followVisiblePlatform()
-        }
+        binding.chipAll.setOnClickListener { selectFilter(UnifiedFilter.All) }
+        binding.chipMessenger.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.MESSENGER)) }
+        binding.chipWhatsApp.setOnClickListener { selectFilter(UnifiedFilter.Platform(ChatPlatform.WHATSAPP)) }
         binding.unifiedLatest.setOnClickListener {
             val index = adapter.currentList.lastIndex
             if (index >= 0) binding.recyclerView.scrollToPosition(displayPosition(index))
@@ -108,11 +122,11 @@ class UnifiedChatFragment : Fragment() {
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 binding.unifiedLatest.isVisible = recyclerView.canScrollVertically(1)
+                if (!applyingChromeLayout) queueViewportUpdate(recyclerView)
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                // Switch only once scrolling settles, so the header and composer do not flicker.
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) followVisiblePlatform()
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) queueViewportUpdate(recyclerView)
             }
         })
         host.chatSkin.observe(viewLifecycleOwner, ::switchSkin)
@@ -162,51 +176,72 @@ class UnifiedChatFragment : Fragment() {
         if (::chrome.isInitialized && chrome.isWhatsApp) displayWallpaper()
     }
 
-    private fun attachComposer(text: String, focused: Boolean) {
-        composer.searchInput.setText(text)
-        composer.searchInput.setSelection(text.length)
+    private fun composerState(): ComposerState = composer.searchInput.let { input ->
+        val keyboardVisible = ViewCompat.getRootWindowInsets(input)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        ComposerState(input.text.toString(), input.selectionStart, input.selectionEnd, input.hasFocus(), keyboardVisible)
+    }
+
+    private fun attachComposer(state: ComposerState) {
+        val input = composer.searchInput
+        input.setText(state.text)
         chrome.composer(requireActivity(), composer, binding.searchResults, searchResults)
-        composer.searchInput.doAfterTextChanged { viewModel.searchMessages(it.toString()) }
-        if (focused) {
-            composer.searchInput.requestFocus()
-            val input = composer.searchInput
-            input.post {
-                if (input.isAttachedToWindow && input.hasFocus()) {
-                    WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
+        input.doAfterTextChanged { viewModel.searchMessages(it.toString()) }
+        if (state.focused) input.requestFocus()
+        val start = if (state.start < 0) state.text.length else state.start.coerceAtMost(state.text.length)
+        val end = if (state.end < 0) start else state.end.coerceAtMost(state.text.length)
+        input.setSelection(start, end)
+        if (state.focused && state.keyboardVisible) input.post {
+            if (input.isAttachedToWindow && input.hasFocus()) {
+                WindowCompat.getInsetsController(requireActivity().window, input).show(WindowInsetsCompat.Type.ime())
+            }
+        }
+    }
+
+    private fun selectFilter(filter: UnifiedFilter) {
+        viewModel.selectFilter(filter)
+        selectChips()
+        if (filter != UnifiedFilter.All) (activity as? UnifiedChatActivity)?.updateViewportPlatform()
+    }
+
+    private fun queueViewportUpdate(recyclerView: RecyclerView) {
+        if (viewportUpdatePending || recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE ||
+            ChatStylePreference.read(recyclerView.context) != ChatStylePreference.AUTO) return
+        viewportUpdatePending = true
+        recyclerView.post {
+            viewportUpdatePending = false
+            if (_binding?.recyclerView !== recyclerView) return@post
+            recyclerView.doOnLayout {
+                if (_binding?.recyclerView === recyclerView && recyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+                    followVisiblePlatform()
                 }
             }
         }
     }
 
-    /**
-     * In Auto the header, composer and wallpaper follow the platform of the messages on screen.
-     * A platform chip locks them to that platform. A fixed Chat style in Settings locks them too.
-     */
     private fun followVisiblePlatform() {
-        if (_binding == null || !::adapter.isInitialized) return
-        if (ChatStylePreference.read(requireContext()) != ChatStylePreference.AUTO) return
-        val target = (viewModel.filter as? UnifiedFilter.Platform)?.platform ?: run {
-            val first = layout.findFirstVisibleItemPosition()
-            val last = layout.findLastVisibleItemPosition()
-            if (first < 0 || last < 0) return
-            if (adapter.currentList.isEmpty()) return
-            val middle = (first + last) / 2
-            val index = (intro?.timelinePosition(middle) ?: middle).coerceIn(0, adapter.currentList.lastIndex)
-            adapter.platformAt(index)
-        } ?: return
-        if (target != skin) {
-            val host = requireActivity() as UnifiedChatActivity
-            host.skinFollowsScroll = true
-            host.chatSkin.value = target
-        }
+        val timeline = lastTimeline ?: return
+        if (timeline.filter != viewModel.filter || timeline.query != viewModel.searchQuery) return
+        val first = layout.findFirstVisibleItemPosition()
+        val last = layout.findLastVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION || last == RecyclerView.NO_POSITION) return
+        val recyclerView = binding.recyclerView
+        val middleY = (recyclerView.paddingTop + recyclerView.height - recyclerView.paddingBottom) / 2f
+        val center = recyclerView.findChildViewUnder(recyclerView.width / 2f, middleY)
+            ?.let(recyclerView::getChildAdapterPosition)
+        val position = center?.takeIf { it != RecyclerView.NO_POSITION } ?: first + (last - first) / 2
+        val row = (intro?.timelinePosition(position) ?: position).coerceAtLeast(0)
+        val platform = adapter.platformAt(row) ?: return
+        (activity as? UnifiedChatActivity)?.updateViewportPlatform(platform)
     }
 
     private fun switchSkin(updated: ChatPlatform) {
         if (skin == updated) return
         val anchor = currentAnchor()
-        val match = matches.getOrNull(searchResults.selectedIndex)
-        val text = composer.searchInput.text.toString()
-        val focused = composer.searchInput.hasFocus()
+        // A shorter or taller composer can move the midpoint across a boundary without a scroll.
+        applyingChromeLayout = true
+        binding.recyclerView.doOnNextLayout { applyingChromeLayout = false }
+        binding.recyclerView.requestLayout()
+        val state = composerState()
         val old = composer.root
         val parent = old.parent as ViewGroup
         val index = parent.indexOfChild(old)
@@ -217,15 +252,13 @@ class UnifiedChatFragment : Fragment() {
         parent.addView(composer.root, index, params)
         skin = updated
         chrome = ChatChrome(requireContext(), updated)
-        layout.stackFromEnd = !chrome.isMessenger
-        adapter.skin = updated
-        attachComposer(text, focused)
+        attachComposer(state)
         applyChrome()
-        setupChips(viewModel.currentProfile.value?.sources.orEmpty())
-        restoredAnchor = anchor ?: restoredAnchor
-        restoredMatch = match ?: restoredMatch
-        adapter.notifyDataSetChanged()
-        lastTimeline?.let(::renderTimeline)
+        styleFilterChips()
+        val timeline = lastTimeline
+        if (anchor != null && timeline != null) {
+            targetPosition(timeline, anchor.id)?.let { layout.scrollToPositionWithOffset(it, anchor.offset) }
+        }
     }
 
     private fun displayWallpaper() {
@@ -239,6 +272,7 @@ class UnifiedChatFragment : Fragment() {
     private fun applyChrome() {
         binding.root.setBackgroundColor(chrome.surface)
         displayWallpaper()
+        binding.tvEmptyMessage.background = null
         chrome.empty(binding.tvEmptyMessage)
         binding.filterStrip.setBackgroundColor(chrome.header)
         val label = binding.unavailableText
@@ -288,6 +322,12 @@ class UnifiedChatFragment : Fragment() {
             outState.putInt("offset", anchor?.offset ?: 0)
             outState.putString("match", matches.getOrNull(searchResults.selectedIndex) ?: restoredMatch)
             outState.putString("jump", pendingJump)
+            val composerState = composerState()
+            outState.putString("composerText", composerState.text)
+            outState.putInt("composerStart", composerState.start)
+            outState.putInt("composerEnd", composerState.end)
+            outState.putBoolean("composerFocused", composerState.focused)
+            outState.putBoolean("composerKeyboard", composerState.keyboardVisible)
         }
         super.onSaveInstanceState(outState)
     }
@@ -303,13 +343,16 @@ class UnifiedChatFragment : Fragment() {
             val filter = UnifiedFilter.Source(source.id)
             val chip = layoutInflater.inflate(R.layout.item_unified_source_chip, binding.chipGroup, false) as Chip
             chip.text = source.label
-            chip.setOnClickListener { viewModel.selectFilter(filter); selectChips() }
+            chip.setOnClickListener { selectFilter(filter) }
             sourceChips[filter] = chip
             binding.chipGroup.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = spacing })
         }
-        (listOf(binding.chipAll, binding.chipWhatsApp, binding.chipMessenger) + sourceChips.values)
-            .forEach(::styleChip)
+        styleFilterChips()
         selectChips()
+    }
+
+    private fun styleFilterChips() {
+        (listOf(binding.chipAll, binding.chipWhatsApp, binding.chipMessenger) + sourceChips.values).forEach(::styleChip)
     }
 
     private fun selectChips() {
@@ -339,7 +382,8 @@ class UnifiedChatFragment : Fragment() {
         val anchor = restoredAnchor ?: if (sameView) currentAnchor() else null
         val previousQuery = adapter.searchQuery
         adapter.searchQuery = timeline.query
-        intro?.display(if (chrome.isMessenger && timeline.query.isBlank() && timeline.items.isNotEmpty())
+        val firstPlatform = UnifiedChatAdapter.platformAt(timeline.items, 0)
+        intro?.display(if (firstPlatform == ChatPlatform.MESSENGER && timeline.query.isBlank())
             viewModel.currentProfile.value?.displayName else null)
         adapter.submitList(timeline.items) {
             if (_binding == null) return@submitList
@@ -369,6 +413,7 @@ class UnifiedChatFragment : Fragment() {
                 restoredMatch = null
             }
             updateEmpty()
+            queueViewportUpdate(binding.recyclerView)
         }
     }
 
@@ -474,6 +519,8 @@ class UnifiedChatFragment : Fragment() {
 
     override fun onDestroyView() {
         _binding = null
+        viewportUpdatePending = false
+        applyingChromeLayout = false
         lastTimeline = null
         matches = emptyList()
         sourceChips.clear()
