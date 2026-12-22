@@ -166,7 +166,7 @@ internal class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
                     isUnsentNotice(message.textContent, message.senderName))
-                val style = style(row, platform).timelineNotice(deleted)
+                val style = style(row, platform).forNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
                 val stackedBelow = stacksWith(position + 1)
                 row.findViewById<View>(R.id.tvAvatar)?.visibility = when {

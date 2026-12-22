@@ -271,10 +271,11 @@ class ChatAdapter(
                 tvContent.setTextColor(color(R.color.stitch_msg_secondary))
                 bubbleContainer.setPadding(dp(4), dp(2), dp(4), dp(2))
             }
-            tvTime.visibility = if (messenger || deleted) View.GONE else View.VISIBLE
+            val inlineNoticeTime = deleted && chatPlatform == ChatPlatform.WHATSAPP
+            tvTime.visibility = if (messenger || inlineNoticeTime) View.GONE else View.VISIBLE
             metadata.visibility = if (tvTime.visibility == View.VISIBLE || item.isStarred) View.VISIBLE else View.GONE
             bubbleStyle.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = true)
-            if (deleted) tvContent.appendInlineTime(tvTime, deleted = true)
+            if (inlineNoticeTime) tvContent.appendInlineTime(tvTime, deleted = true)
             bubbleContainer.contentDescription = if (messenger) {
                 val label = text ?: if (voiceCount > 0) ctx.getString(R.string.play_whatsapp_voice) else ""
                 listOf(label, tvTime.text.toString()).filter(String::isNotEmpty).joinToString(", ")

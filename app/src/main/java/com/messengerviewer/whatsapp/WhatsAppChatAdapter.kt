@@ -20,7 +20,6 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.messengerviewer.ChatBubbleStyle
-import com.messengerviewer.appendInlineTime
 import com.messengerviewer.isStandaloneWhatsAppEmoji
 import com.messengerviewer.whatsappDisplayText
 import com.messengerviewer.WhatsAppVoiceRow
@@ -233,8 +232,7 @@ class WhatsAppChatAdapter(
                     row.findViewById<View>(R.id.ivMedia)?.setOnLongClickListener(starAction)
                     row.findViewById<View>(R.id.mediaRelink)?.setOnLongClickListener(starAction)
                 } else {
-                    timestamp.visibility = if (deleted) View.GONE else View.VISIBLE
-                    if (deleted) body?.appendInlineTime(timestamp, deleted = true)
+                    timestamp.visibility = View.VISIBLE
                 }
                 row.findViewById<ImageView>(R.id.ivMedia)?.let { style.mediaPreview(it, item.isSent) }
 

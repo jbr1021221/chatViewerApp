@@ -99,17 +99,11 @@ internal class ChatBubbleStyle(
         }
         view.background = when {
             !whatsApp && content == Content.VISUAL -> null
-            platform == ChatPlatform.INSTAGRAM && sent -> ScrollGradient(row, instagramGradient).apply {
+            platform == ChatPlatform.INSTAGRAM && sent && !deletionNotice -> ScrollGradient(row, instagramGradient).apply {
                 (row.parent as? RecyclerView)?.let(::update)
             }
-            whatsApp && !stackedAbove -> BubbleTail(sent, if (sent) whatsappSent else received, tailWidth, tailHeight)
-            else -> GradientDrawable().apply {
-                setColor(when {
-                    !sent -> received
-                    messenger -> color(R.color.archive_msg_sent)
-                    else -> whatsappSent
-                })
-            }
+            whatsApp && !stackedAbove -> BubbleTail(sent, bubbleFill(sent), tailWidth, tailHeight)
+            else -> GradientDrawable().apply { setColor(bubbleFill(sent)) }
         }?.apply { cornerRadii = radii }
 
         val horizontal = when {
@@ -135,7 +129,7 @@ internal class ChatBubbleStyle(
         TextViewCompat.setTextAppearance(view, if (whatsApp) R.style.TextAppearance_Stitch_BodyWa
             else R.style.TextAppearance_Archive_Bubble)
         view.setTextColor(if (missedCall) color(R.color.stitch_wa_missed_red) else textColor(sent))
-        view.setLinkTextColor(if (!whatsApp && sent) white else linkAccent)
+        view.setLinkTextColor(if (!whatsApp && sent && !deletionNotice) white else linkAccent)
         view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
         val maxFraction = if (whatsApp) 0.82f else 0.76f
         view.maxWidth = (context.resources.displayMetrics.widthPixels * maxFraction).toInt() -
@@ -144,32 +138,16 @@ internal class ChatBubbleStyle(
         if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
     }
 
-    private val deletionStyle by lazy {
-        ChatBubbleStyle(context, ChatPlatform.WHATSAPP, deletionNotice = true)
-    }
+    private val deletionStyle by lazy { ChatBubbleStyle(context, platform, deletionNotice = true) }
 
     fun forNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) deletionStyle else this
-
-    private val samePlatformNotice by lazy { ChatBubbleStyle(context, platform, deletionNotice = true) }
-
-    fun timelineNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) samePlatformNotice else this
 
     fun unsentLabel(sent: Boolean): String =
         context.getString(if (sent) R.string.wa_deleted_sent else R.string.wa_deleted_received)
 
     fun messageNotice(view: TextView, sent: Boolean, deleted: Boolean, missedCall: Boolean) {
         if (deleted) {
-            val background = when {
-                !sent -> received
-                messenger -> color(R.color.archive_msg_sent)
-                else -> whatsappSent
-            }
-            val color = when {
-                sent && !whatsApp -> white
-                ColorUtils.calculateContrast(secondary, background) >= 4.5 -> secondary
-                else -> ColorUtils.blendARGB(secondary, receivedText, 0.6f)
-            }
-            view.setTextColor(color)
+            view.setTextColor(noticeTextColor(sent))
             view.showDeletedNotice()
         } else {
             view.setCompoundDrawablesRelativeWithIntrinsicBounds(
@@ -210,7 +188,11 @@ internal class ChatBubbleStyle(
             whatsApp -> formatted.lowercase(Locale.getDefault())
             else -> formatted
         }
-        view.setTextColor(if (onMedia || (sent && !whatsApp && !bareBubble)) white else secondary)
+        view.setTextColor(when {
+            deletionNotice -> noticeTextColor(sent)
+            onMedia || (sent && !whatsApp && !bareBubble) -> white
+            else -> secondary
+        })
     }
 
     fun whatsappEditedTime(timestamp: TextView, raw: String?) {
@@ -321,7 +303,17 @@ internal class ChatBubbleStyle(
         wave?.setWaveColor(if (sent && !whatsApp) white else accent)
     }
 
-    private fun textColor(sent: Boolean) = if (sent && !whatsApp) white else receivedText
+    private fun bubbleFill(sent: Boolean): Int = when {
+        !sent || (deletionNotice && !whatsApp) -> received
+        messenger -> color(R.color.archive_msg_sent)
+        else -> whatsappSent
+    }
+
+    private fun noticeTextColor(sent: Boolean): Int =
+        if (ColorUtils.calculateContrast(secondary, bubbleFill(sent)) >= 4.5) secondary
+        else ColorUtils.blendARGB(secondary, receivedText, 0.6f)
+
+    private fun textColor(sent: Boolean) = if (sent && !whatsApp && !deletionNotice) white else receivedText
 
     private fun rounded(fill: Int, radius: Float) = GradientDrawable().apply {
         setColor(fill)
