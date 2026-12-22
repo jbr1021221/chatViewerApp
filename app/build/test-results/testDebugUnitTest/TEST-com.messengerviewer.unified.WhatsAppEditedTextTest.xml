@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.messengerviewer.unified.WhatsAppEditedTextTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-22T01:52:06" hostname="jubayer-A520M-DS3H-AC" time="0.004">
+  <properties/>
+  <testcase name="terminalMarkerIsRemovedFromTextIncludingEmoji" classname="com.messengerviewer.unified.WhatsAppEditedTextTest" time="0.003"/>
+  <testcase name="markerOnlyStaysVisibleAndIsExcludedFromSearch" classname="com.messengerviewer.unified.WhatsAppEditedTextTest" time="0.0"/>
+  <testcase name="embeddedTextIsPreserved" classname="com.messengerviewer.unified.WhatsAppEditedTextTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

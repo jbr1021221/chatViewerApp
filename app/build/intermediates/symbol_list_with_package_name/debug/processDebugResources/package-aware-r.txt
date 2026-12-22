@@ -1451,6 +1451,7 @@ color chat_wa_header_surface
 color chat_wa_interaction
 color chat_wa_mic
 color chat_wa_sender
+color chat_wa_voice_wave
 color chat_wallpaper
 color chat_wallpaper_doodle
 color chat_waveform_active
@@ -4120,6 +4121,7 @@ id visible_removing_fragment_view_tag
 id voiceAvatar
 id voiceDuration
 id voiceMic
+id voiceSpeed
 id waveform
 id waveformView
 id west
@@ -4319,6 +4321,7 @@ layout item_unified_source_chip
 layout item_unified_video
 layout item_video
 layout item_voice
+layout item_wa_compact_voice
 layout item_wa_date_header
 layout item_wa_image_received
 layout item_wa_image_sent
@@ -4508,8 +4511,11 @@ string chat_style_messenger
 string chat_style_summary
 string chat_style_whatsapp
 string chat_unstar
+string chat_wa_edited_time
 string chat_wa_star
 string chat_wa_unstar
+string chat_wa_voice_missing
+string chat_wa_voice_speed
 string choose_archive_folder
 string choose_whatsapp_media_folder
 string clear_text_end_icon_content_description

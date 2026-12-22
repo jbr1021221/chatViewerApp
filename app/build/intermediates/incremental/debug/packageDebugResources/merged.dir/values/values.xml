@@ -75,6 +75,7 @@
     <color name="chat_wa_interaction">#087751</color>
     <color name="chat_wa_mic">#1DAA61</color>
     <color name="chat_wa_sender">#7246AB</color>
+    <color name="chat_wa_voice_wave">#76868B</color>
     <color name="chat_wallpaper">#F1EBDF</color>
     <color name="chat_wallpaper_doodle">#E3DBC9</color>
     <color name="chat_waveform_active">#00A884</color>
@@ -338,8 +339,11 @@
     <string name="chat_style_summary">Choose a style for individual chats</string>
     <string name="chat_style_whatsapp">WhatsApp</string>
     <string name="chat_unstar">Unstar message</string>
+    <string name="chat_wa_edited_time">Edited %1$s</string>
     <string name="chat_wa_star">Star</string>
     <string name="chat_wa_unstar">Unstar</string>
+    <string name="chat_wa_voice_missing">Voice note not found</string>
+    <string name="chat_wa_voice_speed">Playback speed %1$s</string>
     <string name="choose_archive_folder">Choose folder</string>
     <string name="choose_whatsapp_media_folder">Link attachment folder</string>
     <string name="close_archive_panel">Close</string>

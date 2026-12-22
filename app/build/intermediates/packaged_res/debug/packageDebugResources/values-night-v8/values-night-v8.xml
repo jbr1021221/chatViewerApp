@@ -45,6 +45,7 @@
     <color name="chat_wa_header_surface">@color/chat_header</color>
     <color name="chat_wa_interaction">#62D29F</color>
     <color name="chat_wa_sender">#C9AAFF</color>
+    <color name="chat_wa_voice_wave">#A1AFB0</color>
     <color name="chat_wallpaper">#0B141A</color>
     <color name="chat_wallpaper_doodle">#162229</color>
     <color name="chat_waveform_active">#00A884</color>

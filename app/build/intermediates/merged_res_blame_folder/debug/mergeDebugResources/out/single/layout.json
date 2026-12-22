@@ -20,10 +20,6 @@
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_message.xml"
     },
     {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_whatsapp_chat.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/fragment_whatsapp_chat.xml"
-    },
-    {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/chat_composer.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/chat_composer.xml"
     },
@@ -48,16 +44,12 @@
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_unified_message_sent.xml"
     },
     {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/activity_person_sources.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/activity_person_sources.xml"
-    },
-    {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_folder_entry.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_folder_entry.xml"
     },
     {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_chat_intro.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/item_chat_intro.xml"
+        "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_person_sources.xml",
+        "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/activity_person_sources.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_wa_image_received.xml",
@@ -66,10 +58,6 @@
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_starred.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_starred.xml"
-    },
-    {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_platform_divider.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/item_platform_divider.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_all_messages.xml",
@@ -136,12 +124,16 @@
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_unified_image.xml"
     },
     {
+        "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_chat_intro.xml",
+        "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_chat_intro.xml"
+    },
+    {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_folder_picker.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/activity_folder_picker.xml"
     },
     {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_wa_message_received.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/item_wa_message_received.xml"
+        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_wa_compact_voice.xml",
+        "source": "com.messengerviewer.app-main-43:/layout/item_wa_compact_voice.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_unified_person_list.xml",
@@ -152,16 +144,8 @@
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/fragment_images.xml"
     },
     {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_unified_chat.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/fragment_unified_chat.xml"
-    },
-    {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_image_viewer.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/activity_image_viewer.xml"
-    },
-    {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_messenger_date_header.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/item_messenger_date_header.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_conversation_list.xml",
@@ -170,6 +154,14 @@
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_message_modern.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_message_modern.xml"
+    },
+    {
+        "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_unified_source_chip.xml",
+        "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_unified_source_chip.xml"
+    },
+    {
+        "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/item_messenger_date_header.xml",
+        "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/item_messenger_date_header.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_edit_person.xml",
@@ -214,10 +206,6 @@
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/fragment_messenger_chat.xml",
         "source": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-main-43:/layout/fragment_messenger_chat.xml"
-    },
-    {
-        "merged": "com.messengerviewer.app-mergeDebugResources-40:/layout/item_unified_source_chip.xml",
-        "source": "com.messengerviewer.app-main-43:/layout/item_unified_source_chip.xml"
     },
     {
         "merged": "/home/jubayer/.gradle/daemon/8.11.1/com.messengerviewer.app-mergeDebugResources-40:/layout/activity_platform_home.xml",
