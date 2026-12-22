@@ -1,0 +1,21 @@
+{
+  "participants": [
+    {
+      "name": "Synthetic Account"
+    },
+    {
+      "name": "Instagram User"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Instagram User",
+      "timestamp_ms": 1749733266000,
+      "content": "Synthetic placeholder account"
+    }
+  ],
+  "title": "Instagram User",
+  "is_still_participant": true,
+  "thread_path": "inbox/instagramuser_1003",
+  "magic_words": []
+}

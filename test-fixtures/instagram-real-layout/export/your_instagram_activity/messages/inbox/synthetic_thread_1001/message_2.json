@@ -1,0 +1,68 @@
+{
+  "participants": [
+    {
+      "name": "Synthetic Account"
+    },
+    {
+      "name": "Synthetic Contact"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Synthetic Contact",
+      "timestamp_ms": 1749733250000,
+      "content": "Synthetic second tied message"
+    },
+    {
+      "sender_name": "Synthetic Contact",
+      "timestamp_ms": 1749733248000,
+      "content": "Synthetic Contact reacted \u00f0\u009f\u0098\u0082 to your message"
+    },
+    {
+      "sender_name": "Synthetic Account",
+      "timestamp_ms": 1749733245000,
+      "content": "Caf\u00c3\u00a9 d\u00c3\u00a9j\u00c3\u00a0 vu \u00e0\u00a6\u00ac\u00e0\u00a6\u00be\u00e0\u00a6\u0082\u00e0\u00a6\u00b2\u00e0\u00a6\u00be \u00f0\u009f\u0098\u0082",
+      "reactions": [
+        {
+          "reaction": "\u00f0\u009f\u0098\u0082",
+          "actor": "Synthetic Contact"
+        }
+      ]
+    },
+    {
+      "sender_name": "Synthetic Contact",
+      "timestamp_ms": 1749733243000,
+      "content": "Synthetic Contact liked a message"
+    },
+    {
+      "sender_name": "Synthetic Account",
+      "timestamp_ms": 1749733241000,
+      "content": "Synthetic message with one heart",
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4\u00ef\u00b8\u008f",
+          "actor": "Synthetic Contact"
+        }
+      ]
+    },
+    {
+      "sender_name": "Synthetic Contact",
+      "timestamp_ms": 1749733237000,
+      "content": "Synthetic Contact reacted \ud83d\udc4d to your message"
+    },
+    {
+      "sender_name": "Synthetic Contact",
+      "timestamp_ms": 1749733231000,
+      "content": "Synthetic Contact liked a message"
+    },
+    {
+      "sender_name": "Synthetic Account",
+      "timestamp_ms": 1749733227000,
+      "content": "Correct Unicode: na\u00efve \u09ac\u09be\u0982\u09b2\u09be \ud83d\ude00"
+    }
+  ],
+  "title": "Synthetic caf\u00c3\u00a9 \u00e0\u00a6\u00ac\u00e0\u00a6\u00be\u00e0\u00a6\u0082\u00e0\u00a6\u00b2\u00e0\u00a6\u00be",
+  "is_still_participant": true,
+  "thread_path": "inbox/synthetic_thread_1001",
+  "magic_words": []
+}

@@ -1,0 +1,21 @@
+{
+  "participants": [
+    {
+      "name": "Synthetic Account"
+    },
+    {
+      "name": "Synthetic Request Contact"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Synthetic Request Contact",
+      "timestamp_ms": 1749733267000,
+      "content": "Synthetic request message"
+    }
+  ],
+  "title": "Synthetic Request",
+  "is_still_participant": true,
+  "thread_path": "message_requests/synthetic_request_1004",
+  "magic_words": []
+}

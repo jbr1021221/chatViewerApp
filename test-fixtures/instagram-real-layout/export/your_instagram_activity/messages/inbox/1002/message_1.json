@@ -1,0 +1,15 @@
+{
+  "participants": [
+    {
+      "name": "Synthetic Account"
+    },
+    {
+      "name": "Synthetic Empty Contact"
+    }
+  ],
+  "messages": [],
+  "title": "Synthetic Empty",
+  "is_still_participant": true,
+  "thread_path": "inbox/1002",
+  "magic_words": []
+}
