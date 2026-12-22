@@ -9,6 +9,18 @@ import com.messengerviewer.ArchivePreview
 import com.messengerviewer.SummaryCache
 import com.messengerviewer.archiveChildren
 
+/** Use the document identity so linking a different ancestor does not change per-chat preferences. */
+internal fun instagramThreadKey(folder: Uri): String {
+    val authority = folder.authority ?: return folder.toString()
+    return try {
+        val id = if (folder.pathSegments.getOrNull(2) == "document") DocumentsContract.getDocumentId(folder)
+            else DocumentsContract.getTreeDocumentId(folder)
+        DocumentsContract.buildDocumentUri(authority, id).toString()
+    } catch (_: IllegalArgumentException) {
+        folder.toString()
+    }
+}
+
 internal class InstagramArchiveDocuments(private val context: Context) {
     internal data class Thread(val folder: Uri, val fallbackTitle: String, val parts: List<ArchiveEntry>)
 
@@ -41,6 +53,9 @@ internal class InstagramArchiveDocuments(private val context: Context) {
             if (files.isEmpty()) null else Thread(folder.uri, folder.name, files)
         }
     }
+
+    fun openThread(folder: Uri, fallbackTitle: String): Thread =
+        Thread(folder, fallbackTitle, parts(context.archiveChildren(folder)))
 
     fun preview(thread: Thread): InstagramArchiveResult<ArchivePreview> {
         val files = thread.parts.associateBy { instagramPartNumber(it.name) }

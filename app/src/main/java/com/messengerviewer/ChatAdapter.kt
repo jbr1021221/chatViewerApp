@@ -51,6 +51,9 @@ class ChatAdapter(
     companion object {
         const val VIEW_DATE = 0
         const val VIEW_MESSAGE = 1
+        private val visualImageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp")
+        private val visualVideoExtensions = setOf("mp4", "mov", "avi", "mkv", "3gp")
+        private val audioExtensions = setOf("mp3", "m4a", "aac", "ogg", "wav", "opus", "aiff")
     }
 
     override fun getItemViewType(position: Int) = when (getItem(position)) {
@@ -233,12 +236,20 @@ class ChatAdapter(
                 val rawUri = attachment.effectiveUri
                 val extension = rawUri.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
                 val resolved = viewModel.resolveMediaUri(rawUri)
-                when (extension) {
-                    "jpg", "jpeg", "png", "gif", "webp" -> {
+                when {
+                    viewModel.isInstagramArchive && attachment in msg.effectiveAudioFiles.orEmpty() -> {
+                        addAudio(resolved, item.isSent)
+                        voiceCount++
+                    }
+                    viewModel.isInstagramArchive && attachment in msg.videos.orEmpty() -> {
+                        addVisual(resolved, video = true, thumbnailUri = attachment.thumbnail?.uri)
+                        visualCount++
+                    }
+                    extension in visualImageExtensions -> {
                         addVisual(resolved, video = false, thumbnailUri = attachment.thumbnail?.uri)
                         visualCount++
                     }
-                    "mp4", "mov", "avi", "mkv", "3gp" -> {
+                    extension in visualVideoExtensions -> {
                         if (extension == "mp4" && resolved != null && !viewModel.isMp4Video(resolved)) {
                             addAudio(resolved, item.isSent)
                             voiceCount++
@@ -247,7 +258,7 @@ class ChatAdapter(
                             visualCount++
                         }
                     }
-                    "mp3", "m4a", "aac", "ogg", "wav", "opus", "aiff" -> {
+                    extension in audioExtensions -> {
                         addAudio(resolved, item.isSent)
                         voiceCount++
                     }

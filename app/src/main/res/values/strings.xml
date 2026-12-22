@@ -147,4 +147,17 @@
     <string name="chat_wa_edited_time">Edited %1$s</string>
     <string name="chat_wa_voice_missing">Voice note not found</string>
     <string name="chat_wa_voice_speed">Playback speed %1$s</string>
+    <string name="instagram_archive_source">Instagram JSON</string>
+    <string name="archive_empty_instagram">Choose the extracted Instagram JSON export, its inbox, or a conversation folder.</string>
+    <string name="settings_instagram_choose">Instagram · Choose folder</string>
+    <string name="settings_instagram_change">Instagram · Change folder\n%1$s</string>
+    <string name="instagram_add_folder">Add folder</string>
+    <string name="instagram_no_exports">No Instagram conversations found. Choose the extracted JSON export or a folder with message_1.json.</string>
+    <string name="instagram_unreadable_conversation">Could not read this Instagram conversation. Check the export folder and open the chat again.</string>
+    <string name="instagram_link_media">Link attachment folder</string>
+    <string name="instagram_choose_owner">Which participant is you?</string>
+    <plurals name="instagram_unreadable_parts">
+        <item quantity="one">%d Instagram JSON file could not be read</item>
+        <item quantity="other">%d Instagram JSON files could not be read</item>
+    </plurals>
 </resources>

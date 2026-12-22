@@ -38,7 +38,8 @@ class AllMessagesFragment : Fragment() {
         val prefs = requireContext().getSharedPreferences("settings", 0)
         val hideSenderName = prefs.getBoolean("hide_sender_name", false)
         val theme = ThemeHelper.getTheme(requireContext())
-        platform = ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
+        platform = (activity as? MainActivity)?.timelinePlatform
+            ?: ChatStylePreference.read(requireContext()).forSource(ChatPlatform.MESSENGER)
         val chatStyle = ChatBubbleStyle(requireContext(), platform)
 
         binding.rootLayout.setBackgroundColor(chatStyle.backgroundColor)
@@ -184,7 +185,7 @@ class AllMessagesFragment : Fragment() {
     private fun updateMessages(messages: List<Message>, query: String, scrollToLatest: Boolean = true) {
         val conversation = viewModel.conversation.value
         val owner = viewModel.archiveOwner.value.orEmpty().ifBlank {
-            conversation?.participants?.firstOrNull()?.name.orEmpty()
+            if (viewModel.isInstagramArchive) "" else conversation?.participants?.firstOrNull()?.name.orEmpty()
         }
         val filtered = if (query.isEmpty()) messages
         else messages.filter {

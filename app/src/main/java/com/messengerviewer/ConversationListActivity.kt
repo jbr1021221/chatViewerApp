@@ -1,6 +1,7 @@
 package com.messengerviewer
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -12,6 +13,8 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.DiffUtil
@@ -22,7 +25,7 @@ import com.messengerviewer.databinding.ActivityConversationListBinding
 import java.text.SimpleDateFormat
 import java.util.*
 
-// Defined here to avoid cross-file resolution issues
+internal const val EXTRA_INSTAGRAM_ARCHIVE = "instagram_archive"
 data class ConversationSummary(
     val name: String,
     val fileName: String,
@@ -43,6 +46,18 @@ class ConversationListActivity : AppCompatActivity() {
     private var isShowingArchived = false
 
     private val folders by lazy { ArchiveFolders(this) }
+    private val instagram by lazy { intent.getBooleanExtra(EXTRA_INSTAGRAM_ARCHIVE, false) }
+    private val instagramFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) {
+            try {
+                contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                folders.instagramTree = tree
+                viewModel.loadInstagramFolder(this, tree)
+            } catch (_: SecurityException) {
+                Toast.makeText(this, R.string.person_keep_access_error, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +66,7 @@ class ConversationListActivity : AppCompatActivity() {
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        isShowingArchived = savedInstanceState?.getBoolean("show_archived") ?: false
         applyTheme()
 
         adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick) { inbox }
@@ -70,14 +86,24 @@ class ConversationListActivity : AppCompatActivity() {
             }
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                val position = viewHolder.adapterPosition
-                val summary = adapter.currentList[position]
-                viewModel.toggleArchive(this@ConversationListActivity, summary.fileName)
+                val summary = adapter.currentList.getOrNull(viewHolder.bindingAdapterPosition) ?: return
+                toggleArchive(summary)
             }
         }
         androidx.recyclerview.widget.ItemTouchHelper(swipeHandler).attachToRecyclerView(binding.recyclerView)
 
-        binding.btnSettings.setOnClickListener { openSettings() }
+        if (instagram) {
+            binding.tvFolderInstructions.setText(R.string.archive_empty_instagram)
+            binding.btnSettings.setText(R.string.instagram_add_folder)
+            binding.btnSettings.setIconResource(R.drawable.ic_folder)
+            binding.btnSettings.setOnClickListener { chooseInstagramFolder() }
+            viewModel.instagramUnreadableParts.observe(this) { count ->
+                binding.tvInstagramWarning.text = resources.getQuantityString(R.plurals.instagram_unreadable_parts, count, count)
+                binding.tvInstagramWarning.visibility = if (count > 0) View.VISIBLE else View.GONE
+            }
+        } else {
+            binding.btnSettings.setOnClickListener { openSettings() }
+        }
 
         binding.searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -110,6 +136,7 @@ class ConversationListActivity : AppCompatActivity() {
         intent.putExtra("file_uri", summary.fileUri.toString())
         intent.putExtra("folder_uri", summary.folderUri.toString())
         intent.putExtra("display_name", summary.name)
+        if (instagram) intent.putExtra(EXTRA_INSTAGRAM_ARCHIVE, true)
         startActivity(intent)
     }
 
@@ -124,7 +151,7 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     private fun applyTheme() {
-        inbox = InboxStyle(this, whatsapp = false)
+        inbox = InboxStyle(this, whatsapp = false, instagramArchive = instagram)
         supportActionBar?.setTitle(inbox.title(isShowingArchived))
         with(binding) {
             inbox.apply(this@ConversationListActivity, toolbar, searchInput)
@@ -133,6 +160,7 @@ class ConversationListActivity : AppCompatActivity() {
             recyclerView.setBackgroundColor(inbox.surface)
             tvConversationCount.setTextColor(inbox.muted)
             tvEmpty.setTextColor(inbox.muted)
+            if (instagram) tvInstagramWarning.setTextColor(inbox.muted)
         }
     }
 
@@ -142,6 +170,12 @@ class ConversationListActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (instagram) {
+            folders.instagramTree?.let { tree ->
+                if (tree != viewModel.folderUri.value) viewModel.loadInstagramFolder(this, tree)
+            }
+            return
+        }
         folders.messengerTree?.let { tree ->
             if (tree != viewModel.folderUri.value) viewModel.loadFolder(this, tree)
         }
@@ -155,6 +189,7 @@ class ConversationListActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.list_menu, menu)
+        menu.findItem(R.id.action_instagram_folder).isVisible = instagram
         return true
     }
 
@@ -166,13 +201,14 @@ class ConversationListActivity : AppCompatActivity() {
             refreshList(binding.searchInput.text.toString().trim().lowercase())
             true
         }
+        R.id.action_instagram_folder -> { chooseInstagramFolder(); true }
         R.id.action_settings -> { openSettings(); true }
         else -> super.onOptionsItemSelected(item)
     }
 
     private fun refreshList(query: String = "") {
         val all = viewModel.conversations.value ?: return
-        val archivedSet = getSharedPreferences("archived_chats", 0)
+        val archivedSet = viewModel.archivePrefs(this, instagram)
             .getStringSet("archived_files", emptySet()) ?: emptySet()
 
         val filtered = all.filter {
@@ -196,12 +232,30 @@ class ConversationListActivity : AppCompatActivity() {
             .setTitle(title)
             .setMessage(getString(detail, summary.name))
             .setPositiveButton(action) { _, _ ->
-                viewModel.toggleArchive(this, summary.fileName)
+                toggleArchive(summary)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show().apply {
                 getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(inbox.accent)
             }
+    }
+
+    private fun chooseInstagramFolder() {
+        try {
+            instagramFolderPicker.launch(folders.instagramTree)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun toggleArchive(summary: ConversationSummary) {
+        viewModel.toggleArchive(this, summary.fileName, instagram)
+        if (instagram) refreshList(binding.searchInput.text.toString().trim().lowercase())
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (instagram) outState.putBoolean("show_archived", isShowingArchived)
     }
 
     override fun onBackPressed() {

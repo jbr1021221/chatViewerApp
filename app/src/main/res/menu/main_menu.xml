@@ -27,5 +27,7 @@
         android:title="@string/archive_settings"
         android:icon="@drawable/ic_settings"
         app:showAsAction="never" />
+    <item android:id="@+id/action_instagram_media" android:title="@string/instagram_link_media"
+        android:visible="false" app:showAsAction="never" />
     <item android:id="@+id/action_messenger_owner" android:title="@string/messenger_choose_sender" app:showAsAction="never" />
 </menu>

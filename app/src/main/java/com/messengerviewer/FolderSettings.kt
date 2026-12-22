@@ -15,6 +15,7 @@ import com.messengerviewer.unified.PersonProfileStore
 internal class FolderSettings(private val activity: SettingsActivity) {
     private val folders = ArchiveFolders(activity)
     private val messenger = activity.findViewById<TextView>(R.id.messengerFolder)
+    private val instagram = activity.findViewById<TextView>(R.id.instagramFolder)
     private val whatsapp = activity.findViewById<TextView>(R.id.whatsappFolders)
 
     private fun treePicker(save: (Uri) -> Unit) =
@@ -31,6 +32,7 @@ internal class FolderSettings(private val activity: SettingsActivity) {
         }
 
     private val messengerPicker = treePicker { folders.messengerTree = it }
+    private val instagramPicker = treePicker { folders.instagramTree = it }
     private val whatsappPicker = treePicker { folders.addWhatsApp(it.toString(), isTree = true) }
     private val pathPicker = activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -52,6 +54,13 @@ internal class FolderSettings(private val activity: SettingsActivity) {
                 Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
             }
         }
+        instagram.setOnClickListener {
+            try {
+                instagramPicker.launch(folders.instagramTree)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }
         whatsapp.setOnClickListener {
             // Package visibility can hide a working picker from resolveActivity.
             try {
@@ -67,6 +76,9 @@ internal class FolderSettings(private val activity: SettingsActivity) {
         val name = folders.messengerTree?.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')
         messenger.text = if (name.isNullOrBlank()) activity.getString(R.string.settings_messenger_choose)
             else activity.getString(R.string.settings_messenger_change, name)
+        val instagramName = folders.instagramTree?.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')
+        instagram.text = if (instagramName.isNullOrBlank()) activity.getString(R.string.settings_instagram_choose)
+            else activity.getString(R.string.settings_instagram_change, instagramName)
         val count = folders.whatsappEntries.size
         whatsapp.text = if (count == 0) activity.getString(R.string.settings_whatsapp_choose)
             else activity.resources.getQuantityString(R.plurals.settings_whatsapp_add, count, count)

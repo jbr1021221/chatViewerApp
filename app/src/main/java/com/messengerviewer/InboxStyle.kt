@@ -14,9 +14,12 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 
-/** The inbox identifies the export source. Instagram is an optional presentation for both sources. */
-internal class InboxStyle(private val context: Context, private val whatsapp: Boolean) {
-    val instagram = ChatStylePreference.read(context) == ChatStylePreference.INSTAGRAM
+internal class InboxStyle(
+    private val context: Context,
+    private val whatsapp: Boolean,
+    private val instagramArchive: Boolean = false
+) {
+    val instagram = instagramArchive || ChatStylePreference.read(context) == ChatStylePreference.INSTAGRAM
     private val wa = whatsapp && !instagram
     private fun color(messenger: Int, whatsapp: Int, instagramColor: Int) =
         context.getColor(if (instagram) instagramColor else if (wa) whatsapp else messenger)
@@ -43,7 +46,11 @@ internal class InboxStyle(private val context: Context, private val whatsapp: Bo
         toolbar.setSubtitleTextAppearance(context, R.style.ChatHeaderSubtitle)
         toolbar.setSubtitleTextColor(muted)
         toolbar.subtitle = if (instagram) context.getString(
-            if (whatsapp) R.string.chat_style_whatsapp else R.string.chat_style_messenger
+            when {
+                instagramArchive -> R.string.chat_style_instagram
+                whatsapp -> R.string.chat_style_whatsapp
+                else -> R.string.chat_style_messenger
+            }
         ) else null
         toolbar.setBackgroundColor(header)
         toolbar.navigationIcon?.mutate()?.setTint(headerText)

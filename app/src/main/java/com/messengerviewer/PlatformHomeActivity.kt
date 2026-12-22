@@ -28,6 +28,10 @@ class PlatformHomeActivity : AppCompatActivity() {
             startActivity(Intent(this, WhatsAppConversationListActivity::class.java))
         }
 
+        binding.cardInstagram.setOnClickListener {
+            startActivity(Intent(this, ConversationListActivity::class.java).putExtra(EXTRA_INSTAGRAM_ARCHIVE, true))
+        }
+
         binding.cardUnified.setOnClickListener {
             startActivity(Intent(this, UnifiedPersonListActivity::class.java))
         }

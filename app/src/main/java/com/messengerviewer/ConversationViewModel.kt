@@ -8,7 +8,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
+import com.messengerviewer.instagram.InstagramArchiveDocuments
+import com.messengerviewer.instagram.InstagramMediaIndex
+import com.messengerviewer.instagram.instagramThreadKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -168,23 +174,35 @@ class ConversationViewModel : ViewModel() {
         return uris.distinct()
     }
 
+    private var instagramThread: Uri? = null
+    private var instagramMedia: InstagramMediaIndex<Uri>? = null
+    private var instagramRelinkedMedia: InstagramMediaIndex<Uri>? = null
+    private var instagramLoad: Job? = null
+    internal val instagramUnreadableParts = MutableLiveData(0)
+    internal val isInstagramArchive get() = instagramThread != null
+
+    private fun starPrefs(context: Context) =
+        context.getSharedPreferences(if (isInstagramArchive) "instagram_archive_stars" else "starred_messages", 0)
+
+    private fun starKey() = instagramThread?.let(::instagramThreadKey) ?: "timestamps"
+
     fun loadStarred(context: Context) {
-        val prefs = context.getSharedPreferences("starred_messages", 0)
-        val set = prefs.getStringSet("timestamps", emptySet())?.mapNotNull { it.toLongOrNull() }?.toSet() ?: emptySet()
+        val prefs = starPrefs(context)
+        val set = prefs.getStringSet(starKey(), emptySet())?.mapNotNull { it.toLongOrNull() }?.toSet() ?: emptySet()
         _starredTimestamps.value = set
         updateStarredMessagesList()
     }
 
     fun toggleStar(context: Context, timestamp: Long) {
-        val prefs = context.getSharedPreferences("starred_messages", 0)
-        val current = prefs.getStringSet("timestamps", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
+        val prefs = starPrefs(context)
+        val current = prefs.getStringSet(starKey(), mutableSetOf())?.toMutableSet() ?: mutableSetOf()
         val tsStr = timestamp.toString()
         if (current.contains(tsStr)) {
             current.remove(tsStr)
         } else {
             current.add(tsStr)
         }
-        prefs.edit().putStringSet("timestamps", current).apply()
+        prefs.edit().putStringSet(starKey(), current).apply()
         _starredTimestamps.value = current.mapNotNull { it.toLongOrNull() }.toSet()
         updateStarredMessagesList()
     }
@@ -231,63 +249,7 @@ class ConversationViewModel : ViewModel() {
 
                     buildMediaMap(context, entries)
 
-                    // Detect mp4 types (video vs voice) using MediaMetadataRetriever
-                    val allMp4Uris = sorted.flatMap { msg ->
-                        msg.media?.filter { it.effectiveUri.lowercase().endsWith(".mp4") }
-                            ?.mapNotNull { resolveMediaUri(it.effectiveUri) } ?: emptyList()
-                    }.distinct()
-
-                    allMp4Uris.forEach { uriStr ->
-                        try {
-                            val retriever = android.media.MediaMetadataRetriever()
-                            retriever.setDataSource(context, android.net.Uri.parse(uriStr))
-                            val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
-                            retriever.release()
-                            mp4TypeCache[uriStr] = (width != null && (width.toIntOrNull() ?: 0) > 0)
-                        } catch (e: Exception) {
-                            mp4TypeCache[uriStr] = true
-                        }
-                    }
-
-                    // Build voice/video lists including mp4s
-                    val voice = mutableListOf<Pair<Message, String>>()
-                    val video = mutableListOf<Pair<Message, String>>()
-
-                    sorted.forEach { msg ->
-                        val mp4s = msg.media?.filter { it.effectiveUri.lowercase().endsWith(".mp4") } ?: emptyList()
-                        mp4s.forEach { item ->
-                            val resolved = resolveMediaUri(item.effectiveUri)
-                            if (resolved != null) {
-                                if (mp4TypeCache[resolved] == true) video.add(Pair(msg, folderUri.toString()))
-                                else voice.add(Pair(msg, folderUri.toString()))
-                            }
-                        }
-                        // Non-mp4 audio
-                        if (!msg.effectiveAudio.isNullOrEmpty()) voice.add(Pair(msg, folderUri.toString()))
-                        // Non-mp4 video
-                        if (!msg.effectiveVideos.isNullOrEmpty()) video.add(Pair(msg, folderUri.toString()))
-                    }
-
-                    val images = sorted.filter {
-                        !it.effectivePhotos.isNullOrEmpty() || it.sticker != null
-                    }.map { Pair(it, folderUri.toString()) }
-
-                    // Link extraction (Simple regex for http/https)
-                    val urlRegex = Regex("(https?://[\\w\\d\\.#\\?&%\\-=/]+)")
-                    val links = sorted.filter { msg ->
-                        msg.textContent?.let { urlRegex.containsMatchIn(it) } == true
-                    }.map { Pair(it, folderUri.toString()) }
-
-                    withContext(Dispatchers.Main) {
-                        _baseFolderUri.value = folderUri.toString()
-                        _conversation.value = conversation
-                        _allMessages.value = sorted
-                        _voiceMessages.value = voice
-                        _videoMessages.value = video
-                        _imageMessages.value = images
-                        _linkMessages.value = links
-                        _loadingState.value = LoadingState.SUCCESS
-                    }
+                    publishConversation(context, folderUri, conversation, sorted)
 
                 } catch (e: JsonSyntaxException) {
                     withContext(Dispatchers.Main) {
@@ -301,6 +263,118 @@ class ConversationViewModel : ViewModel() {
                     }
                 }
             }
+        }
+    }
+
+    internal fun loadInstagramConversation(context: Context, folder: Uri?, title: String, relinked: Uri?) {
+        instagramLoad?.cancel()
+        instagramThread = folder
+        _loadingState.value = LoadingState.LOADING
+        val appContext = context.applicationContext
+        instagramLoad = viewModelScope.launch {
+            try {
+                requireNotNull(folder)
+                withContext(Dispatchers.IO) {
+                    val documents = InstagramArchiveDocuments(appContext)
+                    val result = documents.read(documents.openThread(folder, title)) { ensureActive() }
+                    val archive = checkNotNull(result.archive)
+                    instagramMedia = if (archive.messages.any { it.getAllMediaItems().isNotEmpty() })
+                        documents.mediaIndex(folder) { ensureActive() } else null
+                    instagramRelinkedMedia = relinked?.let { documents.mediaIndex(it) { ensureActive() } }
+                    mp4TypeCache.clear()
+                    val participants = (archive.participants.asSequence() + archive.messages.asSequence().map(Message::effectiveSenderName))
+                        .filter(String::isNotBlank).distinct().map(::Participant).toList()
+                    val conversation = Conversation(
+                        participantsRaw = Gson().toJsonTree(participants).asJsonArray,
+                        messages = archive.messages,
+                        title = archive.title ?: title
+                    )
+                    withContext(Dispatchers.Main) { instagramUnreadableParts.value = result.unreadableParts.size }
+                    publishConversation(appContext, folder, conversation, archive.messages)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _errorMessage.value = appContext.getString(R.string.instagram_unreadable_conversation)
+                _loadingState.value = LoadingState.ERROR
+            }
+        }
+    }
+
+    private suspend fun publishConversation(
+        context: Context,
+        folderUri: Uri,
+        conversation: Conversation,
+        sorted: List<Message>
+    ) {
+        if (isInstagramArchive) {
+            // Instagram identifies the attachment kind explicitly, including MP4 voice notes.
+            for (message in sorted) {
+                for (item in message.effectiveAudioFiles.orEmpty()) {
+                    if (item.effectiveUri.endsWith(".mp4", true)) {
+                        resolveMediaUri(item.effectiveUri)?.let { mp4TypeCache[it] = false }
+                    }
+                }
+            }
+        }
+
+        // Detect mp4 types (video vs voice) using MediaMetadataRetriever
+        val allMp4Uris = sorted.flatMap { msg ->
+            msg.media?.filter { it.effectiveUri.lowercase().endsWith(".mp4") }
+                ?.mapNotNull { resolveMediaUri(it.effectiveUri) } ?: emptyList()
+        }.distinct()
+
+        allMp4Uris.forEach { uriStr ->
+            try {
+                val retriever = android.media.MediaMetadataRetriever()
+                retriever.setDataSource(context, android.net.Uri.parse(uriStr))
+                val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                retriever.release()
+                mp4TypeCache[uriStr] = (width != null && (width.toIntOrNull() ?: 0) > 0)
+            } catch (e: Exception) {
+                mp4TypeCache[uriStr] = true
+            }
+        }
+
+        // Build voice/video lists including mp4s
+        val voice = mutableListOf<Pair<Message, String>>()
+        val video = mutableListOf<Pair<Message, String>>()
+
+        sorted.forEach { msg ->
+            val mp4s = msg.media?.filter { it.effectiveUri.lowercase().endsWith(".mp4") } ?: emptyList()
+            mp4s.forEach { item ->
+                val resolved = resolveMediaUri(item.effectiveUri)
+                if (resolved != null) {
+                    if (mp4TypeCache[resolved] == true) video.add(Pair(msg, folderUri.toString()))
+                    else voice.add(Pair(msg, folderUri.toString()))
+                }
+            }
+            // Non-mp4 audio
+            if (!msg.effectiveAudio.isNullOrEmpty()) voice.add(Pair(msg, folderUri.toString()))
+            // Non-mp4 video
+            if (!msg.effectiveVideos.isNullOrEmpty()) video.add(Pair(msg, folderUri.toString()))
+        }
+
+        val images = sorted.filter {
+            !it.effectivePhotos.isNullOrEmpty() || it.sticker != null
+        }.map { Pair(it, folderUri.toString()) }
+
+        // Link extraction (Simple regex for http/https)
+        val urlRegex = Regex("(https?://[\\w\\d\\.#\\?&%\\-=/]+)")
+        val links = sorted.filter { msg ->
+            msg.textContent?.let { urlRegex.containsMatchIn(it) } == true
+        }.map { Pair(it, folderUri.toString()) }
+
+        withContext(Dispatchers.Main) {
+            _baseFolderUri.value = folderUri.toString()
+            _conversation.value = conversation
+            _allMessages.value = sorted
+            _voiceMessages.value = voice
+            _videoMessages.value = video
+            _imageMessages.value = images
+            _linkMessages.value = links
+            if (isInstagramArchive) loadStarred(context)
+            _loadingState.value = LoadingState.SUCCESS
         }
     }
 
@@ -337,6 +411,9 @@ class ConversationViewModel : ViewModel() {
     }
 
     fun resolveMediaUri(rawUri: String): String? {
+        if (isInstagramArchive) {
+            return (instagramMedia?.resolve(rawUri) ?: instagramRelinkedMedia?.resolve(rawUri))?.toString()
+        }
         val clean = rawUri.trimStart('.', '/')
         return mediaMap[clean] ?: mediaMap[clean.substringAfterLast('/')]
     }

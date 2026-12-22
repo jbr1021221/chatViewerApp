@@ -6,7 +6,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.messengerviewer.instagram.InstagramArchiveDocuments
+import com.messengerviewer.instagram.instagramThreadKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,6 +33,49 @@ class ConversationListViewModel : ViewModel() {
 
     private val _folderUri = MutableLiveData<Uri>()
     val folderUri: LiveData<Uri> = _folderUri
+
+    private var instagramLoad: Job? = null
+    internal val instagramUnreadableParts = MutableLiveData(0)
+
+    internal fun loadInstagramFolder(context: Context, folderUri: Uri) {
+        instagramLoad?.cancel()
+        _state.value = ListLoadingState.LOADING
+        _folderUri.value = folderUri
+        instagramLoad = viewModelScope.launch {
+            val (rows, unreadable) = withContext(Dispatchers.IO) {
+                val documents = InstagramArchiveDocuments(context.applicationContext)
+                var unreadable = 0
+                val rows = documents.findThreads(folderUri).mapNotNull { thread ->
+                    ensureActive()
+                    val result = documents.preview(thread)
+                    unreadable += result.unreadableParts.size
+                    result.archive?.let { preview ->
+                        ConversationSummary(
+                            name = preview.title,
+                            fileName = instagramThreadKey(thread.folder),
+                            fileUri = thread.parts.first().uri,
+                            folderUri = thread.folder,
+                            messageCount = preview.count,
+                            lastMessage = preview.text,
+                            lastTimestamp = preview.timestamp,
+                            participantInitial = preview.initial
+                        )
+                    }
+                }.sortedByDescending { it.lastTimestamp }
+                rows to unreadable
+            }
+            _conversations.value = rows
+            instagramUnreadableParts.value = unreadable
+            if (rows.isEmpty()) {
+                _errorMessage.value = if (unreadable > 0)
+                    context.resources.getQuantityString(R.plurals.instagram_unreadable_parts, unreadable, unreadable)
+                else context.getString(R.string.instagram_no_exports)
+                _state.value = ListLoadingState.ERROR
+            } else {
+                _state.value = ListLoadingState.SUCCESS
+            }
+        }
+    }
 
     fun loadFolder(context: Context, folderUri: Uri) {
         _state.value = ListLoadingState.LOADING
@@ -115,11 +162,14 @@ class ConversationListViewModel : ViewModel() {
         }
     }
 
-    fun toggleArchive(context: Context, fileName: String) {
-        val prefs = context.getSharedPreferences("archived_chats", Context.MODE_PRIVATE)
+    fun toggleArchive(context: Context, fileName: String, instagram: Boolean = false) {
+        val prefs = archivePrefs(context, instagram)
         val archivedSet = prefs.getStringSet("archived_files", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
         if (archivedSet.contains(fileName)) archivedSet.remove(fileName) else archivedSet.add(fileName)
         prefs.edit().putStringSet("archived_files", archivedSet).apply()
-        _folderUri.value?.let { loadFolder(context, it) }
+        if (!instagram) _folderUri.value?.let { loadFolder(context, it) }
     }
+
+    internal fun archivePrefs(context: Context, instagram: Boolean) =
+        context.getSharedPreferences(if (instagram) "archived_instagram_chats" else "archived_chats", Context.MODE_PRIVATE)
 }

@@ -56,6 +56,27 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardInstagram" style="@style/ArchiveCard"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:padding="16dp" android:gravity="center_vertical">
+                    <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                        android:background="@drawable/archive_tile" android:padding="12dp"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_instagram" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveHeading" android:text="@string/chat_style_instagram" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/ArchiveNote" android:text="@string/instagram_archive_source" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_archive_next"
+                        app:tint="@color/chat_msg_on_surface_muted" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardUnified" style="@style/ArchiveCard"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
