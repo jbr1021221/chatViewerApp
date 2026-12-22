@@ -1,0 +1,43 @@
+{
+  "title": "Fixture Friend",
+  "thread_path": "your_instagram_activity/messages/inbox/synthetic_chat_001",
+  "participants": [
+    {
+      "name": "Fixture Owner"
+    },
+    {
+      "name": "Fixture Friend"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Fixture Friend",
+      "timestamp_ms": 1749733440000,
+      "content": "Caf\u00c3\u00a9 d\u00c3\u00a9j\u00c3\u00a0 vu \u00e2\u0098\u0095",
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4\u00ef\u00b8\u008f",
+          "actor": "Fixture Owner"
+        }
+      ]
+    },
+    {
+      "sender_name": "Fixture Owner",
+      "timestamp_ms": 1749733380000,
+      "share": {
+        "link": "https://example.invalid/fixture-post",
+        "share_text": "Synthetic shared link"
+      }
+    },
+    {
+      "sender_name": "Fixture Friend",
+      "timestamp_ms": 1749733320000,
+      "content": "Already valid: Caf\u00e9 \u2014 \u09ac\u09be\u0982\u09b2\u09be \ud83d\ude00"
+    },
+    {
+      "sender_name": "Fixture Owner",
+      "timestamp_ms": 1749733260000,
+      "content": "Plain synthetic text"
+    }
+  ]
+}

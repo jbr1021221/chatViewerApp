@@ -1,0 +1,67 @@
+{
+  "title": "Fixture Friend",
+  "thread_path": "your_instagram_activity/messages/inbox/synthetic_chat_001",
+  "participants": [
+    {
+      "name": "Fixture Owner"
+    },
+    {
+      "name": "Fixture Friend"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Fixture Friend",
+      "timestamp_ms": 1749733800000,
+      "photos": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/synthetic_chat_001/photos/sample.jpg",
+          "creation_timestamp": 1749733200
+        }
+      ]
+    },
+    {
+      "sender_name": "Fixture Owner",
+      "timestamp_ms": 1749733740000,
+      "share": {
+        "link": "https://www.instagram.com/reel/SyntheticExample/",
+        "share_text": "Synthetic reel"
+      }
+    },
+    {
+      "sender_name": "Fixture Friend",
+      "timestamp_ms": 1749733680000,
+      "videos": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/synthetic_chat_001/videos/sample.mp4",
+          "creation_timestamp": 1749733200
+        }
+      ]
+    },
+    {
+      "sender_name": "Fixture Owner",
+      "timestamp_ms": 1749733620000,
+      "audio_files": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/synthetic_chat_001/audio/sample.mp3",
+          "creation_timestamp": 1749733200
+        }
+      ]
+    },
+    {
+      "sender_name": "Fixture Friend",
+      "timestamp_ms": 1749733560000,
+      "photos": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/synthetic_chat_001/photos/absent.jpg",
+          "creation_timestamp": 1749733200
+        }
+      ]
+    },
+    {
+      "sender_name": "Fixture Owner",
+      "timestamp_ms": 1749733500000,
+      "is_unsent": true
+    }
+  ]
+}
