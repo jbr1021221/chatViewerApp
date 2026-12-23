@@ -20,8 +20,9 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:padding="16dp" android:gravity="center_vertical">
                     <ImageView android:layout_width="48dp" android:layout_height="48dp"
-                        android:background="@drawable/archive_tile" android:padding="12dp"
-                        android:importantForAccessibility="no" android:src="@drawable/archive_message" />
+                        android:contentDescription="@string/chat_style_messenger"
+                        android:forceDarkAllowed="false"
+                        android:src="@drawable/ic_home_messenger" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -41,8 +42,9 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:padding="16dp" android:gravity="center_vertical">
                     <ImageView android:layout_width="48dp" android:layout_height="48dp"
-                        android:background="@drawable/archive_tile" android:padding="12dp"
-                        android:importantForAccessibility="no" android:src="@drawable/archive_forum" />
+                        android:contentDescription="@string/chat_style_whatsapp"
+                        android:forceDarkAllowed="false"
+                        android:src="@drawable/ic_home_whatsapp" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -62,8 +64,9 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:padding="16dp" android:gravity="center_vertical">
                     <ImageView android:layout_width="48dp" android:layout_height="48dp"
-                        android:background="@drawable/archive_tile" android:padding="12dp"
-                        android:importantForAccessibility="no" android:src="@drawable/ic_instagram" />
+                        android:contentDescription="@string/chat_style_instagram"
+                        android:forceDarkAllowed="false"
+                        android:src="@drawable/ic_home_instagram" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
