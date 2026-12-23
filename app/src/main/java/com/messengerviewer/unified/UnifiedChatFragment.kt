@@ -112,8 +112,9 @@ class UnifiedChatFragment : Fragment() {
             onRelink = { (activity as? UnifiedChatActivity)?.editSources() }
         ).apply {
             stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
-            lookPlatform = skin
+            lookPlatform = lookFor(skin)
         }
+        binding.recyclerView.addItemDecoration(PlatformBands(requireContext(), adapter))
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         intro = ChatIntro(ChatChrome(requireContext(), ChatPlatform.MESSENGER))
         layout = LinearLayoutManager(requireContext())
@@ -188,6 +189,7 @@ class UnifiedChatFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (::chrome.isInitialized && chrome.isWhatsApp) displayWallpaper()
+        if (::adapter.isInitialized) refreshLook()
     }
 
     private fun composerState(): ComposerState = composer.searchInput.let { input ->
@@ -214,6 +216,7 @@ class UnifiedChatFragment : Fragment() {
     private fun selectFilter(filter: UnifiedFilter) {
         viewModel.selectFilter(filter)
         selectChips()
+        refreshLook()
         if (filter != UnifiedFilter.All) (activity as? UnifiedChatActivity)?.updateViewportPlatform()
     }
 
@@ -248,6 +251,22 @@ class UnifiedChatFragment : Fragment() {
         (activity as? UnifiedChatActivity)?.updateViewportPlatform(platform)
     }
 
+    /**
+     * Auto draws every message in its own platform's look, on its platform's background, under one
+     * fixed header and composer. A chosen chat style, or a single-platform filter, uses one look.
+     */
+    private fun lookFor(skin: ChatPlatform): ChatPlatform? =
+        if (ChatStylePreference.read(requireContext()) == ChatStylePreference.AUTO &&
+            viewModel.filter == UnifiedFilter.All) null else skin
+
+    private fun refreshLook() {
+        val look = lookFor(skin)
+        if (adapter.lookPlatform == look) return
+        adapter.lookPlatform = look
+        adapter.notifyDataSetChanged()
+        binding.recyclerView.invalidateItemDecorations()
+    }
+
     private fun switchSkin(updated: ChatPlatform) {
         if (skin == updated) return
         val anchor = currentAnchor()
@@ -265,8 +284,7 @@ class UnifiedChatFragment : Fragment() {
         composer.root.id = old.id
         parent.addView(composer.root, index, params)
         skin = updated
-        adapter.lookPlatform = updated
-        adapter.notifyDataSetChanged()
+        refreshLook()
         chrome = ChatChrome(requireContext(), updated)
         attachComposer(state)
         applyChrome()
