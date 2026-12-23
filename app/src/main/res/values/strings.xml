@@ -158,6 +158,9 @@
     <string name="instagram_choose_owner">Which participant is you?</string>
     <string name="instagram_owner_media_preview">Media attachment</string>
     <string name="instagram_owner_no_text">No text preview</string>
+    <string name="instagram_attachment_omitted">Attachment not included in the export</string>
+    <string name="instagram_call_duration">Call %1$s</string>
+    <string name="instagram_missed_call">Missed call</string>
     <plurals name="instagram_unreadable_parts">
         <item quantity="one">%d Instagram JSON file could not be read</item>
         <item quantity="other">%d Instagram JSON files could not be read</item>

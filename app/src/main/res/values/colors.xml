@@ -93,6 +93,7 @@
     <color name="stitch_ig_dark_in">#262626</color>
     <color name="stitch_ig_text_dark">#F5F5F5</color>
     <color name="stitch_pure_white">#FFFFFF</color>
+    <color name="instagram_attachment_caption_sent">#EBEBEB</color>
     <color name="stitch_pure_black">#000000</color>
     <color name="stitch_primary">#005BB3</color>
     <color name="stitch_on_primary">#FFFFFF</color>

@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.Patterns
+import android.text.format.DateUtils
 import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.viewModelScope
@@ -138,7 +139,13 @@ class ChatAdapter(
             clearMedia()
             val deleted = msg.isUnsent || (!msg.hasMedia() && isUnsentNotice(msg.textContent, msg.effectiveSenderName))
             val bubbleStyle = style.forNotice(deleted)
-            val text = if (deleted) bubbleStyle.unsentLabel(item.isSent) else msg.textContent
+            val callDuration = msg.callDurationSeconds.takeIf { viewModel.isInstagramArchive }
+            val text = when {
+                deleted -> bubbleStyle.unsentLabel(item.isSent)
+                callDuration == 0L -> ctx.getString(R.string.instagram_missed_call)
+                callDuration != null -> ctx.getString(R.string.instagram_call_duration, DateUtils.formatElapsedTime(callDuration))
+                else -> msg.textContent
+            }
             val messenger = chatPlatform == ChatPlatform.MESSENGER
             val emojiOnly = messenger && text != null && isStandaloneMessengerEmoji(text) &&
                 !msg.hasMedia() && msg.repliedTo == null
@@ -149,9 +156,15 @@ class ChatAdapter(
             tvContent.text = text.orEmpty().ifEmpty {
                 if (msg.type == "link" && archivedLink == null) ctx.getString(R.string.messenger_unavailable_link) else ""
             }
-            val missedCall = ChatBubbleStyle.isMissedCall(text)
+            val missedCall = callDuration == 0L || ChatBubbleStyle.isMissedCall(text)
             bubbleStyle.body(tvContent, item.isSent, linkify = archivedLink == null && !deleted, missedCall = missedCall)
             bubbleStyle.messageNotice(tvContent, item.isSent, deleted, missedCall)
+            if (!deleted && callDuration != null && !missedCall) {
+                val icon = ctx.getDrawable(R.drawable.chat_call)?.mutate()?.apply {
+                    setTint(tvContent.currentTextColor)
+                }
+                tvContent.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+            }
             if (emojiOnly) {
                 tvContent.textSize = 32f
                 TextViewCompat.setLineHeight(tvContent, dp(36))
@@ -267,6 +280,15 @@ class ChatAdapter(
             }
 
             archivedLink?.let { addLinkCard(it, text.orEmpty(), item.isSent) }
+            if (viewModel.isInstagramArchive && msg.isAttachmentOmitted) {
+                val caption = TextView(ctx).apply {
+                    TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Stitch_LabelSm)
+                    setText(R.string.instagram_attachment_omitted)
+                    setTextColor(color(if (item.isSent) R.color.instagram_attachment_caption_sent else R.color.chat_ig_on_surface_muted))
+                    maxWidth = tvContent.maxWidth
+                }
+                mediaContainer.addView(caption)
+            }
             mediaContainer.visibility = if (mediaContainer.childCount > 0) View.VISIBLE else View.GONE
 
             val hasOnlyMedia = tvContent.visibility != View.VISIBLE && msg.repliedTo == null &&
