@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.messengerviewer.databinding.ActivityConversationListBinding
+import com.messengerviewer.instagram.InstagramSection
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -36,7 +37,8 @@ data class ConversationSummary(
     val lastMessage: String,
     val lastTimestamp: Long,
     val participantInitial: String,
-    val instagramInferredOwner: String? = null
+    val instagramInferredOwner: String? = null,
+    internal val isInstagramRequest: Boolean = false
 )
 
 class ConversationListActivity : AppCompatActivity() {
@@ -46,6 +48,7 @@ class ConversationListActivity : AppCompatActivity() {
     private val viewModel: ConversationListViewModel by viewModels()
     private lateinit var adapter: ConversationListAdapter
     private var isShowingArchived = false
+    private var instagramSection = InstagramSection.INBOX
 
     private val folders by lazy { ArchiveFolders(this) }
     private val instagram by lazy { intent.getBooleanExtra(EXTRA_INSTAGRAM_ARCHIVE, false) }
@@ -69,6 +72,9 @@ class ConversationListActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         isShowingArchived = savedInstanceState?.getBoolean("show_archived") ?: false
+        if (savedInstanceState?.getBoolean("show_instagram_requests") == true) {
+            instagramSection = InstagramSection.REQUESTS
+        }
         applyTheme()
 
         adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick) { inbox }
@@ -99,10 +105,7 @@ class ConversationListActivity : AppCompatActivity() {
             binding.btnSettings.setText(R.string.instagram_add_folder)
             binding.btnSettings.setIconResource(R.drawable.ic_folder)
             binding.btnSettings.setOnClickListener { chooseInstagramFolder() }
-            viewModel.instagramUnreadableParts.observe(this) { count ->
-                binding.tvInstagramWarning.text = resources.getQuantityString(R.plurals.instagram_unreadable_parts, count, count)
-                binding.tvInstagramWarning.visibility = if (count > 0) View.VISIBLE else View.GONE
-            }
+            viewModel.instagramUnreadableParts.observe(this) { updateInstagramWarning() }
         } else {
             binding.btnSettings.setOnClickListener { openSettings() }
         }
@@ -124,6 +127,7 @@ class ConversationListActivity : AppCompatActivity() {
                 ListLoadingState.ERROR -> showState(error = true)
                 null -> {}
             }
+            if (instagram) invalidateOptionsMenu()
         }
 
         viewModel.conversations.observe(this) {
@@ -157,7 +161,7 @@ class ConversationListActivity : AppCompatActivity() {
 
     private fun applyTheme() {
         inbox = InboxStyle(this, whatsapp = false, instagramArchive = instagram)
-        supportActionBar?.setTitle(inbox.title(isShowingArchived))
+        updateListTitle()
         with(binding) {
             inbox.apply(this@ConversationListActivity, toolbar, searchInput)
             root.setBackgroundColor(inbox.surface)
@@ -193,6 +197,10 @@ class ConversationListActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.list_menu, menu)
         menu.findItem(R.id.action_instagram_folder).isVisible = instagram
+        menu.findItem(R.id.action_instagram_requests).apply {
+            isVisible = instagram && viewModel.state.value == ListLoadingState.SUCCESS
+            setTitle(if (instagramSection == InstagramSection.REQUESTS) R.string.instagram_inbox else R.string.instagram_requests)
+        }
         return true
     }
 
@@ -200,21 +208,27 @@ class ConversationListActivity : AppCompatActivity() {
         android.R.id.home -> { onBackPressed(); true }
         R.id.action_archived -> {
             isShowingArchived = true
-            supportActionBar?.setTitle(inbox.title(true))
+            updateListTitle()
             refreshList(binding.searchInput.text.toString().trim().lowercase())
             true
         }
         R.id.action_instagram_folder -> { chooseInstagramFolder(); true }
+        R.id.action_instagram_requests -> {
+            selectInstagramSection(if (instagramSection == InstagramSection.INBOX) InstagramSection.REQUESTS else InstagramSection.INBOX)
+            true
+        }
         R.id.action_settings -> { openSettings(); true }
         else -> super.onOptionsItemSelected(item)
     }
 
     private fun refreshList(query: String = "") {
         val all = viewModel.conversations.value ?: return
+        val requests = instagram && instagramSection == InstagramSection.REQUESTS
         val archivedSet = viewModel.archivePrefs(this, instagram)
-            .getStringSet("archived_files", emptySet()) ?: emptySet()
+            .getStringSet(viewModel.archiveKey(requests), emptySet()) ?: emptySet()
 
         val filtered = all.filter {
+            if (instagram && it.isInstagramRequest != requests) return@filter false
             val isArchived = archivedSet.contains(it.fileName)
             val matchesSearch = it.name.lowercase().contains(query)
             (isArchived == isShowingArchived) && matchesSearch
@@ -224,6 +238,28 @@ class ConversationListActivity : AppCompatActivity() {
         binding.tvConversationCount.text = if (isShowingArchived) "${filtered.size} archived" else
             resources.getQuantityString(R.plurals.inbox_conversations, filtered.size, filtered.size)
         binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun updateListTitle() {
+        val title = if (instagram && instagramSection == InstagramSection.REQUESTS) {
+            if (isShowingArchived) R.string.instagram_archived_requests else R.string.instagram_requests
+        } else inbox.title(isShowingArchived)
+        supportActionBar?.setTitle(title)
+    }
+
+    private fun updateInstagramWarning() {
+        val count = viewModel.instagramUnreadableParts.value.orEmpty()[instagramSection] ?: 0
+        binding.tvInstagramWarning.text = resources.getQuantityString(R.plurals.instagram_unreadable_parts, count, count)
+        binding.tvInstagramWarning.visibility = if (count > 0) View.VISIBLE else View.GONE
+    }
+
+    private fun selectInstagramSection(section: InstagramSection) {
+        instagramSection = section
+        isShowingArchived = false
+        updateListTitle()
+        updateInstagramWarning()
+        refreshList(binding.searchInput.text.toString().trim().lowercase())
+        invalidateOptionsMenu()
     }
 
     private fun onConversationLongClick(summary: ConversationSummary) {
@@ -252,20 +288,25 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     private fun toggleArchive(summary: ConversationSummary) {
-        viewModel.toggleArchive(this, summary.fileName, instagram)
+        viewModel.toggleArchive(this, summary.fileName, instagram, summary.isInstagramRequest)
         if (instagram) refreshList(binding.searchInput.text.toString().trim().lowercase())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (instagram) outState.putBoolean("show_archived", isShowingArchived)
+        if (instagram) {
+            outState.putBoolean("show_archived", isShowingArchived)
+            outState.putBoolean("show_instagram_requests", instagramSection == InstagramSection.REQUESTS)
+        }
     }
 
     override fun onBackPressed() {
         if (isShowingArchived) {
             isShowingArchived = false
-            supportActionBar?.setTitle(inbox.title(false))
+            updateListTitle()
             refreshList(binding.searchInput.text.toString().trim().lowercase())
+        } else if (instagram && instagramSection == InstagramSection.REQUESTS) {
+            selectInstagramSection(InstagramSection.INBOX)
         } else {
             super.onBackPressed()
         }

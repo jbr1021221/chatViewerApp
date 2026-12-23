@@ -156,6 +156,9 @@
     <string name="instagram_unreadable_conversation">Could not read this Instagram conversation. Check the export folder and open the chat again.</string>
     <string name="instagram_link_media">Link attachment folder</string>
     <string name="instagram_choose_owner">Which participant is you?</string>
+    <string name="instagram_requests">Message requests</string>
+    <string name="instagram_archived_requests">Archived requests</string>
+    <string name="instagram_inbox">Inbox</string>
     <string name="instagram_owner_media_preview">Media attachment</string>
     <string name="instagram_owner_no_text">No text preview</string>
     <string name="instagram_attachment_omitted">Attachment not included in the export</string>

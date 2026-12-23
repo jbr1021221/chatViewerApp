@@ -8,6 +8,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_instagram_requests"
+        android:title="@string/instagram_requests"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_instagram_folder"
         android:title="@string/change_archive_folder"
         android:visible="false"

@@ -43,7 +43,7 @@ class ConversationListViewModel : ViewModel() {
     val folderUri: LiveData<Uri> = _folderUri
 
     private var instagramLoad: Job? = null
-    internal val instagramUnreadableParts = MutableLiveData(0)
+    internal val instagramUnreadableParts = MutableLiveData<Map<InstagramSection, Int>>(emptyMap())
 
     private data class InstagramPreviewWork(
         val thread: InstagramArchiveDocuments.Thread,
@@ -69,7 +69,8 @@ class ConversationListViewModel : ViewModel() {
                 lastMessage = preview?.text ?: prefix?.latest?.text ?: "...",
                 lastTimestamp = preview?.timestamp ?: timestamp,
                 participantInitial = title.firstOrNull()?.toString() ?: "?",
-                instagramInferredOwner = inferredOwner
+                instagramInferredOwner = inferredOwner,
+                isInstagramRequest = thread.section == InstagramSection.REQUESTS
             )
         }
     }
@@ -89,13 +90,14 @@ class ConversationListViewModel : ViewModel() {
                 val documents = InstagramArchiveDocuments(app)
                 val (ordered, owner) = withContext(Dispatchers.IO) {
                     val selection = documents.discover(folderUri) { ensureActive() }
-                    val work = selection.threads.filter { it.section == InstagramSection.INBOX }.map { thread ->
+                    val work = selection.threads.map { thread ->
                         ensureActive()
                         InstagramPreviewWork(thread, instagramThreadKey(thread.folder),
                             documents.prefix(thread) { ensureActive() }, documents.cachedSummary(thread))
                     }
                     val owner = if (selection.canInferOwner)
-                        inferInstagramOwner(work.map { it.prefix?.participants.orEmpty() }) else null
+                        inferInstagramOwner(work.filter { it.thread.section == InstagramSection.INBOX }
+                            .map { it.prefix?.participants.orEmpty() }) else null
                     work.sortedWith(compareBy<InstagramPreviewWork> { oldOrder[it.key] ?: Int.MAX_VALUE }
                         .thenByDescending { it.timestamp }) to owner
                 }
@@ -105,24 +107,28 @@ class ConversationListViewModel : ViewModel() {
                 }
                 fun publishRows() {
                     _conversations.value = rows.values.filterNotNull()
-                    if (_conversations.value.orEmpty().isNotEmpty()) _state.value = ListLoadingState.SUCCESS
+                    if (_conversations.value.orEmpty().isNotEmpty() && _state.value != ListLoadingState.SUCCESS) {
+                        _state.value = ListLoadingState.SUCCESS
+                    }
                 }
-                instagramUnreadableParts.value = 0
+                instagramUnreadableParts.value = emptyMap()
                 publishRows()
 
-                var unreadable = 0
+                val unreadable = mutableMapOf<InstagramSection, Int>()
                 ordered.filter { it.cached == null }.forEach { work ->
                     val result = withContext(Dispatchers.IO) {
                         documents.summary(work.thread) { ensureActive() }
                     }
-                    unreadable += result.unreadableParts.size
+                    val section = work.thread.section
+                    unreadable[section] = (unreadable[section] ?: 0) + result.unreadableParts.size
                     rows[work.key] = result.archive?.let { work.row(owner, savedOwners.getString(work.key, null), it) }
-                    instagramUnreadableParts.value = unreadable
+                    instagramUnreadableParts.value = unreadable.toMap()
                     publishRows()
                 }
                 if (_conversations.value.orEmpty().isEmpty()) {
-                    _errorMessage.value = if (unreadable > 0)
-                        app.resources.getQuantityString(R.plurals.instagram_unreadable_parts, unreadable, unreadable)
+                    val totalUnreadable = unreadable.values.sum()
+                    _errorMessage.value = if (totalUnreadable > 0)
+                        app.resources.getQuantityString(R.plurals.instagram_unreadable_parts, totalUnreadable, totalUnreadable)
                     else app.getString(R.string.instagram_no_exports)
                     _state.value = ListLoadingState.ERROR
                 }
@@ -220,13 +226,16 @@ class ConversationListViewModel : ViewModel() {
         }
     }
 
-    fun toggleArchive(context: Context, fileName: String, instagram: Boolean = false) {
+    fun toggleArchive(context: Context, fileName: String, instagram: Boolean = false, requests: Boolean = false) {
         val prefs = archivePrefs(context, instagram)
-        val archivedSet = prefs.getStringSet("archived_files", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
-        if (archivedSet.contains(fileName)) archivedSet.remove(fileName) else archivedSet.add(fileName)
-        prefs.edit().putStringSet("archived_files", archivedSet).apply()
+        val key = archiveKey(instagram && requests)
+        val archivedSet = prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (!archivedSet.add(fileName)) archivedSet.remove(fileName)
+        prefs.edit().putStringSet(key, archivedSet).apply()
         if (!instagram) _folderUri.value?.let { loadFolder(context, it) }
     }
+
+    internal fun archiveKey(requests: Boolean) = if (requests) "archived_requests" else "archived_files"
 
     internal fun archivePrefs(context: Context, instagram: Boolean) =
         context.getSharedPreferences(if (instagram) "archived_instagram_chats" else "archived_chats", Context.MODE_PRIVATE)
