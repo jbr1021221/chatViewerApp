@@ -17,8 +17,8 @@
     <string name="instagram_archive_view_profile">View profile</string>
     <string name="instagram_archive_today">Today</string>
     <string name="instagram_archive_yesterday">Yesterday</string>
-    <string name="instagram_archive_message_hint">Message…</string>
-    <string name="instagram_archive_search_hint">Search messages…</string>
+    <string name="instagram_archive_message_hint">Message...</string>
+    <string name="instagram_archive_search_hint">Search messages...</string>
     <string name="instagram_facebook_reel">Facebook reel</string>
     <string name="instagram_share_gif">GIF</string>
 </resources>
