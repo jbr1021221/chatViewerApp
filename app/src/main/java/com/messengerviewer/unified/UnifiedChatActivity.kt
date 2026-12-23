@@ -139,9 +139,7 @@ class UnifiedChatActivity : AppCompatActivity() {
             is UnifiedFilter.Platform -> filter.platform
             is UnifiedFilter.Source -> sources.firstOrNull { it.id == filter.id }?.platform
         }
-        if (preference == ChatStylePreference.AUTO && lock == null && visiblePlatform != null) {
-            viewportPlatform = visiblePlatform
-        }
+        // One look per chat: Auto no longer follows the platform scrolled into view.
         val skin = when {
             preference != ChatStylePreference.AUTO -> preference.forSource(ChatPlatform.MESSENGER)
             else -> lock ?: viewportPlatform ?: preference.unifiedPlatform(sources, messages)

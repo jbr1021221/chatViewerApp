@@ -110,7 +110,10 @@ class UnifiedChatFragment : Fragment() {
             onWhatsAppVoice = viewModel::toggleWhatsAppVoice,
             onWhatsAppSpeed = viewModel::cycleWhatsAppVoiceSpeed,
             onRelink = { (activity as? UnifiedChatActivity)?.editSources() }
-        ).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
+        ).apply {
+            stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+            lookPlatform = skin
+        }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         intro = ChatIntro(ChatChrome(requireContext(), ChatPlatform.MESSENGER))
         layout = LinearLayoutManager(requireContext())
@@ -262,6 +265,8 @@ class UnifiedChatFragment : Fragment() {
         composer.root.id = old.id
         parent.addView(composer.root, index, params)
         skin = updated
+        adapter.lookPlatform = updated
+        adapter.notifyDataSetChanged()
         chrome = ChatChrome(requireContext(), updated)
         attachComposer(state)
         applyChrome()

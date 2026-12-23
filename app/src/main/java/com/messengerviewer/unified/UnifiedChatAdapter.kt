@@ -55,6 +55,12 @@ internal class UnifiedChatAdapter(
     var searchQuery = ""
     var groupSources: Set<String> = emptySet()
     var showSourceGlyph = false
+
+    /**
+     * One look for the whole chat (bubbles, headers, avatars). Null draws each message in its own
+     * platform's look. Messages still group by their real platform and keep their source icon.
+     */
+    var lookPlatform: ChatPlatform? = null
     var starredIds: Set<String> = emptySet()
     var receivedName: String? = null
 
@@ -64,7 +70,7 @@ internal class UnifiedChatAdapter(
 
     override fun getItemViewType(position: Int): Int {
         val item = getItem(position)
-        val platform = platformAt(position) ?: ChatPlatform.MESSENGER
+        val platform = lookPlatform ?: platformAt(position) ?: ChatPlatform.MESSENGER
         val rowType = when (item) {
             is UnifiedChatItem.DateHeader -> TYPE_DATE
             is UnifiedChatItem.SourceDivider -> TYPE_DIVIDER
@@ -132,16 +138,17 @@ internal class UnifiedChatAdapter(
         when (val item = getItem(position)) {
             is UnifiedChatItem.DateHeader -> {
                 (holder as DateVH).bind(item)
-                style(row, platformAt(position) ?: ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
+                style(row, lookPlatform ?: platformAt(position) ?: ChatPlatform.MESSENGER).separator(row.findViewById(R.id.tvDate))
             }
             is UnifiedChatItem.SourceDivider -> row.findViewById<TextView>(R.id.unifiedDividerLabel).apply {
                 text = item.label
-                style(row, platformAt(position) ?: ChatPlatform.MESSENGER).separator(this, system = true)
+                style(row, lookPlatform ?: platformAt(position) ?: ChatPlatform.MESSENGER).separator(this, system = true)
             }
             is UnifiedChatItem.MessageItem -> {
                 val message = item.message
                 val platform = message.platform
-                val isWhatsApp = platform == ChatPlatform.WHATSAPP
+                val look = lookPlatform ?: platform
+                val isWhatsApp = look == ChatPlatform.WHATSAPP
                 val emoji = isWhatsApp && message.mediaType == UnifiedMediaType.NONE &&
                     isStandaloneWhatsAppEmoji(whatsappDisplayText(message.textContent))
                 when (holder) {
@@ -166,7 +173,7 @@ internal class UnifiedChatAdapter(
                 val bubble = row.findViewById<View>(R.id.bubbleContainer) ?: row.findViewById(R.id.bubble)
                 val deleted = message.isUnsent || (message.mediaType == UnifiedMediaType.NONE &&
                     isUnsentNotice(message.textContent, message.senderName))
-                val style = style(row, platform).forNotice(deleted)
+                val style = style(row, look).forNotice(deleted)
                 val stackedAbove = stacksWith(position - 1)
                 val stackedBelow = stacksWith(position + 1)
                 row.findViewById<View>(R.id.tvAvatar)?.visibility = when {
@@ -331,7 +338,7 @@ internal class UnifiedChatAdapter(
             tvAvatar?.let {
                 val initial = msg.senderName.firstOrNull { c -> c.isLetterOrDigit() }
                     ?.uppercaseChar()?.toString() ?: "?"
-                style(itemView, msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
+                style(itemView, lookPlatform ?: msg.platform).senderAvatar(it, initial, avatarColorFor(msg.senderName))
             }
             tvSenderName?.text = msg.senderName
             tvSenderName?.visibility = View.VISIBLE
