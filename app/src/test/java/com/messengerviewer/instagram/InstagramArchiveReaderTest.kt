@@ -139,7 +139,7 @@ class InstagramArchiveReaderTest {
         assertEquals("video", index.resolve("videos/shared.jpg"))
         assertEquals("unique", index.resolve("older/export/unique.jpg"))
         assertEquals("accented", index.resolve("photos/Caf\u00c3\u00a9.jpg"))
-        assertEquals("root", index.resolve("root.jpg"))
+        assertNull(index.resolve("root.jpg"))
         assertNull(index.resolve("unknown/shared.jpg"))
         assertNull(index.resolve("../photos/unique.jpg"))
         assertNull(index.resolve("https://example.invalid/photos/unique.jpg"))

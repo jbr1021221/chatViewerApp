@@ -1,25 +1,26 @@
 package com.messengerviewer.instagram
 
-/** Keys are ordinary document names joined by slashes, relative to one granted folder. */
-internal class InstagramMediaIndex<T : Any>(private val filesByPath: Map<String, T>) {
-    private val uniqueBasenames = filesByPath.entries
-        .groupBy { it.key.substringAfterLast('/') }
-        .mapValues { (_, files) -> files.singleOrNull()?.value }
+/** Paths are relative to one granted folder. Preserve duplicate document names from providers. */
+internal class InstagramMediaIndex<T : Any>(files: List<Pair<String, T>>) {
+    constructor(files: Map<String, T>) : this(files.toList())
 
-    fun resolve(reference: String): T? {
+    private val byPath = files.groupBy({ it.first }, { it.second })
+    private val byBasename = files.groupBy({ it.first.substringAfterLast('/') }, { it.second })
+
+    fun resolve(reference: String, relink: (() -> T?)? = null): T? {
         val path = normalize(reference) ?: return null
-        val repaired = repairInstagramText(path)
-        filesByPath[path]?.let { return it }
-        filesByPath[repaired]?.let { return it }
-        val alternatives = sequenceOf(path, repaired).distinct()
-        for (candidate in alternatives) {
-            var suffix = candidate.substringAfter('/')
-            while ('/' in suffix) {
-                filesByPath[suffix]?.let { return it }
-                suffix = suffix.substringAfter('/')
-            }
+        val name = path.substringAfterLast('/')
+        val parent = path.substringBeforeLast('/', "").substringAfterLast('/')
+        val names = setOf(name, repairInstagramText(name))
+
+        if (parent == "photos" || parent == "videos" || parent == "audio") {
+            val exact = names.flatMap { byPath["$parent/$it"].orEmpty() }
+            if (exact.isNotEmpty()) return exact.singleOrNull()
         }
-        return uniqueBasenames[path.substringAfterLast('/')] ?: uniqueBasenames[repaired.substringAfterLast('/')]
+
+        val fallback = names.flatMap { byBasename[it].orEmpty() }
+        if (fallback.isNotEmpty()) return fallback.singleOrNull()
+        return relink?.invoke()
     }
 
     private fun normalize(reference: String): String? {

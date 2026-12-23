@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import com.messengerviewer.ArchiveEntry
-import com.messengerviewer.ArchivePreview
 import com.messengerviewer.SummaryCache
 import com.messengerviewer.archiveChildren
 
@@ -22,50 +21,71 @@ internal fun instagramThreadKey(folder: Uri): String {
 }
 
 internal class InstagramArchiveDocuments(private val context: Context) {
-    internal data class Thread(val folder: Uri, val fallbackTitle: String, val parts: List<ArchiveEntry>)
+    internal data class Thread(
+        val folder: Uri,
+        val fallbackTitle: String,
+        val parts: List<ArchiveEntry>,
+        val section: InstagramSection = InstagramSection.INBOX
+    )
+    internal data class Selection(val threads: List<Thread>, val canInferOwner: Boolean)
 
     private companion object {
+        // A process-local cache of exact summaries in the current parser's format.
         val summaries = SummaryCache<InstagramPartPreview>()
     }
 
-    /** Accept the export root, messages folder, inbox, or a single conversation folder. */
-    fun findThreads(tree: Uri): List<Thread> {
-        val entries = context.archiveChildren(tree, includeMetadata = true)
-        val directParts = parts(entries)
-        if (directParts.isNotEmpty()) {
-            val name = runCatching {
-                val id = if (DocumentsContract.isDocumentUri(context, tree)) DocumentsContract.getDocumentId(tree)
-                    else DocumentsContract.getTreeDocumentId(tree)
-                val document = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                DocumentFile.fromSingleUri(context, document)?.name
-            }.getOrNull() ?: "Instagram"
-            return listOf(Thread(tree, name, directParts))
+    fun discover(tree: Uri, checkActive: () -> Unit = {}): Selection {
+        val name = runCatching {
+            val id = if (DocumentsContract.isDocumentUri(context, tree)) DocumentsContract.getDocumentId(tree)
+                else DocumentsContract.getTreeDocumentId(tree)
+            val document = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            DocumentFile.fromSingleUri(context, document)?.name ?: id.substringAfterLast('/').substringAfterLast(':')
+        }.getOrDefault("Instagram")
+        val root = ArchiveEntry(name, tree, true)
+        val result = discoverInstagram(root.location()) { folder ->
+            checkActive()
+            context.archiveChildren(folder.uri, includeMetadata = true).map(ArchiveEntry::location)
         }
-
-        val activity = entries.directory("your_instagram_activity")
-        val activityEntries = if (activity == null) entries else context.archiveChildren(activity.uri)
-        val messages = activityEntries.directory("messages")
-        val messageEntries = if (messages == null) activityEntries else context.archiveChildren(messages.uri)
-        val inbox = messageEntries.directory("inbox")
-        val conversations = if (inbox == null) messageEntries else context.archiveChildren(inbox.uri)
-        return conversations.filter { it.isDirectory }.mapNotNull { folder ->
-            val files = parts(context.archiveChildren(folder.uri, includeMetadata = true))
-            if (files.isEmpty()) null else Thread(folder.uri, folder.name, files)
-        }
+        return Selection(result.threads.map {
+            Thread(it.folder.value.uri, it.folder.name, it.parts.map(InstagramEntry<ArchiveEntry>::value), it.section)
+        }, result.canInferOwner)
     }
 
     fun openThread(folder: Uri, fallbackTitle: String): Thread =
-        Thread(folder, fallbackTitle, parts(context.archiveChildren(folder)))
+        Thread(folder, fallbackTitle, context.archiveChildren(folder, includeMetadata = true)
+            .filter { !it.isDirectory && instagramPartNumber(it.name) != null })
 
-    fun preview(thread: Thread): InstagramArchiveResult<ArchivePreview> {
-        val result = summary(thread)
-        return InstagramArchiveResult(result.archive?.preview, result.unreadableParts)
+    fun prefix(thread: Thread, checkActive: () -> Unit = {}): InstagramPrefix? {
+        val previews = thread.parts.sortedBy { instagramPartNumber(it.name) }.mapNotNull { file ->
+            checkActive()
+            val cached = summaries.cached(file)
+            if (cached == null) readInstagramPrefix(source(file), checkActive)
+            else InstagramPrefix(cached.title, cached.declaredParticipants, cached.latest)
+        }
+        if (previews.isEmpty()) return null
+        return InstagramPrefix(
+            previews.firstNotNullOfOrNull { it.title },
+            previews.flatMap { it.participants }.distinct(),
+            previews.mapNotNull { it.latest }.maxByOrNull { it.timestamp }
+        )
     }
 
-    fun summary(thread: Thread): InstagramArchiveResult<InstagramSummary> {
+    fun cachedSummary(thread: Thread): InstagramSummary? {
+        val entries = thread.parts.associate { file ->
+            val summary = summaries.cached(file) ?: return null
+            checkNotNull(instagramPartNumber(file.name)) to summary
+        }
+        return readInstagramSummary(sources(thread), thread.fallbackTitle) { entries[it.number] }.archive
+    }
+
+    fun summary(
+        thread: Thread,
+        checkActive: () -> Unit = {}
+    ): InstagramArchiveResult<InstagramSummary> {
         val files = thread.parts.associateBy { instagramPartNumber(it.name) }
         return readInstagramSummary(sources(thread), thread.fallbackTitle) { part ->
-            summaries.read(checkNotNull(files[part.number])) { readInstagramPartPreview(part) }
+            checkActive()
+            summaries.read(checkNotNull(files[part.number])) { readInstagramPartPreview(part, checkActive) }
         }
     }
 
@@ -77,7 +97,7 @@ internal class InstagramArchiveDocuments(private val context: Context) {
         val pending = ArrayDeque<Pair<Uri, String>>()
         pending.add(folder to "")
         val visited = mutableSetOf<Uri>()
-        val files = mutableMapOf<String, Uri>()
+        val files = mutableListOf<Pair<String, Uri>>()
         while (pending.isNotEmpty()) {
             checkActive()
             val (directory, prefix) = pending.removeFirst()
@@ -85,20 +105,17 @@ internal class InstagramArchiveDocuments(private val context: Context) {
             for (entry in context.archiveChildren(directory)) {
                 val path = prefix + entry.name
                 if (entry.isDirectory) pending.add(entry.uri to "$path/")
-                else files[path] = entry.uri
+                else files.add(path to entry.uri)
             }
         }
         return InstagramMediaIndex(files)
     }
 
-    private fun sources(thread: Thread) = thread.parts.map { entry ->
-        InstagramArchivePart(checkNotNull(instagramPartNumber(entry.name))) {
-            context.contentResolver.openInputStream(entry.uri)?.bufferedReader(Charsets.UTF_8)
-        }
+    private fun sources(thread: Thread) = thread.parts.map(::source)
+
+    private fun source(entry: ArchiveEntry) = InstagramArchivePart(checkNotNull(instagramPartNumber(entry.name))) {
+        context.contentResolver.openInputStream(entry.uri)?.bufferedReader(Charsets.UTF_8)
     }
-
-    private fun parts(entries: List<ArchiveEntry>) =
-        entries.filter { !it.isDirectory && instagramPartNumber(it.name) != null }
-
-    private fun List<ArchiveEntry>.directory(name: String) = firstOrNull { it.isDirectory && it.name == name }
 }
+
+private fun ArchiveEntry.location() = InstagramEntry(this, name, isDirectory)

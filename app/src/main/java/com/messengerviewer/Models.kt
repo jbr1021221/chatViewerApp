@@ -2,6 +2,7 @@ package com.messengerviewer
 
 import com.google.gson.JsonArray
 import com.google.gson.annotations.SerializedName
+import com.messengerviewer.instagram.InstagramShareKind
 
 data class Conversation(
     @SerializedName("participants") val participantsRaw: JsonArray? = null,
@@ -44,7 +45,13 @@ data class Message(
     @SerializedName("reactions") val reactions: List<Reaction>? = null,
     @SerializedName("type") val type: String = "Generic",
     @SerializedName("isUnsent") val isUnsent: Boolean = false,
-    @SerializedName("replied_to") val repliedTo: ReplyTo? = null
+    @SerializedName("replied_to") val repliedTo: ReplyTo? = null,
+    @Transient val shareLink: String? = null,
+    @Transient val shareText: String? = null,
+    @Transient val shareOwner: String? = null,
+    @Transient val shareKind: InstagramShareKind? = null,
+    @Transient val callDurationSeconds: Long? = null,
+    @Transient val isAttachmentOmitted: Boolean = false
 ) {
     val effectiveSenderName: String get() = senderName.ifEmpty { senderNameCamel }
     val effectiveAudioFiles: List<MediaItem>? get() = audioFiles ?: audioFilesCamel

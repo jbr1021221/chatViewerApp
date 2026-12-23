@@ -45,10 +45,12 @@ internal fun <T : Any> readMetaArchive(
     readMessage: (JsonReader) -> T?,
     onTitle: ((String) -> Unit)? = null,
     requireMessages: Boolean = false,
+    messageLimit: Int? = null,
     onMessage: (T) -> Unit
 ) {
     val json = JsonReader(reader).apply { isLenient = lenient }
     var hasMessageArray = false
+    var recordsRead = 0
     json.beginObject()
     while (json.hasNext()) {
         when (json.nextName()) {
@@ -68,7 +70,10 @@ internal fun <T : Any> readMetaArchive(
                 }
                 json.beginArray()
                 hasMessageArray = true
-                while (json.hasNext()) readMessage(json)?.let(onMessage)
+                while (json.hasNext()) {
+                    readMessage(json)?.let(onMessage)
+                    if (messageLimit != null && ++recordsRead >= messageLimit) return
+                }
                 json.endArray()
             }
             else -> json.skipValue()

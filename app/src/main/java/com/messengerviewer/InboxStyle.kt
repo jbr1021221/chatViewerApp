@@ -83,8 +83,9 @@ internal class InboxStyle(
                 setColor(avatarColors[Math.floorMod(seed, avatarColors.size)])
             }
         }
-        val total = context.resources.getQuantityString(R.plurals.archived_message_count, count, count)
-        view.contentDescription = listOf(name.text, preview.text, time.text, total)
+        val total = if (count >= 0) context.resources.getQuantityString(R.plurals.archived_message_count, count, count)
+            else null
+        view.contentDescription = listOfNotNull(name.text, preview.text, time.text, total)
             .filter { it.isNotEmpty() }.joinToString(", ")
     }
 

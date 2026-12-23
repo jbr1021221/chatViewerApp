@@ -171,9 +171,7 @@ class ConversationListActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (instagram) {
-            folders.instagramTree?.let { tree ->
-                if (tree != viewModel.folderUri.value) viewModel.loadInstagramFolder(this, tree)
-            }
+            folders.instagramTree?.let { tree -> viewModel.loadInstagramFolder(this, tree) }
             return
         }
         folders.messengerTree?.let { tree ->

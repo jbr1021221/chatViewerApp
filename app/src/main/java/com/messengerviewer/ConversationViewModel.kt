@@ -412,7 +412,9 @@ class ConversationViewModel : ViewModel() {
 
     fun resolveMediaUri(rawUri: String): String? {
         if (isInstagramArchive) {
-            return (instagramMedia?.resolve(rawUri) ?: instagramRelinkedMedia?.resolve(rawUri))?.toString()
+            val relink = { instagramRelinkedMedia?.resolve(rawUri) }
+            val embedded = instagramMedia ?: return relink()?.toString()
+            return embedded.resolve(rawUri, relink)?.toString()
         }
         val clean = rawUri.trimStart('.', '/')
         return mediaMap[clean] ?: mediaMap[clean.substringAfterLast('/')]

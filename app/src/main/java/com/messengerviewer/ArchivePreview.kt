@@ -83,3 +83,6 @@ internal fun readPreview(reader: Reader, fallback: String): ArchivePreview = wit
     val name = title ?: alternate ?: fallback
     ArchivePreview(name, (participant ?: name).firstOrNull()?.toString() ?: "?", count, preview.take(80), time)
 }
+
+internal fun isMessengerArchiveFile(name: String, directory: Boolean): Boolean =
+    !directory && name.endsWith(".json")

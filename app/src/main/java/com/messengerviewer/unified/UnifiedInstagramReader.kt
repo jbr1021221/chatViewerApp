@@ -18,7 +18,9 @@ internal fun readUnifiedInstagram(
     val linked = listOfNotNull(source.mediaFolderUri, source.chatFolderUri).distinct()
         .map { folderUri -> lazy { documents.mediaIndex(Uri.parse(folderUri), checkActive) } }
     val rows = buildUnifiedInstagramRows(archive.messages, source, checkActive) { raw ->
-        (embedded.resolve(raw) ?: linked.firstNotNullOfOrNull { it.value.resolve(raw) })?.toString()
+        embedded.resolve(raw) {
+            linked.firstNotNullOfOrNull { it.value.resolve(raw) }
+        }?.toString()
     }
     return rows to result.unreadableParts.isNotEmpty()
 }
@@ -50,7 +52,13 @@ internal fun buildUnifiedInstagramRows(
             mediaUri = raw?.let(resolveMedia),
             reply = message.repliedTo.takeUnless { message.isUnsent },
             reactions = if (message.isUnsent) emptyList() else message.reactions.orEmpty().map { it.reaction },
-            isUnsent = message.isUnsent
+            isUnsent = message.isUnsent,
+            shareLink = message.shareLink,
+            shareText = message.shareText,
+            shareOwner = message.shareOwner,
+            shareKind = message.shareKind,
+            callDurationSeconds = message.callDurationSeconds,
+            isAttachmentOmitted = message.isAttachmentOmitted
         )
     }
 }

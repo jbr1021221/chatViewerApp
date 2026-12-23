@@ -18,9 +18,12 @@ internal data class ArchiveEntry(
 internal class SummaryCache<T : Any> {
     private val entries = android.util.LruCache<ArchiveEntry, T>(512)
 
+    fun cached(file: ArchiveEntry): T? =
+        if (file.modified > 0 && file.size > 0) entries.get(file) else null
+
     fun read(file: ArchiveEntry, load: () -> T?): T? {
         if (file.modified <= 0 || file.size <= 0) return load()
-        return entries.get(file) ?: load()?.also { entries.put(file, it) }
+        return cached(file) ?: load()?.also { entries.put(file, it) }
     }
 }
 

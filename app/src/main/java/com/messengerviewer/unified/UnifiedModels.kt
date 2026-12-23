@@ -2,6 +2,7 @@ package com.messengerviewer.unified
 
 import java.util.UUID
 import com.messengerviewer.ReplyTo
+import com.messengerviewer.instagram.InstagramShareKind
 
 enum class ChatPlatform { WHATSAPP, MESSENGER, INSTAGRAM }
 
@@ -20,7 +21,13 @@ data class UnifiedMessage(
     val mediaUri: String?,
     val reply: ReplyTo? = null,
     val reactions: List<String> = emptyList(),
-    val isUnsent: Boolean = false
+    val isUnsent: Boolean = false,
+    val shareLink: String? = null,
+    val shareText: String? = null,
+    val shareOwner: String? = null,
+    val shareKind: InstagramShareKind? = null,
+    val callDurationSeconds: Long? = null,
+    val isAttachmentOmitted: Boolean = false
 )
 
 data class UnifiedSource(
