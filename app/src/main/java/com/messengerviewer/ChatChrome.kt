@@ -181,8 +181,15 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
         bar: ChatComposerBinding,
         searchResults: IncludeChatSearchResultsBinding,
         results: ChatSearchResults,
-        standaloneInstagram: Boolean = false
+        instagramDirectBar: Boolean = false
     ) = with(bar) {
+        // Instagram direct-message bar: standalone Instagram chats and Unified chats in Instagram chrome.
+        val standaloneInstagram = ig && instagramDirectBar
+        val igIcons = LinearLayout(context).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            isClickable = true // Decoration only: taps do not reach the pill.
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         searchResults.root.setBackgroundColor(panel)
         root.setBackgroundColor(surface)
         inputPill.backgroundTintList = ColorStateList.valueOf(panel)
@@ -228,6 +235,39 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             }
             ChatPlatform.INSTAGRAM -> {
                 if (standaloneInstagram) {
+                    root.setPaddingRelative(dp(9), dp(6), dp(9), dp(8))
+                    inputPill.background = GradientDrawable().apply {
+                        cornerRadius = dp(27).toFloat()
+                        setColor(panel)
+                    }
+                    inputPill.backgroundTintList = null
+                    inputPill.minimumHeight = dp(54)
+                    inputPill.setPaddingRelative(dp(7), 0, dp(8), 0)
+                    searchInput.minHeight = dp(54)
+                    searchInput.setTextSize(17f)
+                    searchInput.setPaddingRelative(dp(6), 0, dp(6), 0)
+                    insideStart.addView(ImageView(context).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(41), dp(41)).apply { marginEnd = dp(6) }
+                        setImageResource(R.drawable.archive_msg_camera)
+                        setColorFilter(Color.WHITE)
+                        val inset = (dp(41) - dp(25)) / 2 // camera glyph about 21dp, as in the reference
+                        setPadding(inset, inset, inset, inset)
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(context.getColor(R.color.chat_ig_composer_camera))
+                        }
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        isClickable = true // Decoration only.
+                    })
+                    // Drop the plus first, then the sticker, when the hint would not fit beside them.
+                    val icons = listOf(R.drawable.ig_composer_mic, R.drawable.ig_composer_gallery,
+                        R.drawable.ig_composer_sticker, R.drawable.ig_composer_plus)
+                    val screen = context.resources.configuration.screenWidthDp * context.resources.displayMetrics.density
+                    val hint = searchInput.paint.measureText(context.getString(R.string.instagram_archive_message_hint))
+                    val room = screen - dp(9 + 9 + 7 + 8 + 41 + 6 + 6 + 6) - hint
+                    val fit = (room / dp(42)).toInt().coerceIn(2, icons.size)
+                    icons.take(fit).forEach { igIcons.addView(decoration(it, text, 42, 26)) }
+                    insideEnd.addView(igIcons)
                     (endAction.parent as ViewGroup).removeView(endAction)
                     insideEnd.addView(endAction, LinearLayout.LayoutParams(dp(36), dp(36)))
                     endAction.setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -272,7 +312,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             searchResults.searchNextMatch.performClick()
         }
         fun update(typing: Boolean) {
-            endAction.isVisible = wa || isMessenger || standaloneInstagram || typing
+            endAction.isVisible = wa || isMessenger || typing
             endAction.isEnabled = typing
             endAction.isClickable = typing
             endAction.isFocusable = typing
@@ -287,6 +327,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             })
             endAction.setColorFilter(if (wa || standaloneInstagram) Color.WHITE else accent)
             val searching = searchInput.hasFocus() || typing
+            igIcons.isVisible = !searching
             if (standaloneInstagram) searchInput.setHint(
                 if (searching) R.string.instagram_archive_search_hint else R.string.instagram_archive_message_hint
             )

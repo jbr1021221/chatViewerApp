@@ -21,4 +21,6 @@
     <string name="instagram_archive_search_hint">Search messages...</string>
     <string name="instagram_facebook_reel">Facebook reel</string>
     <string name="instagram_share_gif">GIF</string>
+    <!-- Default (untinted) camera circle in the Instagram direct-message composer. -->
+    <color name="chat_ig_composer_camera">#3F5CF0</color>
 </resources>

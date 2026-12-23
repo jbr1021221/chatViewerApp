@@ -195,7 +195,7 @@ class UnifiedChatFragment : Fragment() {
     private fun attachComposer(state: ComposerState) {
         val input = composer.searchInput
         input.setText(state.text)
-        chrome.composer(requireActivity(), composer, binding.searchResults, searchResults)
+        chrome.composer(requireActivity(), composer, binding.searchResults, searchResults, instagramDirectBar = true)
         input.doAfterTextChanged { viewModel.searchMessages(it.toString()) }
         if (state.focused) input.requestFocus()
         val start = if (state.start < 0) state.text.length else state.start.coerceAtMost(state.text.length)
