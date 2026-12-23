@@ -16,5 +16,10 @@ internal object InstagramEmbed {
         return ALLOWED.any { h == it || h.endsWith(".$it") }
     }
 
-    private val ALLOWED = listOf("instagram.com", "cdninstagram.com")
+    /** Instagram's sign-in and checkpoint pages, which embedded players are sent to when signed out. */
+    fun isSignInPath(path: String): Boolean =
+        path.startsWith("/accounts/") || path.startsWith("/challenge") || path.startsWith("/two_factor")
+
+    // facebook.com and fbcdn.net are allowed for "Log in with Facebook".
+    private val ALLOWED = listOf("instagram.com", "cdninstagram.com", "facebook.com", "fbcdn.net")
 }

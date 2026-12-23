@@ -38,6 +38,7 @@ import com.messengerviewer.R
 class ReelPlayerActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private var fullScreen: View? = null
+    private var wasSigningIn = false
     private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -87,8 +88,17 @@ class ReelPlayerActivity : AppCompatActivity() {
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
         }
+        val signInNote = TextView(this).apply {
+            setText(R.string.instagram_reel_sign_in_note)
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(38, 38, 38))
+            textSize = 14f
+            setPadding((16 * dp).toInt(), (10 * dp).toInt(), (16 * dp).toInt(), (10 * dp).toInt())
+            isVisible = false
+        }
         web = WebView(this).apply { setBackgroundColor(Color.BLACK) }
         column.addView(bar)
+        column.addView(signInNote)
         column.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (4 * dp).toInt()))
         column.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(column)
@@ -122,6 +132,18 @@ class ReelPlayerActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.isVisible = false
+                val path = url?.let(android.net.Uri::parse)?.path.orEmpty()
+                val signingIn = InstagramEmbed.isSignInPath(path)
+                signInNote.isVisible = signingIn
+                when {
+                    signingIn -> wasSigningIn = true
+                    // Signed in: Instagram lands on its home page, so go back to the reel.
+                    wasSigningIn && !path.contains("/embed") -> {
+                        wasSigningIn = false
+                        CookieManager.getInstance().flush()
+                        view.loadUrl(embed)
+                    }
+                }
             }
         }
         web.webChromeClient = object : WebChromeClient() {

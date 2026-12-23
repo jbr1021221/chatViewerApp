@@ -457,7 +457,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun showInstagramReel(message: Message) {
-        if ((binding.viewPager.adapter?.itemCount ?: 0) > 6) {
+        val link = message.shareLink
+        if (com.messengerviewer.instagram.ReelPlayerActivity.canPlay(link)) {
+            com.messengerviewer.instagram.ReelPlayerActivity.open(this, link!!)
+        } else if ((binding.viewPager.adapter?.itemCount ?: 0) > 6) {
             viewModel.requestInstagramReel(message)
             binding.viewPager.setCurrentItem(6, false)
         } else {
