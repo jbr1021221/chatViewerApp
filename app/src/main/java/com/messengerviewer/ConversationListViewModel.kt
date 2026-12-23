@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.messengerviewer.instagram.INSTAGRAM_CHAT_OWNERS
 import com.messengerviewer.instagram.InstagramArchiveDocuments
 import com.messengerviewer.instagram.InstagramPrefix
 import com.messengerviewer.instagram.InstagramSection
@@ -13,6 +14,7 @@ import com.messengerviewer.instagram.InstagramSummary
 import com.messengerviewer.instagram.inferInstagramOwner
 import com.messengerviewer.instagram.instagramDisplayTitle
 import com.messengerviewer.instagram.instagramThreadKey
+import com.messengerviewer.instagram.resolveInstagramChatOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,11 +53,13 @@ class ConversationListViewModel : ViewModel() {
     ) {
         val timestamp get() = cached?.preview?.timestamp ?: prefix?.latest?.timestamp ?: 0L
 
-        fun row(owner: String?, summary: InstagramSummary? = cached): ConversationSummary? {
+        fun row(owner: String?, saved: String?, summary: InstagramSummary? = cached): ConversationSummary? {
             if (summary == null && prefix == null) return null
             val preview = summary?.preview
-            val title = instagramDisplayTitle(preview?.title ?: prefix?.title,
-                summary?.participants ?: prefix?.participants.orEmpty(), owner, thread.fallbackTitle)
+            val participants = summary?.participants ?: prefix?.participants.orEmpty()
+            val inferredOwner = owner?.takeIf { it in participants }
+            val selectedOwner = resolveInstagramChatOwner(participants, saved, inferredOwner)
+            val title = instagramDisplayTitle(preview?.title ?: prefix?.title, participants, selectedOwner, thread.fallbackTitle)
             return ConversationSummary(
                 name = title,
                 fileName = key,
@@ -64,7 +68,8 @@ class ConversationListViewModel : ViewModel() {
                 messageCount = preview?.count ?: -1,
                 lastMessage = preview?.text ?: prefix?.latest?.text ?: "...",
                 lastTimestamp = preview?.timestamp ?: timestamp,
-                participantInitial = title.firstOrNull()?.toString() ?: "?"
+                participantInitial = title.firstOrNull()?.toString() ?: "?",
+                instagramInferredOwner = inferredOwner
             )
         }
     }
@@ -94,7 +99,10 @@ class ConversationListViewModel : ViewModel() {
                     work.sortedWith(compareBy<InstagramPreviewWork> { oldOrder[it.key] ?: Int.MAX_VALUE }
                         .thenByDescending { it.timestamp }) to owner
                 }
-                val rows = ordered.associateTo(linkedMapOf()) { it.key to it.row(owner) }
+                val savedOwners = app.getSharedPreferences(INSTAGRAM_CHAT_OWNERS, Context.MODE_PRIVATE)
+                val rows = ordered.associateTo(linkedMapOf()) {
+                    it.key to it.row(owner, savedOwners.getString(it.key, null))
+                }
                 fun publishRows() {
                     _conversations.value = rows.values.filterNotNull()
                     if (_conversations.value.orEmpty().isNotEmpty()) _state.value = ListLoadingState.SUCCESS
@@ -108,7 +116,7 @@ class ConversationListViewModel : ViewModel() {
                         documents.summary(work.thread) { ensureActive() }
                     }
                     unreadable += result.unreadableParts.size
-                    rows[work.key] = result.archive?.let { work.row(owner, it) }
+                    rows[work.key] = result.archive?.let { work.row(owner, savedOwners.getString(work.key, null), it) }
                     instagramUnreadableParts.value = unreadable
                     publishRows()
                 }

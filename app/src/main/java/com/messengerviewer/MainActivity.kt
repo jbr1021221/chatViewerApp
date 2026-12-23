@@ -6,8 +6,16 @@ import android.net.Uri
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.messengerviewer.unified.ChatPlatform
+import com.messengerviewer.instagram.INSTAGRAM_CHAT_OWNERS
+import com.messengerviewer.instagram.instagramDisplayTitle
 import com.messengerviewer.instagram.instagramThreadKey
+import com.messengerviewer.instagram.instagramLatestByParticipant
+import com.messengerviewer.instagram.resolveInstagramChatOwner
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -26,12 +34,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var displayedChatStyle: ChatStylePreference
     private val viewModel: ConversationViewModel by viewModels()
     private var archiveFile: String? = null
+    private var instagramOwnerDialog: AlertDialog? = null
     internal val isInstagramArchive by lazy { intent.getBooleanExtra(EXTRA_INSTAGRAM_ARCHIVE, false) }
     internal val timelinePlatform get() = if (isInstagramArchive) ChatPlatform.INSTAGRAM
         else displayedChatStyle.forSource(ChatPlatform.MESSENGER)
     private val chrome by lazy { ChatChrome(this, timelinePlatform) }
     private val owners by lazy {
-        getSharedPreferences(if (isInstagramArchive) "instagram_chat_owners" else "messenger_chat_owners", MODE_PRIVATE)
+        getSharedPreferences(if (isInstagramArchive) INSTAGRAM_CHAT_OWNERS else "messenger_chat_owners", MODE_PRIVATE)
     }
     private val folders by lazy { ArchiveFolders(this) }
     private val instagramMediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { media ->
@@ -57,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         displayedChatStyle = ChatStylePreference.read(this)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        setupViewPager()
+        if (!isInstagramArchive) setupViewPager()
         observeViewModel()
         applyTheme()
 
@@ -72,7 +81,6 @@ class MainActivity : AppCompatActivity() {
 
         if (isInstagramArchive) {
             if (viewModel.loadingState.value == LoadingState.IDLE) {
-                viewModel.setArchiveOwner(archiveFile?.let { owners.getString(it, "") }.orEmpty())
                 loadInstagramChat(folderUriStr?.let(Uri::parse))
             }
             viewModel.instagramUnreadableParts.observe(this) { count ->
@@ -163,12 +171,42 @@ class MainActivity : AppCompatActivity() {
             when (state) {
                 LoadingState.IDLE -> showLayout(welcome = true)
                 LoadingState.LOADING -> showLayout(loading = true)
-                LoadingState.SUCCESS -> { showLayout(content = true); updateHeader(); invalidateOptionsMenu() }
+                LoadingState.SUCCESS -> {
+                    if (isInstagramArchive) showInstagramConversation() else showLoadedConversation()
+                }
                 LoadingState.ERROR -> showLayout(error = true)
                 null -> {}
             }
         }
         viewModel.errorMessage.observe(this) { binding.tvError.text = it }
+    }
+
+    private fun showLoadedConversation() {
+        showLayout(content = true)
+        updateHeader()
+        invalidateOptionsMenu()
+    }
+
+    private fun showInstagramConversation() {
+        val participants = participantNames()
+        val owner = resolveInstagramChatOwner(
+            participants,
+            archiveFile?.let { owners.getString(it, null) },
+            intent.getStringExtra(EXTRA_INSTAGRAM_INFERRED_OWNER)
+        )
+        if (owner == null && participants.isNotEmpty()) {
+            showLayout(loading = true)
+            chooseInstagramOwner(participants, required = true)
+            return
+        }
+        viewModel.setArchiveOwner(owner.orEmpty())
+        if (binding.viewPager.adapter == null) setupViewPager()
+        showLoadedConversation()
+    }
+
+    override fun onDestroy() {
+        instagramOwnerDialog?.dismiss()
+        super.onDestroy()
     }
 
     private fun showLayout(
@@ -198,7 +236,9 @@ class MainActivity : AppCompatActivity() {
 
         val title = if (hideParticipant) "Conversation" else {
             val archivedTitle = conversation.title.ifEmpty { conversation.threadName.ifEmpty { "Conversation" } }
-            if (isInstagramArchive) archivedTitle else archivedTitle.replace(Regex("_\\d+$"), "").replace("_", " ")
+            if (isInstagramArchive) {
+                instagramDisplayTitle(archivedTitle, participantNames(), viewModel.archiveOwner.value, archivedTitle)
+            } else archivedTitle.replace(Regex("_\\d+$"), "").replace("_", " ")
         }
         binding.toolbar.logo = if (hideParticipant) null else chrome.avatar(title)
         supportActionBar?.title = title
@@ -240,11 +280,53 @@ class MainActivity : AppCompatActivity() {
 
     private fun sharedItemsChrome() = if (isInstagramArchive) chrome else ChatChrome(this, ChatPlatform.MESSENGER)
 
+    private fun participantNames(): List<String> =
+        viewModel.conversation.value?.participants.orEmpty().map { it.name }.filter { it.isNotBlank() }
+
+    private fun chooseInstagramOwner(participants: List<String>, required: Boolean) {
+        if (instagramOwnerDialog?.isShowing == true || isFinishing) return
+        val latest = instagramLatestByParticipant(participants, viewModel.allMessages.value.orEmpty())
+        val labels = participants.map { participant ->
+            val latestMessage = latest[participant]
+            val preview = latestMessage?.textContent.orEmpty().lineSequence().map(String::trim)
+                .firstOrNull(String::isNotEmpty)?.let { line ->
+                    val end = line.offsetByCodePoints(0, minOf(80, line.codePointCount(0, line.length)))
+                    if (end == line.length) line else line.substring(0, end) + "…"
+                } ?: getString(when {
+                    latestMessage == null -> R.string.chat_empty_archive
+                    latestMessage.hasMedia() -> R.string.instagram_owner_media_preview
+                    else -> R.string.instagram_owner_no_text
+                })
+            val start = participant.length + 1
+            SpannableString("$participant\n$preview").apply {
+                setSpan(RelativeSizeSpan(.85f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(chrome.subtitle), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }.toTypedArray()
+        val selected = participants.indexOf(viewModel.archiveOwner.value.orEmpty())
+        instagramOwnerDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.instagram_choose_owner)
+            .setSingleChoiceItems(labels, selected) { dialog, index ->
+                val chosen = participants[index]
+                archiveFile?.let { owners.edit().putString(it, chosen).apply() }
+                viewModel.setArchiveOwner(chosen)
+                dialog.dismiss()
+                if (required) showInstagramConversation() else updateHeader()
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> if (required) finish() }
+            .setOnCancelListener { if (required) finish() }
+            .show()
+    }
+
     private fun chooseArchiveOwner() {
-        val participants = viewModel.conversation.value?.participants.orEmpty().map { it.name }.filter { it.isNotBlank() }
+        val participants = participantNames()
         if (participants.isEmpty()) return
-        val owner = viewModel.archiveOwner.value.orEmpty().ifBlank { if (isInstagramArchive) "" else participants.first() }
-        AlertDialog.Builder(this).setTitle(if (isInstagramArchive) R.string.instagram_choose_owner else R.string.whatsapp_owner_title)
+        if (isInstagramArchive) {
+            chooseInstagramOwner(participants, required = false)
+            return
+        }
+        val owner = viewModel.archiveOwner.value.orEmpty().ifBlank { participants.first() }
+        AlertDialog.Builder(this).setTitle(R.string.whatsapp_owner_title)
             .setSingleChoiceItems(participants.toTypedArray(), participants.indexOf(owner)) { dialog, index ->
                 val chosen = participants[index]
                 archiveFile?.let { owners.edit().putString(it, chosen).apply() }
@@ -262,7 +344,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS
+        val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS &&
+            (!isInstagramArchive || binding.viewPager.adapter != null)
         menu.setGroupVisible(R.id.chatDecorations, timeline)
         menu.findItem(R.id.action_instagram_media).isVisible = isInstagramArchive && timeline
         if (isInstagramArchive) menu.findItem(R.id.action_messenger_owner).setTitle(R.string.instagram_choose_owner)

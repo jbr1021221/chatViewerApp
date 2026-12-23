@@ -26,6 +26,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 internal const val EXTRA_INSTAGRAM_ARCHIVE = "instagram_archive"
+internal const val EXTRA_INSTAGRAM_INFERRED_OWNER = "instagram_inferred_owner"
 data class ConversationSummary(
     val name: String,
     val fileName: String,
@@ -34,7 +35,8 @@ data class ConversationSummary(
     val messageCount: Int,
     val lastMessage: String,
     val lastTimestamp: Long,
-    val participantInitial: String
+    val participantInitial: String,
+    val instagramInferredOwner: String? = null
 )
 
 class ConversationListActivity : AppCompatActivity() {
@@ -136,7 +138,10 @@ class ConversationListActivity : AppCompatActivity() {
         intent.putExtra("file_uri", summary.fileUri.toString())
         intent.putExtra("folder_uri", summary.folderUri.toString())
         intent.putExtra("display_name", summary.name)
-        if (instagram) intent.putExtra(EXTRA_INSTAGRAM_ARCHIVE, true)
+        if (instagram) {
+            intent.putExtra(EXTRA_INSTAGRAM_ARCHIVE, true)
+            intent.putExtra(EXTRA_INSTAGRAM_INFERRED_OWNER, summary.instagramInferredOwner)
+        }
         startActivity(intent)
     }
 

@@ -156,6 +156,8 @@
     <string name="instagram_unreadable_conversation">Could not read this Instagram conversation. Check the export folder and open the chat again.</string>
     <string name="instagram_link_media">Link attachment folder</string>
     <string name="instagram_choose_owner">Which participant is you?</string>
+    <string name="instagram_owner_media_preview">Media attachment</string>
+    <string name="instagram_owner_no_text">No text preview</string>
     <plurals name="instagram_unreadable_parts">
         <item quantity="one">%d Instagram JSON file could not be read</item>
         <item quantity="other">%d Instagram JSON files could not be read</item>
