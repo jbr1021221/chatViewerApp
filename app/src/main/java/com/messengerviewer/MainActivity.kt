@@ -143,11 +143,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViewPager() {
-        binding.viewPager.adapter = ConversationPagerAdapter(this)
+        binding.viewPager.adapter = ConversationPagerAdapter(this, includeReels = isInstagramArchive)
         binding.viewPager.isUserInputEnabled = false
         val labels = listOf(R.string.shared_voice, R.string.shared_videos, R.string.shared_images,
             R.string.shared_links, R.string.shared_starred)
-        labels.forEach { binding.tabLayout.addTab(binding.tabLayout.newTab().setText(it)) }
+        val sharedLabels = if (isInstagramArchive) labels + R.string.instagram_reels else labels
+        sharedLabels.forEach { binding.tabLayout.addTab(binding.tabLayout.newTab().setText(it)) }
         binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 if (binding.viewPager.currentItem > 0) binding.viewPager.setCurrentItem(tab.position + 1, false)
@@ -339,6 +340,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
+        if (isInstagramArchive) {
+            for (entry in instagramMediaEntries()) {
+                menu.add(Menu.NONE, entry.id, Menu.NONE, entry.label).apply {
+                    setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+                    isVisible = false
+                }
+            }
+        }
         if (!chrome.isMessenger || binding.viewPager.currentItem == 0) chrome.addCallDecorations(menu)
         return true
     }
@@ -358,6 +367,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        if (isInstagramArchive) {
+            for (entry in instagramMediaEntries()) {
+                menu.findItem(entry.id)?.apply {
+                    isVisible = timeline && entry.count > 0
+                    title = getString(R.string.instagram_reel_count, getString(entry.label), entry.count)
+                }
+            }
+        }
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -374,8 +391,33 @@ class MainActivity : AppCompatActivity() {
             R.id.action_messenger_owner -> { chooseArchiveOwner(); true }
             R.id.action_instagram_media -> { chooseInstagramMediaFolder(); true }
             R.id.action_settings -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
+            R.id.action_instagram_reels -> openInstagramMediaPage(6)
+            R.id.action_instagram_images -> openInstagramMediaPage(3)
+            R.id.action_instagram_videos -> openInstagramMediaPage(2)
+            R.id.action_instagram_audio -> openInstagramMediaPage(1)
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private data class InstagramMediaEntry(val id: Int, val label: Int, val count: Int)
+
+    private fun instagramMediaEntries(): List<InstagramMediaEntry> = with(viewModel.instagramSharedMedia) {
+        listOf(
+            InstagramMediaEntry(R.id.action_instagram_reels, R.string.instagram_reels, reels),
+            InstagramMediaEntry(R.id.action_instagram_images, R.string.instagram_reel_images, images),
+            InstagramMediaEntry(R.id.action_instagram_videos, R.string.instagram_reel_videos, videos),
+            InstagramMediaEntry(R.id.action_instagram_audio, R.string.instagram_reel_audio, audio)
+        )
+    }
+
+    private fun openInstagramMediaPage(position: Int): Boolean {
+        binding.viewPager.setCurrentItem(position, false)
+        return true
+    }
+
+    internal fun showInstagramMessage(message: Message) {
+        binding.viewPager.setCurrentItem(0, false)
+        viewModel.jumpToInstagramMessage(message)
     }
 
     internal fun showDatePicker() {
