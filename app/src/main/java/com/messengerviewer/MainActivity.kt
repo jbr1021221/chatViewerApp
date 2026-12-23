@@ -13,6 +13,7 @@ import com.messengerviewer.instagram.instagramDisplayTitle
 import com.messengerviewer.instagram.instagramThreadKey
 import com.messengerviewer.instagram.instagramLatestByParticipant
 import com.messengerviewer.instagram.resolveInstagramChatOwner
+import com.messengerviewer.instagram.openInstagramArchiveLink
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -459,12 +460,13 @@ class MainActivity : AppCompatActivity() {
     internal fun showInstagramReel(message: Message) {
         val link = message.shareLink
         if (com.messengerviewer.instagram.ReelPlayerActivity.canPlay(link)) {
-            com.messengerviewer.instagram.ReelPlayerActivity.open(this, link!!)
+            com.messengerviewer.instagram.ReelPlayerActivity.open(this, message,
+                viewModel.instagramSharedMedia.pages(null, newestFirst = true))
         } else if ((binding.viewPager.adapter?.itemCount ?: 0) > 6) {
             viewModel.requestInstagramReel(message)
             binding.viewPager.setCurrentItem(6, false)
         } else {
-            message.shareLink?.let { com.messengerviewer.instagram.ReelPlayerActivity.open(this, it) }
+            message.shareLink?.let { openInstagramArchiveLink(it) }
         }
     }
 

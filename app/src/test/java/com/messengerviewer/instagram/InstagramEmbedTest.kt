@@ -35,6 +35,12 @@ class InstagramEmbedTest {
         assertTrue(InstagramEmbed.isAllowedHost("m.facebook.com"))
     }
 
+    @Test fun postOrReel() {
+        assertTrue(InstagramEmbed.isPost("https://www.instagram.com/p/Abc/"))
+        assertFalse(InstagramEmbed.isPost("https://www.instagram.com/reel/Abc/"))
+        assertFalse(InstagramEmbed.isPost(null))
+    }
+
     @Test fun signInPages() {
         assertTrue(InstagramEmbed.isSignInPath("/accounts/login/"))
         assertTrue(InstagramEmbed.isSignInPath("/challenge/123/"))

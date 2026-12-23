@@ -31,6 +31,9 @@
     <string name="instagram_reel_open">Open in Instagram</string>
     <string name="instagram_reel_play_here">Play here</string>
     <string name="instagram_reel_player_close">Close</string>
+    <string name="instagram_reel_previous">Previous reel</string>
+    <string name="instagram_reel_next">Next reel</string>
+    <string name="instagram_reel_player_position">%1$d of %2$d</string>
     <string name="instagram_reel_sign_in_note">Instagram asks you to sign in once before reels play inside apps. You sign in here, not in a browser, and stay signed in only in this app. The reel opens again after you sign in.</string>
     <string name="instagram_reel_open_failed">Couldn’t open the link</string>
     <string name="instagram_reel_show_in_chat">Show in chat</string>

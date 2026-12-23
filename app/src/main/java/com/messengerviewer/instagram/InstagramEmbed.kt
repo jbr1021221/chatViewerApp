@@ -10,6 +10,9 @@ internal object InstagramEmbed {
         return "https://www.instagram.com/$type/${match.groupValues[2]}/embed/"
     }
 
+    /** True for a photo or carousel post link (/p/), as opposed to a reel or video. */
+    fun isPost(link: String?): Boolean = embedUrl(link)?.contains("/p/") == true
+
     /** Pages the player may load itself; anything else is opened outside it. */
     fun isAllowedHost(host: String?): Boolean {
         val h = host?.lowercase() ?: return false

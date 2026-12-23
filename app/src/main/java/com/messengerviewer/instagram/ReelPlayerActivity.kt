@@ -5,8 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.format.DateUtils
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -29,40 +33,60 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import com.messengerviewer.BuildConfig
+import com.messengerviewer.Message
 import com.messengerviewer.R
+import kotlin.math.abs
 
 /**
- * Plays one shared post or reel from Instagram's public embed page, inside the app.
+ * Plays shared posts and reels from Instagram's public embed pages, inside the app.
+ * Swipe up or down (or use the arrows) to move through every reel shared in the chat.
  * Only builds made with -PonlineReels open it; the others keep opening Instagram.
  */
 class ReelPlayerActivity : AppCompatActivity() {
     private lateinit var web: WebView
+    private lateinit var links: Array<String>
+    private lateinit var senders: Array<String>
+    private lateinit var times: LongArray
+    private var index = 0
     private var fullScreen: View? = null
-    private var wasSigningIn = false
     private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var wasSigningIn = false
+    private lateinit var title: TextView
+    private lateinit var info: TextView
+    private lateinit var previous: ImageButton
+    private lateinit var next: ImageButton
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val link = intent.getStringExtra(EXTRA_LINK)
-        val embed = InstagramEmbed.embedUrl(link)
-        if (!BuildConfig.ONLINE_REELS || link == null || embed == null) {
-            link?.let(::openInstagramArchiveLink)
+        val allLinks = intent.getStringArrayExtra(EXTRA_LINKS).orEmpty()
+        val allSenders = intent.getStringArrayExtra(EXTRA_SENDERS).orEmpty()
+        val allTimes = intent.getLongArrayExtra(EXTRA_TIMES) ?: LongArray(0)
+        val kept = allLinks.indices.filter { InstagramEmbed.embedUrl(allLinks[it]) != null }
+        links = kept.map { allLinks[it] }.toTypedArray()
+        senders = kept.map { allSenders.getOrNull(it).orEmpty() }.toTypedArray()
+        times = kept.map { allTimes.getOrNull(it) ?: 0L }.toLongArray()
+        if (!BuildConfig.ONLINE_REELS || links.isEmpty()) {
+            allLinks.firstOrNull()?.let(::openInstagramArchiveLink)
             finish()
             return
         }
+        index = (savedInstanceState?.getInt(STATE_INDEX) ?: intent.getIntExtra(EXTRA_START, 0))
+            .coerceIn(0, links.lastIndex)
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
         val dp = resources.displayMetrics.density
+        fun px(v: Int) = (v * dp).toInt()
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = (56 * dp).toInt()
+            minimumHeight = px(56)
         }
         val close = ImageButton(this).apply {
             setImageResource(R.drawable.chat_close)
@@ -71,8 +95,7 @@ class ReelPlayerActivity : AppCompatActivity() {
             contentDescription = getString(R.string.instagram_reel_player_close)
             setOnClickListener { finish() }
         }
-        val title = TextView(this).apply {
-            text = getString(intent.getIntExtra(EXTRA_TITLE, R.string.instagram_reel_title))
+        title = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 18f
             maxLines = 1
@@ -80,9 +103,9 @@ class ReelPlayerActivity : AppCompatActivity() {
         val open = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             setText(R.string.instagram_reel_open)
             setTextColor(Color.WHITE)
-            setOnClickListener { openInstagramArchiveLink(link) }
+            setOnClickListener { openInstagramArchiveLink(links[index]) }
         }
-        bar.addView(close, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()))
+        bar.addView(close, LinearLayout.LayoutParams(px(48), px(48)))
         bar.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(open)
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -93,14 +116,50 @@ class ReelPlayerActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(38, 38, 38))
             textSize = 14f
-            setPadding((16 * dp).toInt(), (10 * dp).toInt(), (16 * dp).toInt(), (10 * dp).toInt())
+            setPadding(px(16), px(10), px(16), px(10))
             isVisible = false
         }
         web = WebView(this).apply { setBackgroundColor(Color.BLACK) }
+        val stage = FrameLayout(this)
+        stage.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        // Who shared it and when, plus the position, over the bottom of the player.
+        info = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(px(12), px(6), px(12), px(6))
+            background = GradientDrawable().apply {
+                cornerRadius = 16 * dp
+                setColor(Color.argb(170, 0, 0, 0))
+            }
+            maxLines = 2
+        }
+        stage.addView(info, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.START).apply { setMargins(px(12), 0, px(72), px(12)) })
+        fun arrow(icon: Int, description: Int, step: Int) = ImageButton(this).apply {
+            setImageResource(icon)
+            setColorFilter(Color.WHITE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(170, 0, 0, 0))
+            }
+            contentDescription = getString(description)
+            setOnClickListener { move(step) }
+        }
+        previous = arrow(R.drawable.ic_archive_previous, R.string.instagram_reel_previous, -1)
+        next = arrow(R.drawable.ic_archive_next, R.string.instagram_reel_next, 1)
+        val arrows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(previous, LinearLayout.LayoutParams(px(44), px(44)).apply { bottomMargin = px(10) })
+            addView(next, LinearLayout.LayoutParams(px(44), px(44)))
+        }
+        stage.addView(arrows, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(12), px(12)) })
+
         column.addView(bar)
+        column.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(4)))
         column.addView(signInNote)
-        column.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (4 * dp).toInt()))
-        column.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        column.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(column)
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(column) { v, insets ->
@@ -118,6 +177,23 @@ class ReelPlayerActivity : AppCompatActivity() {
             setSupportMultipleWindows(false)
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+
+        // A quick vertical swipe changes reel once the page itself cannot scroll further that way.
+        val swipes = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (signInNote.isVisible || abs(vy) < 900 * dp || abs(vy) < abs(vx) * 2) return false
+                val start = e1 ?: return false
+                val dy = e2.y - start.y
+                if (abs(dy) < 60 * dp) return false
+                return when {
+                    dy < 0 && !web.canScrollVertically(1) -> move(1)
+                    dy > 0 && !web.canScrollVertically(-1) -> move(-1)
+                    else -> false
+                }
+            }
+        })
+        web.setOnTouchListener { _, event -> swipes.onTouchEvent(event); false }
+
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (InstagramEmbed.isAllowedHost(request.url.host) && request.url.scheme == "https") return false
@@ -135,13 +211,15 @@ class ReelPlayerActivity : AppCompatActivity() {
                 val path = url?.let(android.net.Uri::parse)?.path.orEmpty()
                 val signingIn = InstagramEmbed.isSignInPath(path)
                 signInNote.isVisible = signingIn
+                info.isVisible = !signingIn
+                arrows.isVisible = !signingIn && links.size > 1
                 when {
                     signingIn -> wasSigningIn = true
                     // Signed in: Instagram lands on its home page, so go back to the reel.
                     wasSigningIn && !path.contains("/embed") -> {
                         wasSigningIn = false
                         CookieManager.getInstance().flush()
-                        view.loadUrl(embed)
+                        show(index)
                     }
                 }
             }
@@ -174,19 +252,43 @@ class ReelPlayerActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                when {
-                    fullScreen != null -> web.webChromeClient?.onHideCustomView()
-                    web.canGoBack() -> web.goBack()
-                    else -> finish()
-                }
+                if (fullScreen != null) web.webChromeClient?.onHideCustomView() else finish()
             }
         })
-        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(embed)
+        show(index)
+    }
+
+    /** Moves [step] reels on; returns false at either end. */
+    private fun move(step: Int): Boolean {
+        val target = index + step
+        if (target !in links.indices) return false
+        web.animate().alpha(0f).setDuration(120).withEndAction {
+            show(target)
+            web.animate().alpha(1f).setDuration(180).start()
+        }.start()
+        return true
+    }
+
+    private fun show(position: Int) {
+        index = position
+        val link = links[index]
+        title.text = getString(if (InstagramEmbed.isPost(link)) R.string.instagram_post_title else R.string.instagram_reel_title)
+        val parts = mutableListOf(getString(R.string.instagram_reel_player_position, index + 1, links.size))
+        senders.getOrNull(index)?.takeIf(String::isNotBlank)?.let { parts += getString(R.string.instagram_reel_sender, it) }
+        times.getOrNull(index)?.takeIf { it > 0 }?.let {
+            parts += DateUtils.formatDateTime(this, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
+        }
+        info.text = parts.joinToString(" · ")
+        previous.isEnabled = index > 0
+        previous.alpha = if (index > 0) 1f else 0.35f
+        next.isEnabled = index < links.lastIndex
+        next.alpha = if (index < links.lastIndex) 1f else 0.35f
+        web.loadUrl(requireNotNull(InstagramEmbed.embedUrl(link)))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (::web.isInitialized) web.saveState(outState)
+        outState.putInt(STATE_INDEX, index)
     }
 
     override fun onPause() {
@@ -208,20 +310,34 @@ class ReelPlayerActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val EXTRA_LINK = "link"
-        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_LINKS = "links"
+        private const val EXTRA_SENDERS = "senders"
+        private const val EXTRA_TIMES = "times"
+        private const val EXTRA_START = "start"
+        private const val STATE_INDEX = "index"
 
         /** True when this build plays [link] in the app instead of opening Instagram. */
         fun canPlay(link: String?): Boolean = BuildConfig.ONLINE_REELS && InstagramEmbed.embedUrl(link) != null
 
-        /** Plays [link] in the app when possible, otherwise opens it in Instagram as before. */
-        fun open(context: Context, link: String, title: Int = R.string.instagram_reel_title) {
-            if (canPlay(link)) {
-                context.startActivity(Intent(context, ReelPlayerActivity::class.java)
-                    .putExtra(EXTRA_LINK, link).putExtra(EXTRA_TITLE, title))
-            } else {
+        /**
+         * Plays [start] in the app, with the other playable shares in [all] one swipe away.
+         * Falls back to opening the link in Instagram when this build cannot play it.
+         */
+        fun open(context: Context, start: Message, all: List<Message>) {
+            val link = start.shareLink ?: return
+            if (!canPlay(link)) {
                 context.openInstagramArchiveLink(link)
+                return
             }
+            val playable = all.filter { canPlay(it.shareLink) }.ifEmpty { listOf(start) }
+            val startIndex = playable.indexOfFirst { it === start }.takeIf { it >= 0 }
+                ?: playable.indexOfFirst { it.shareLink == link && it.effectiveTimestamp == start.effectiveTimestamp }
+                    .coerceAtLeast(0)
+            context.startActivity(Intent(context, ReelPlayerActivity::class.java)
+                .putExtra(EXTRA_LINKS, playable.map { it.shareLink.orEmpty() }.toTypedArray())
+                .putExtra(EXTRA_SENDERS, playable.map { it.effectiveSenderName }.toTypedArray())
+                .putExtra(EXTRA_TIMES, playable.map { it.effectiveTimestamp }.toLongArray())
+                .putExtra(EXTRA_START, startIndex))
         }
     }
 }

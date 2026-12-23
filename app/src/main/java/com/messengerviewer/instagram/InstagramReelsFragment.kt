@@ -280,7 +280,8 @@ internal class InstagramReelsFragment : Fragment(R.layout.fragment_instagram_ree
             val playable = ReelPlayerActivity.canPlay(url)
             reelOpen.setText(if (playable) R.string.instagram_reel_play_here else R.string.instagram_reel_open)
             reelOpen.setOnClickListener {
-                if (playable) ReelPlayerActivity.open(root.context, url, title) else openLink(url)
+                if (playable) ReelPlayerActivity.open(root.context, message, (bindingAdapter as Pages).messages)
+                else openLink(url)
             }
             reelPlay.setOnClickListener { reelOpen.performClick() }
             reelPlay.contentDescription = reelOpen.text
