@@ -8,6 +8,32 @@ import java.util.Locale
 
 enum class InstagramPreviewKind { TEXT, REEL, POST, STORY, PHOTO, VIDEO, AUDIO, ATTACHMENT, CALL }
 
+internal fun Message.hasInstagramShareCard(): Boolean =
+    !isUnsent && shareLink != null && shareKind in InstagramSharedMedia.filters
+
+internal fun instagramShareCaption(value: String?): String = value.orEmpty()
+    .lineSequence()
+    .map(String::trim)
+    .filter { it.isNotEmpty() && it != "." }
+    .joinToString("\n")
+
+internal fun Message.instagramShareFallbackTitle(): String = when {
+    shareKind == InstagramShareKind.REEL && shareLink?.contains("facebook.com", ignoreCase = true) == true -> "Facebook reel"
+    shareKind == InstagramShareKind.POST -> "Instagram post"
+    shareKind == InstagramShareKind.STORY -> "Instagram story"
+    else -> "Instagram reel"
+}
+
+internal class PendingInstagramReelRequest {
+    private var message: Message? = null
+
+    fun set(value: Message) {
+        message = value
+    }
+
+    fun consume(): Message? = message.also { message = null }
+}
+
 internal fun Message.instagramPreviewKind() = when {
     shareKind == InstagramShareKind.REEL -> InstagramPreviewKind.REEL
     shareKind == InstagramShareKind.POST -> InstagramPreviewKind.POST

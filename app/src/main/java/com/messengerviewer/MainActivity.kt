@@ -13,6 +13,7 @@ import com.messengerviewer.instagram.instagramDisplayTitle
 import com.messengerviewer.instagram.instagramThreadKey
 import com.messengerviewer.instagram.instagramLatestByParticipant
 import com.messengerviewer.instagram.resolveInstagramChatOwner
+import com.messengerviewer.instagram.openInstagramArchiveLink
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -449,6 +450,15 @@ class MainActivity : AppCompatActivity() {
     internal fun showInstagramMessage(message: Message) {
         binding.viewPager.setCurrentItem(0, false)
         viewModel.jumpToInstagramMessage(message)
+    }
+
+    internal fun showInstagramReel(message: Message) {
+        if ((binding.viewPager.adapter?.itemCount ?: 0) > 6) {
+            viewModel.requestInstagramReel(message)
+            binding.viewPager.setCurrentItem(6, false)
+        } else {
+            message.shareLink?.let(::openInstagramArchiveLink)
+        }
     }
 
     internal fun showDatePicker() {

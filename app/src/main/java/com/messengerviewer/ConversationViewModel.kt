@@ -12,6 +12,7 @@ import com.messengerviewer.instagram.InstagramArchiveDocuments
 import com.messengerviewer.instagram.InstagramSharedMedia
 import com.messengerviewer.instagram.InstagramMediaIndex
 import com.messengerviewer.instagram.instagramThreadKey
+import com.messengerviewer.instagram.PendingInstagramReelRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,6 +67,11 @@ class ConversationViewModel : ViewModel() {
     internal val exactJumpTarget: LiveData<Message?> = _exactJumpTarget
     internal var instagramSharedMedia = InstagramSharedMedia(emptyList())
         private set
+    private val pendingInstagramReel = PendingInstagramReelRequest()
+
+    internal fun requestInstagramReel(message: Message) = pendingInstagramReel.set(message)
+
+    internal fun consumeInstagramReelRequest(): Message? = pendingInstagramReel.consume()
 
     internal fun jumpToInstagramMessage(message: Message) {
         _exactJumpTarget.value = message

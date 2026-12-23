@@ -22,6 +22,9 @@ import com.bumptech.glide.Glide
 import android.view.Gravity
 import android.widget.FrameLayout
 import com.messengerviewer.unified.ChatPlatform
+import com.messengerviewer.instagram.hasInstagramShareCard
+import com.messengerviewer.instagram.instagramShareCaption
+import com.messengerviewer.instagram.instagramShareFallbackTitle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -142,6 +145,7 @@ class ChatAdapter(
 
             clearMedia()
             val deleted = msg.isUnsent || (!msg.hasMedia() && isUnsentNotice(msg.textContent, msg.effectiveSenderName))
+            val shareCard = viewModel.isInstagramArchive && !deleted && msg.hasInstagramShareCard()
             val bubbleStyle = style.forNotice(deleted)
             val callDuration = msg.callDurationSeconds.takeIf { viewModel.isInstagramArchive }
             val text = when {
@@ -153,10 +157,10 @@ class ChatAdapter(
             val messenger = chatPlatform == ChatPlatform.MESSENGER
             val emojiOnly = messenger && text != null && isStandaloneMessengerEmoji(text) &&
                 !msg.hasMedia() && msg.repliedTo == null
-            val archivedLink = if (!msg.isUnsent && msg.type.equals("link", ignoreCase = true)) {
+            val archivedLink = if (!shareCard && !msg.isUnsent && msg.type.equals("link", ignoreCase = true)) {
                 findArchivedLink(text)
             } else null
-            tvContent.visibility = if (archivedLink == null && (!text.isNullOrEmpty() || msg.type == "link")) View.VISIBLE else View.GONE
+            tvContent.visibility = if (!shareCard && archivedLink == null && (!text.isNullOrEmpty() || msg.type == "link")) View.VISIBLE else View.GONE
             tvContent.text = text.orEmpty().ifEmpty {
                 if (msg.type == "link" && archivedLink == null) ctx.getString(R.string.messenger_unavailable_link) else ""
             }
@@ -288,7 +292,11 @@ class ChatAdapter(
             }
 
             archivedLink?.let { addLinkCard(it, text.orEmpty(), item.isSent) }
-            if (viewModel.isInstagramArchive && msg.isAttachmentOmitted) {
+            if (shareCard) {
+                addInstagramShareCard(msg, item.isSent)
+                visualCount++
+            }
+            if (viewModel.isInstagramArchive && msg.isAttachmentOmitted && !shareCard) {
                 val caption = TextView(ctx).apply {
                     TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Stitch_LabelSm)
                     setText(R.string.instagram_attachment_omitted)
@@ -322,6 +330,100 @@ class ChatAdapter(
                 listOf(label, tvTime.text.toString()).filter(String::isNotEmpty).joinToString(", ")
                     .ifEmpty { null }
             } else null
+        }
+
+        private fun addInstagramShareCard(message: Message, sent: Boolean) {
+            val ctx = itemView.context
+            val width = minOf(dp(240), (ctx.resources.displayMetrics.widthPixels * .62f).roundToInt())
+            val height = (width * 1.55f).roundToInt()
+            val caption = instagramShareCaption(message.shareText)
+            val owner = message.shareOwner.orEmpty().trim().trimStart('@')
+            val title = if (owner.isNotBlank()) "@$owner" else message.instagramShareFallbackTitle()
+
+            val card = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(width, height)
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0xFF392A50.toInt(), 0xFF111015.toInt())).apply {
+                    cornerRadius = dp(16).toFloat()
+                }
+                clipToOutline = true
+                contentDescription = listOf(title, caption.take(80)).filter(String::isNotBlank).joinToString(", ")
+                setOnClickListener { (ctx as? MainActivity)?.showInstagramReel(message) }
+                setOnLongClickListener { bubbleContainer.performLongClick() }
+            }
+
+            val top = LinearLayout(ctx).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(12), dp(12), 0)
+            }
+            top.addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_instagram_archive_person)
+            }, LinearLayout.LayoutParams(dp(26), dp(26)))
+            top.addView(TextView(ctx).apply {
+                text = title
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+            card.addView(top, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+
+            card.addView(ImageView(ctx).apply {
+                setImageResource(if (message.shareKind == com.messengerviewer.instagram.InstagramShareKind.POST)
+                    R.drawable.ic_photo else R.drawable.ic_instagram_reel_play)
+                imageTintList = ColorStateList.valueOf(Color.WHITE)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }, FrameLayout.LayoutParams(dp(62), dp(62), Gravity.CENTER))
+
+            if (caption.isNotBlank()) {
+                card.addView(TextView(ctx).apply {
+                    text = caption
+                    setTextColor(Color.WHITE)
+                    textSize = 13f
+                    maxLines = 4
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(12), dp(26), dp(12), dp(12))
+                    background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(Color.TRANSPARENT, 0xD9000000.toInt()))
+                }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            }
+
+            fun decorativeIcon(drawable: Int) = ImageView(ctx).apply {
+                setImageResource(drawable)
+                imageTintList = ColorStateList.valueOf(Color.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(0xFF77737C.toInt())
+                }
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val actions = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(decorativeIcon(R.drawable.chat_send), LinearLayout.LayoutParams(dp(36), dp(36)))
+                addView(decorativeIcon(R.drawable.ic_instagram_remix), LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    topMargin = dp(8)
+                })
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+            }
+            val actionParams = LinearLayout.LayoutParams(dp(36), -2)
+            val cardParams = LinearLayout.LayoutParams(width, height)
+            if (sent) {
+                actionParams.marginEnd = dp(8)
+                row.addView(actions, actionParams)
+                row.addView(card, cardParams)
+            } else {
+                actionParams.marginStart = dp(8)
+                row.addView(card, cardParams)
+                row.addView(actions, actionParams)
+            }
+            mediaContainer.addView(row)
         }
 
         private fun addVisual(resolved: String?, video: Boolean, thumbnailUri: String?) {

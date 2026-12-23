@@ -40,6 +40,7 @@ internal class InstagramReelsFragment : Fragment(R.layout.fragment_instagram_ree
     private var filterIndex = 0
     private var newestFirst = true
     private var position = 0
+    private var consumePending: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +87,26 @@ internal class InstagramReelsFragment : Fragment(R.layout.fragment_instagram_ree
             binding.reelsPosition.isVisible = adapter.itemCount > 0
             binding.reelsSort.setText(if (newestFirst) R.string.instagram_reel_newest else R.string.instagram_reel_oldest)
             updatePosition()
+        }
+
+
+        consumePending = {
+            viewModel.consumeInstagramReelRequest()?.let { requested ->
+                filterIndex = 0
+                newestFirst = true
+                adapter.messages = viewModel.instagramSharedMedia.pages(null, newestFirst)
+                val target = adapter.messages.indexOfFirst { it === requested || it == requested }
+                adapter.notifyDataSetChanged()
+                if (target >= 0) {
+                    binding.reelsPager.setCurrentItem(target, false)
+                    position = target
+                    binding.reelsFilters.check(binding.reelsFilters.getChildAt(0).id)
+                    binding.reelsEmpty.isVisible = false
+                    binding.reelsPosition.isVisible = true
+                    binding.reelsSort.setText(R.string.instagram_reel_newest)
+                    updatePosition()
+                }
+            }
         }
 
         binding.reelsPager.orientation = ViewPager2.ORIENTATION_VERTICAL
@@ -140,6 +161,17 @@ internal class InstagramReelsFragment : Fragment(R.layout.fragment_instagram_ree
         viewModel.starredTimestamps.observe(viewLifecycleOwner) {
             if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount, STAR_CHANGED)
         }
+        consumePending?.invoke()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        consumePending?.invoke()
+    }
+
+    override fun onDestroyView() {
+        consumePending = null
+        super.onDestroyView()
     }
 
     private fun pickPosition(count: Int, onPicked: (Int) -> Unit) {

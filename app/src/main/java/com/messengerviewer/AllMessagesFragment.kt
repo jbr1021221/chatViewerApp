@@ -219,6 +219,9 @@ class AllMessagesFragment : Fragment() {
         val filtered = if (query.isEmpty()) messages
         else messages.filter {
             it.textContent?.contains(query, ignoreCase = true) == true ||
+                    it.shareText?.contains(query, ignoreCase = true) == true ||
+                    it.shareOwner?.contains(query, ignoreCase = true) == true ||
+                    it.shareLink?.contains(query, ignoreCase = true) == true ||
                     it.effectiveSenderName.contains(query, ignoreCase = true)
         }
         
