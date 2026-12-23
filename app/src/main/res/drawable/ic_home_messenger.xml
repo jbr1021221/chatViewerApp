@@ -1,15 +1,20 @@
+<!-- Generic drawn Messenger-style source mark (no logo file). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <path android:pathData="M24,4C12.95,4 4,12.28 4,22.5c0,5.82 2.91,11.01 7.46,14.4L10,44l7.19,-3.95C19.33,40.67 21.62,41 24,41c11.05,0 20,-8.28 20,-18.5S35.05,4 24,4z">
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M24,3C12.17,3 3,11.67 3,23.37c0,6.12 2.51,11.41 6.6,15.06c0.34,0.31 0.55,0.73 0.56,1.19l0.11,3.73c0.04,1.19 1.27,1.96 2.36,1.48l4.16,-1.84c0.35,-0.16 0.75,-0.18 1.12,-0.08C19.82,43.45 21.87,43.73 24,43.73c11.83,0 21,-8.67 21,-20.36S35.83,3 24,3z">
         <aapt:attr name="android:fillColor">
-            <gradient android:startX="7" android:startY="7" android:endX="42" android:endY="42"
-                android:type="linear" android:startColor="#FF0A7CFF" android:endColor="#FFA334FA" />
+            <gradient android:type="radial" android:centerX="10" android:centerY="45"
+                android:gradientRadius="48">
+                <item android:offset="0" android:color="#FF0099FF" />
+                <item android:offset="0.6" android:color="#FFA033FF" />
+                <item android:offset="0.9" android:color="#FFFF5280" />
+                <item android:offset="1" android:color="#FFFF7061" />
+            </gradient>
         </aapt:attr>
     </path>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M13.2,28.7L21.2,20.2l5.2,4.1 8.4,-8.8 -8,12.2 -5.3,-4.1z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12.8,29.6L19.9,20.4L26.3,25.4L35.2,16.4" />
 </vector>
