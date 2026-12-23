@@ -1,5 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@color/stitch_wa_missed_red"
-        android:pathData="M3,4h7v2H6.41L12,11.59l6.29,-6.3 1.42,1.42L12,14.41 5,7.41V11H3zM2,19c0,-1.1 4.5,-3 10,-3s10,1.9 10,3v2h-5v-2.4c-3.28,-0.8 -6.72,-0.8 -10,0V21H2z" />
-</vector>

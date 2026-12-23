@@ -1,6 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/chat_msg_on_surface"
-        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M6 4Q12 0 18 4M3 11C3 2 21 2 21 11V13M6 17C7 15 6 12 6 11C6 5 18 5 18 11Q18 16 21 17M8 20Q9 18 9 11C9 8 15 8 15 11Q15 18 18 20M12 12Q12 18 14 22" />
-</vector>

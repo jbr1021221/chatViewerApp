@@ -1,1 +1,10 @@
 design/stitch/
+build/
+app/build/
+.gradle/
+.idea/
+local.properties
+*.apk
+*.jks
+*.keystore
+design/reference/

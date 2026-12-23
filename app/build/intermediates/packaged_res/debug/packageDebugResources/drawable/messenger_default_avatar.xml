@@ -1,9 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="@dimen/chat_avatar" android:height="@dimen/chat_avatar"
-    android:viewportWidth="40" android:viewportHeight="40">
-    <path android:fillColor="#E4E6EB"
-        android:pathData="M20,0a20,20 0,1 1,0,40a20,20 0,1 1,0,-40" />
-    <path android:fillColor="#A8AFBB"
-        android:pathData="M20,6.5C15.4,6.5 12.5,10.1 12.5,14.7C12.5,19.4 15.5,23 20,23C24.5,23 27.5,19.4 27.5,14.7C27.5,10.1 24.6,6.5 20,6.5Z
-            M5,33.23C7.6,27.8 13.4,25 20,25C26.6,25 32.4,27.8 35,33.23A20,20 0,0 1,5,33.23Z" />
-</vector>
