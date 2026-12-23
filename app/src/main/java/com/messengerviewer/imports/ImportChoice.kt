@@ -118,6 +118,34 @@ internal object ImportChoice {
         }
     }
 
+    /**
+     * Library imports: each ZIP becomes its own import, or all of them one import when they are parts
+     * of one download. Imports run one after another; [done] runs after the last one.
+     */
+    fun importZipsToLibrary(activity: AppCompatActivity, zips: List<Uri>, together: Boolean, done: () -> Unit) {
+        val label = activity.getString(R.string.library_title)
+        val groups = if (together) listOf(zips) else zips.map { listOf(it) }
+        fun next(index: Int) {
+            if (index >= groups.size) { done(); return }
+            val group = groups[index]
+            run(activity, group, { p -> ArchiveImporter(activity).importZips(group, label, p) }) { info ->
+                complete(activity, info)
+                // Start the next import after this one has fully finished and restored the screen.
+                activity.window.decorView.post { next(index + 1) }
+            }
+        }
+        next(0)
+    }
+
+    /** Library import of a folder (always copied: the library reads only its own copies). */
+    fun importFolderToLibrary(activity: AppCompatActivity, folder: Uri, done: () -> Unit) {
+        val label = activity.getString(R.string.library_title)
+        run(activity, listOf(folder), { p -> ArchiveImporter(activity).import(folder, label, p) }) { info ->
+            complete(activity, info)
+            done()
+        }
+    }
+
     private fun keepAccess(activity: AppCompatActivity, uri: Uri): Boolean = try {
         activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         true

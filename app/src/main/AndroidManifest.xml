@@ -58,6 +58,14 @@
         <activity android:name=".SettingsActivity"
             android:parentActivityName=".PlatformHomeActivity" />
 
+        <!-- Library of imported downloads, and the chat picker used by Unified Chat. -->
+        <activity android:name=".library.LibraryActivity"
+            android:exported="false"
+            android:parentActivityName=".PlatformHomeActivity" />
+        <activity android:name=".library.LibraryPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <!-- In-app folder browser (fallback for Huawei/Honor devices) -->
         <activity
             android:name=".InAppFolderPickerActivity"

@@ -90,7 +90,7 @@ class UnifiedChatViewModel(app: Application) : AndroidViewModel(app) {
                     launch(Dispatchers.IO) {
                         workers.withPermit {
                             val result = try {
-                                if (source.platform == ChatPlatform.INSTAGRAM) {
+                                if (source.isMetaThread) {
                                     val (rows, partial) = readUnifiedInstagram(application, source) { ensureActive() }
                                     SourceResult(index, rows, partial)
                                 } else {

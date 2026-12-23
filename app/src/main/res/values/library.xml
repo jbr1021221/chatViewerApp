@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Library</string>
+    <string name="library_open">Library · import all your downloads</string>
+    <string name="library_intro">Import every download here once: Messenger, Facebook, Instagram and WhatsApp, from all your accounts. Then make a person in Unified Chat and tick their chats from any platform and account.</string>
+    <string name="library_import_zips">Import ZIP files</string>
+    <string name="library_import_folder">Import a folder</string>
+    <string name="library_section_messenger">Messenger and Facebook</string>
+    <string name="library_section_instagram">Instagram</string>
+    <string name="library_section_whatsapp">WhatsApp</string>
+    <string name="library_section_unreadable">Cannot be read</string>
+    <string name="library_empty">Nothing imported yet.</string>
+    <string name="library_reading">Reading chats…</string>
+    <string name="library_row">%1$s\n%2$s · %3$d chats · %4$s</string>
+    <string name="library_owner">You: %1$s</string>
+    <string name="library_owner_unknown">You: not set</string>
+    <string name="library_html">Facebook or Instagram download in HTML format. Download it again and choose JSON.</string>
+    <string name="library_unknown">No chats found in this import.</string>
+    <string name="library_parts_title">Several ZIP files</string>
+    <string name="library_parts_message">Are these separate downloads (different accounts or chats), or parts of one download (part 1, part 2…)?</string>
+    <string name="library_parts_separate">Separate downloads</string>
+    <string name="library_parts_together">Parts of one download</string>
+    <string name="library_entry_title">%1$s</string>
+    <string name="library_set_owner">Which name is you in this account?</string>
+    <string name="library_owner_clear">Not set</string>
+    <string name="library_delete">Delete import</string>
+    <string name="library_choose_owner">Set which name is you</string>
+    <string name="library_pick_title">Choose chats</string>
+    <string name="library_search_hint">Search names</string>
+    <string name="library_add_none">Tick the chats with this person</string>
+    <plurals name="library_add">
+        <item quantity="one">Add %d chat</item>
+        <item quantity="other">Add %d chats</item>
+    </plurals>
+    <string name="library_tab">%1$s (%2$d)</string>
+    <string name="library_detail">%1$s · %2$s · %3$s</string>
+    <string name="library_detail_dates">%1$s – %2$s</string>
+    <plurals name="library_messages">
+        <item quantity="one">%s message</item>
+        <item quantity="other">%s messages</item>
+    </plurals>
+    <string name="library_already_added">Already added</string>
+    <string name="library_no_chats">No chats here. Import downloads in the Library first.</string>
+    <string name="library_no_match">No chats match this search.</string>
+    <string name="library_section_requests">requests</string>
+    <string name="library_section_archived">archived</string>
+    <string name="library_from">From library</string>
+</resources>

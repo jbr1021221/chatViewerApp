@@ -103,6 +103,11 @@
         </LinearLayout>
     </ScrollView>
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLibrary" style="@style/ArchiveSecondary"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp"
+        app:iconGravity="textStart" app:icon="@drawable/ic_folder" android:text="@string/library_open" />
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCombineChats" style="@style/ArchiveAction"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="16dp"
         app:iconGravity="textStart" app:icon="@drawable/archive_layers" android:text="@string/combine_chats_action" />

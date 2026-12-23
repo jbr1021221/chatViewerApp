@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/chat_msg_surface">
+    <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar" style="@style/ArchiveToolbar" />
+    <EditText android:id="@+id/pickerSearch" android:layout_width="match_parent"
+        android:layout_height="48dp" android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp"
+        android:background="@drawable/chat_input_pill" android:paddingHorizontal="16dp"
+        android:hint="@string/library_search_hint" android:inputType="textPersonName"
+        android:imeOptions="actionSearch" android:singleLine="true"
+        android:textColor="@color/chat_msg_on_surface" android:textColorHint="@color/chat_msg_on_surface_muted" />
+    <com.google.android.material.tabs.TabLayout android:id="@+id/pickerTabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/chat_msg_surface" />
+    <TextView android:id="@+id/pickerEmpty" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="24dp" android:gravity="center"
+        android:textAppearance="@style/ArchiveNote" android:visibility="gone" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/pickerList"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/pickerAdd"
+        style="@style/ArchiveAction" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_margin="16dp" android:enabled="false"
+        android:text="@string/library_add_none" />
+</LinearLayout>

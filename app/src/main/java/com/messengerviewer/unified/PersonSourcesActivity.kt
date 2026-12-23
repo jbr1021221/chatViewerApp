@@ -3,6 +3,7 @@ package com.messengerviewer.unified
 import android.content.Intent
 import android.net.Uri
 import com.messengerviewer.imports.ImportChoice
+import com.messengerviewer.library.LibraryPickerActivity
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.widget.EditText
@@ -70,6 +71,25 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         }
     }
 
+    /** Chats ticked in the library become sources; the account's own name is used as "you". */
+    private val pickFromLibrary = registerForActivityResult(LibraryPickerActivity.Pick()) { picked ->
+        val unknownOwner = mutableListOf<UnifiedSource>()
+        picked.filter { pick -> sources.none { it.exportUri == pick.chat.exportUri } }.forEach { pick ->
+            val source = UnifiedSource(
+                id = UUID.randomUUID().toString(),
+                platform = pick.chat.platform,
+                exportUri = pick.chat.exportUri,
+                label = defaultLabel(pick.chat.platform),
+                chatFolderUri = pick.chat.chatFolderUri,
+                myName = pick.owner?.takeIf { owner -> pick.chat.participants.any { it.equals(owner, ignoreCase = true) } }
+            )
+            replace(source)
+            if (source.myName == null) unknownOwner += source
+        }
+        // Ask "which participant is you" only where the library could not tell.
+        unknownOwner.forEach(::chooseMe)
+    }
+
     private fun launchZip(platform: ChatPlatform, id: String?) {
         pendingSourceId = id
         pendingPlatform = platform
@@ -132,8 +152,11 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         binding.addSource.setOnClickListener {
             val platforms = listOf(ChatPlatform.MESSENGER, ChatPlatform.WHATSAPP, ChatPlatform.INSTAGRAM)
             MaterialAlertDialogBuilder(this).setTitle("Add source")
-                .setItems(arrayOf("Messenger JSON", "WhatsApp TXT", getString(R.string.instagram_archive_source))) { _, which ->
-                    selectExport(platforms[which])
+                .setItems(arrayOf(getString(R.string.library_from), "Messenger JSON", "WhatsApp TXT",
+                    getString(R.string.instagram_archive_source))) { _, which ->
+                    if (which == 0) pickFromLibrary.launch(LibraryPickerActivity.Pick.Request(
+                        binding.personName.text.toString().trim(), sources.map { it.exportUri }))
+                    else selectExport(platforms[which - 1])
                 }.show()
         }
         binding.save.setOnClickListener {

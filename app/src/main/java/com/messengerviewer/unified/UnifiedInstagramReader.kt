@@ -42,7 +42,7 @@ internal fun buildUnifiedInstagramRows(
         UnifiedMessage(
             id = ids.next(time.toString(), sender, text, raw, message.isUnsent),
             sourceId = source.id,
-            platform = ChatPlatform.INSTAGRAM,
+            platform = source.platform,
             timestamp = time,
             senderName = sender,
             isSent = me != null && sender.equals(me, ignoreCase = true),

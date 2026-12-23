@@ -44,7 +44,7 @@ internal fun Context.sourceFileName(uri: Uri): String {
 
 internal fun Context.sourceDisplayName(source: UnifiedSource): String {
     val uri = Uri.parse(source.exportUri)
-    if (source.platform != ChatPlatform.INSTAGRAM) return sourceFileName(uri)
+    if (!source.isMetaThread) return sourceFileName(uri)
     return runCatching {
         val id = if (DocumentsContract.isDocumentUri(this, uri)) DocumentsContract.getDocumentId(uri)
             else DocumentsContract.getTreeDocumentId(uri)
@@ -54,7 +54,7 @@ internal fun Context.sourceDisplayName(source: UnifiedSource): String {
 
 internal fun Context.inspectSource(source: UnifiedSource): UnifiedSourceSummary? {
     val uri = Uri.parse(source.exportUri)
-    if (source.platform == ChatPlatform.INSTAGRAM) {
+    if (source.isMetaThread) {
         val documents = InstagramArchiveDocuments(this)
         val result = documents.summary(documents.openThread(uri, source.label))
         val archive = result.archive ?: return null

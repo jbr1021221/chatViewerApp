@@ -40,6 +40,14 @@ data class UnifiedSource(
     val myName: String? = null
 )
 
+/**
+ * A chat stored as a Meta conversation folder (message_1.json…): every Instagram source, and
+ * Facebook Messenger chats from "Download your information" in JSON.
+ */
+internal val UnifiedSource.isMetaThread: Boolean
+    get() = platform == ChatPlatform.INSTAGRAM ||
+        (platform == ChatPlatform.MESSENGER && exportUri.contains("/tree/"))
+
 data class PersonProfile(
     val id: String = UUID.randomUUID().toString(),
     val displayName: String,
