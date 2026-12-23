@@ -282,6 +282,15 @@ internal object LibraryIndex {
         }
     }
 
+    /** The chat's title when [exportUri] points into the library; null for chats linked in place. */
+    fun titleFor(context: Context, exportUri: String): String? {
+        if (!exportUri.contains(ImportedArchives.authority(context))) return null
+        return ImportedArchives.list(context).firstNotNullOfOrNull { info ->
+            if (!exportUri.contains("/${info.id}%2F")) null
+            else runCatching { load(context, info).chats.firstOrNull { it.exportUri == exportUri }?.title }.getOrNull()
+        }
+    }
+
     /** All participants of an import, most frequent first: the choices for "which name is you". */
     fun people(entry: LibraryEntry): List<String> =
         entry.chats.flatMap { it.participants.distinct() }.groupingBy { it }.eachCount()

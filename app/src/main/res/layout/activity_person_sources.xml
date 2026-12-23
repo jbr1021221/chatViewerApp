@@ -24,8 +24,12 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" android:text="Sources"
+                android:layout_marginTop="20dp" android:text="@string/person_chats"
                 android:textAppearance="@style/ArchiveHeading" />
+
+            <TextView android:id="@+id/noChats" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:paddingVertical="8dp"
+                android:text="@string/person_no_chats" android:textAppearance="@style/ArchiveNote" />
 
             <LinearLayout android:id="@+id/sourceRows" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" />
@@ -36,19 +40,25 @@
 
             <com.google.android.material.button.MaterialButton android:id="@+id/addSource"
                 style="@style/ArchiveSecondary" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="Add source" />
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/person_add_chats" />
+
+            <com.google.android.material.button.MaterialButton android:id="@+id/addFromFile"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/person_add_from_file" />
 
             <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/removeDuplicates"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:text="Remove duplicates from overlapping exports" />
+                android:layout_marginTop="12dp" android:text="@string/person_hide_duplicates" />
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textAppearance="@style/ArchiveNote"
-                android:text="WhatsApp timestamps may have only minute precision. Identical quick messages may be hidden when this is on." />
+                android:text="@string/person_hide_duplicates_note" />
 
             <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/useDisplayName"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="Show display name for received messages" />
+                android:layout_marginTop="8dp" android:text="@string/person_show_name" />
 
             <com.google.android.material.button.MaterialButton android:id="@+id/save"
                 style="@style/ArchiveAction" android:layout_width="match_parent"

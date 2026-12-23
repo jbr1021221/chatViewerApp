@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="person_chats">Chats</string>
+    <string name="person_add_chats">Add chats</string>
+    <string name="person_add_from_file">Add from a file instead</string>
+    <string name="person_no_chats">No chats yet. Tap Add chats and tick this person\'s chats from your library.</string>
+    <string name="person_hide_duplicates">Hide duplicate messages</string>
+    <string name="person_hide_duplicates_note">Use when two downloads cover the same dates. Very quick identical messages may be hidden too.</string>
+    <string name="person_show_name">Show this person\'s name on their messages</string>
+    <string name="person_overlap">Some chats cover the same dates. If they are the same conversation, turn on Hide duplicate messages.</string>
+    <string name="person_row_you">You: %1$s</string>
+    <string name="person_reading">Reading…</string>
+    <string name="person_unavailable">Can\'t open this chat. Tap to fix.</string>
+    <string name="person_messages_dates">%1$s messages · %2$s – %3$s</string>
+    <string name="person_messages">%1$s messages</string>
+    <string name="person_action_me">Change which name is you</string>
+    <string name="person_action_rename">Rename</string>
+    <string name="person_action_remove">Remove from this person</string>
+    <string name="person_action_more">More options…</string>
+</resources>

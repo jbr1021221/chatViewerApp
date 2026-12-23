@@ -148,15 +148,17 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         supportActionBar?.title = if (profileId == null) "New person" else "Edit person"
         binding.personName.setText(profile.displayName)
         binding.removeDuplicates.isChecked = profile.removeDuplicates
+        binding.removeDuplicates.setOnCheckedChangeListener { _, _ -> render() }
         binding.useDisplayName.isChecked = profile.useDisplayNameForReceived
         binding.addSource.setOnClickListener {
+            pickFromLibrary.launch(LibraryPickerActivity.Pick.Request(
+                binding.personName.text.toString().trim(), sources.map { it.exportUri }))
+        }
+        binding.addFromFile.setOnClickListener {
             val platforms = listOf(ChatPlatform.MESSENGER, ChatPlatform.WHATSAPP, ChatPlatform.INSTAGRAM)
-            MaterialAlertDialogBuilder(this).setTitle("Add source")
-                .setItems(arrayOf(getString(R.string.library_from), "Messenger JSON", "WhatsApp TXT",
-                    getString(R.string.instagram_archive_source))) { _, which ->
-                    if (which == 0) pickFromLibrary.launch(LibraryPickerActivity.Pick.Request(
-                        binding.personName.text.toString().trim(), sources.map { it.exportUri }))
-                    else selectExport(platforms[which - 1])
+            MaterialAlertDialogBuilder(this).setTitle(R.string.person_add_from_file)
+                .setItems(arrayOf("Messenger JSON", "WhatsApp TXT", getString(R.string.instagram_archive_source))) { _, which ->
+                    selectExport(platforms[which])
                 }.show()
         }
         binding.save.setOnClickListener {
@@ -254,31 +256,40 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
 
     private suspend fun readDetails(source: UnifiedSource): Pair<String, UnifiedSourceSummary?> =
         summaryWorkers.withPermit { withContext(Dispatchers.IO) {
-            val name = sourceDisplayName(source)
+            val name = com.messengerviewer.library.LibraryIndex.titleFor(this@PersonSourcesActivity, source.exportUri)
+                ?: friendlyName(sourceDisplayName(source))
             val summary = try { inspectSource(source) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
             name to summary
         } }
 
+    /** A file name made readable: no "WhatsApp Chat with", extensions or trailing ids. */
+    private fun friendlyName(raw: String): String = raw
+        .removePrefix("WhatsApp Chat with ").removeSuffix(".txt").removeSuffix(".json")
+        .replace(Regex("_\\d{4,}$"), "").replace('_', ' ').trim().ifEmpty { raw }
+
     private fun render() {
         binding.sourceRows.removeAllViews()
+        binding.noChats.isVisible = sources.isEmpty()
+        val count = java.text.NumberFormat.getIntegerInstance()
         for (source in sources) {
             val description = details[source.id]
             val info = description?.second
             val status = when {
-                description == null -> "Reading export…"
-                info == null -> "Source unavailable"
-                info.first != null && info.last != null ->
-                    "${info.count} messages · ${displayDate(info.first)} to ${displayDate(info.last)}"
-                else -> "${info.count} messages"
+                description == null -> getString(R.string.person_reading)
+                info == null -> getString(R.string.person_unavailable)
+                info.first != null && info.last != null -> getString(R.string.person_messages_dates,
+                    count.format(info.count), displayDate(info.first), displayDate(info.last))
+                else -> getString(R.string.person_messages, count.format(info.count))
             }
             val row = MaterialButton(ContextThemeWrapper(this, R.style.ArchiveSecondary)).apply {
                 val unreadable = info?.unreadableParts?.takeIf { it > 0 }?.let { count ->
                     resources.getQuantityString(R.plurals.instagram_unreadable_parts, count, count)
                 }
-                text = listOf(source.label, description?.first, status, unreadable, source.myName?.let { "Me: $it" })
-                    .filterNotNull().joinToString("\n")
+                val who = listOfNotNull(source.label, source.myName?.let { getString(R.string.person_row_you, it) })
+                    .joinToString(" · ")
+                text = listOfNotNull(description?.first ?: source.label, who, status, unreadable).joinToString("\n")
                 isAllCaps = false
                 gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
                 setIconResource(source.platform.sourceIcon)
@@ -304,25 +315,33 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
                 if (start <= end) add("${sources[j].label} and ${sources[i].label}\nThese sources overlap from ${displayDate(start)} to ${displayDate(end)}.")
             }
         }
-        binding.overlap.isVisible = overlaps.isNotEmpty()
-        binding.overlap.text = overlaps.joinToString("\n\n")
+        binding.overlap.isVisible = overlaps.isNotEmpty() && !binding.removeDuplicates.isChecked
+        binding.overlap.setText(R.string.person_overlap)
     }
 
     private fun sourceActions(source: UnifiedSource) {
+        val simple = linkedMapOf<String, () -> Unit>(
+            getString(R.string.person_action_me) to { chooseMe(source) },
+            getString(R.string.person_action_rename) to { editLabel(source) },
+            getString(R.string.person_action_remove) to {
+                sources.removeAll { it.id == source.id }
+                details.remove(source.id)
+                render()
+            },
+            getString(R.string.person_action_more) to { moreActions(source) }
+        )
+        MaterialAlertDialogBuilder(this).setTitle(details[source.id]?.first ?: source.label)
+            .setItems(simple.keys.toTypedArray()) { _, index -> simple.values.elementAt(index).invoke() }.show()
+    }
+
+    private fun moreActions(source: UnifiedSource) {
         val actions = linkedMapOf<String, () -> Unit>(
-            "Edit label" to { editLabel(source) },
-            "Choose Me" to { chooseMe(source) },
             "Replace or relink export" to { selectExport(source.platform, source.id) },
             "Link media folder" to { selectFolder(source, true) },
             "Link chat folder" to { selectFolder(source, false) }
         )
         if (source.mediaFolderUri != null) actions["Unlink media folder"] = { replace(source.copy(mediaFolderUri = null)) }
         if (source.chatFolderUri != null) actions["Unlink chat folder"] = { replace(source.copy(chatFolderUri = null)) }
-        actions["Remove source"] = {
-            sources.removeAll { it.id == source.id }
-            details.remove(source.id)
-            render()
-        }
         MaterialAlertDialogBuilder(this).setTitle(source.label)
             .setItems(actions.keys.toTypedArray()) { _, index -> actions.values.elementAt(index).invoke() }.show()
     }
