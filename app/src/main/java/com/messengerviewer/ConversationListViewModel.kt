@@ -42,6 +42,8 @@ class ConversationListViewModel : ViewModel() {
     private val _folderUri = MutableLiveData<Uri>()
     val folderUri: LiveData<Uri> = _folderUri
 
+    internal val instagramAccountName = MutableLiveData<String?>(null)
+
     private var instagramLoad: Job? = null
     internal val instagramUnreadableParts = MutableLiveData<Map<InstagramSection, Int>>(emptyMap())
 
@@ -70,7 +72,11 @@ class ConversationListViewModel : ViewModel() {
                 lastTimestamp = preview?.timestamp ?: timestamp,
                 participantInitial = title.firstOrNull()?.toString() ?: "?",
                 instagramInferredOwner = inferredOwner,
-                isInstagramRequest = thread.section == InstagramSection.REQUESTS
+                isInstagramRequest = thread.section == InstagramSection.REQUESTS,
+                instagramUsername = com.messengerviewer.instagram.instagramUsername(thread.fallbackTitle),
+                instagramPreview = if (summary != null) summary.latest else prefix?.latest,
+                instagramPreviewFromOwner = selectedOwner != null &&
+                    selectedOwner == (if (summary != null) summary.latest else prefix?.latest)?.sender
             )
         }
     }
@@ -82,6 +88,7 @@ class ConversationListViewModel : ViewModel() {
         val oldOrder = if (sameFolder) _conversations.value.orEmpty().mapIndexed { index, row ->
             row.fileName to index
         }.toMap() else emptyMap()
+        if (!sameFolder) instagramAccountName.value = null
         if (oldOrder.isEmpty()) _state.value = ListLoadingState.LOADING
         _folderUri.value = folderUri
         val app = context.applicationContext
@@ -101,6 +108,7 @@ class ConversationListViewModel : ViewModel() {
                     work.sortedWith(compareBy<InstagramPreviewWork> { oldOrder[it.key] ?: Int.MAX_VALUE }
                         .thenByDescending { it.timestamp }) to owner
                 }
+                instagramAccountName.value = owner
                 val savedOwners = app.getSharedPreferences(INSTAGRAM_CHAT_OWNERS, Context.MODE_PRIVATE)
                 val rows = ordered.associateTo(linkedMapOf()) {
                     it.key to it.row(owner, savedOwners.getString(it.key, null))

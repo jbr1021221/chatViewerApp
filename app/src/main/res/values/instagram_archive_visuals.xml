@@ -1,0 +1,24 @@
+<resources>
+    <string name="instagram_account_menu">Account menu</string>
+    <string name="instagram_compose">Compose</string>
+    <string name="instagram_details_menu">Conversation details</string>
+    <string name="instagram_preview_reel">Sent a reel</string>
+    <string name="instagram_preview_reel_by">Sent a reel by %1$s</string>
+    <string name="instagram_preview_post">Sent a post</string>
+    <string name="instagram_preview_post_by">Sent a post by %1$s</string>
+    <string name="instagram_preview_story">Sent a story</string>
+    <string name="instagram_preview_photo">Sent a photo</string>
+    <string name="instagram_preview_video">Sent a video</string>
+    <string name="instagram_preview_audio">Sent a voice message</string>
+    <string name="instagram_preview_attachment">Sent an attachment</string>
+    <string name="instagram_preview_call">Call</string>
+    <string name="instagram_preview_you">You: %1$s</string>
+    <string name="instagram_preview_date">%1$s · %2$s</string>
+    <string name="instagram_archive_view_profile">View profile</string>
+    <string name="instagram_archive_today">Today</string>
+    <string name="instagram_archive_yesterday">Yesterday</string>
+    <string name="instagram_archive_message_hint">Message…</string>
+    <string name="instagram_archive_search_hint">Search messages…</string>
+    <string name="instagram_facebook_reel">Facebook reel</string>
+    <string name="instagram_share_gif">GIF</string>
+</resources>

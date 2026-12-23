@@ -26,7 +26,14 @@ internal data class InstagramConversation(
     val keptReactionNotices: Int
 )
 
-internal data class InstagramPreviewRow(val order: Int, val timestamp: Long, val text: String)
+data class InstagramPreviewRow(
+    val order: Int,
+    val timestamp: Long,
+    val text: String,
+    val sender: String,
+    val kind: InstagramPreviewKind,
+    val creator: String?
+)
 internal data class InstagramNoticePreview(val key: InstagramReactionKey, val row: InstagramPreviewRow)
 
 internal data class InstagramPartPreview(
@@ -45,7 +52,8 @@ internal data class InstagramSummary(
     val participants: List<String>,
     val firstTimestamp: Long?,
     val hiddenReactionNotices: Int,
-    val keptReactionNotices: Int
+    val keptReactionNotices: Int,
+    val latest: InstagramPreviewRow?
 )
 
 internal data class InstagramPrefix(val title: String?, val participants: List<String>, val latest: InstagramPreviewRow?)
@@ -142,7 +150,7 @@ internal fun readInstagramSummary(
     }
     val preview = ArchivePreview(title, initial, summaries.sumOf { it.count } - hidden,
         latest?.text ?: "...", latest?.timestamp ?: 0L)
-    return InstagramArchiveResult(InstagramSummary(preview, participants, first, hidden, kept), unreadable)
+    return InstagramArchiveResult(InstagramSummary(preview, participants, first, hidden, kept, latest), unreadable)
 }
 
 internal fun readInstagramPartPreview(part: InstagramArchivePart, checkActive: () -> Unit = {}): InstagramPartPreview? {
@@ -190,7 +198,7 @@ private fun Message.previewRow(order: Int) = InstagramPreviewRow(order, effectiv
     callDurationSeconds == 0L -> "Missed call"
     callDurationSeconds != null -> "Call"
     else -> "..."
-})
+}, effectiveSenderName, instagramPreviewKind(), shareOwner)
 
 private data class InstagramPartMetadata(val title: String?, val participants: List<String>)
 

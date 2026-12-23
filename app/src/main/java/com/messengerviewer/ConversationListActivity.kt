@@ -5,6 +5,18 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.graphics.Typeface
+import android.text.TextUtils
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.doOnLayout
+import com.messengerviewer.instagram.InstagramArchiveHeader
+import com.messengerviewer.instagram.InstagramPreviewKind
+import com.messengerviewer.instagram.InstagramPreviewRow
+import com.messengerviewer.instagram.archiveDp
+import com.messengerviewer.instagram.instagramArchiveDate
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -27,6 +39,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 internal const val EXTRA_INSTAGRAM_ARCHIVE = "instagram_archive"
+internal const val EXTRA_INSTAGRAM_USERNAME = "instagram_username"
 internal const val EXTRA_INSTAGRAM_INFERRED_OWNER = "instagram_inferred_owner"
 data class ConversationSummary(
     val name: String,
@@ -38,7 +51,10 @@ data class ConversationSummary(
     val lastTimestamp: Long,
     val participantInitial: String,
     val instagramInferredOwner: String? = null,
-    internal val isInstagramRequest: Boolean = false
+    internal val isInstagramRequest: Boolean = false,
+    internal val instagramUsername: String? = null,
+    internal val instagramPreview: InstagramPreviewRow? = null,
+    internal val instagramPreviewFromOwner: Boolean = false
 )
 
 class ConversationListActivity : AppCompatActivity() {
@@ -46,6 +62,7 @@ class ConversationListActivity : AppCompatActivity() {
     private lateinit var inbox: InboxStyle
     private lateinit var binding: ActivityConversationListBinding
     private val viewModel: ConversationListViewModel by viewModels()
+    private var instagramHeader: InstagramArchiveHeader? = null
     private lateinit var adapter: ConversationListAdapter
     private var isShowingArchived = false
     private var instagramSection = InstagramSection.INBOX
@@ -70,14 +87,14 @@ class ConversationListActivity : AppCompatActivity() {
         setContentView(binding.root)
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!instagram)
         isShowingArchived = savedInstanceState?.getBoolean("show_archived") ?: false
         if (savedInstanceState?.getBoolean("show_instagram_requests") == true) {
             instagramSection = InstagramSection.REQUESTS
         }
         applyTheme()
 
-        adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick) { inbox }
+        adapter = ConversationListAdapter(::onConversationClick, ::onConversationLongClick, instagram) { inbox }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -105,6 +122,8 @@ class ConversationListActivity : AppCompatActivity() {
             binding.btnSettings.setText(R.string.instagram_add_folder)
             binding.btnSettings.setIconResource(R.drawable.ic_folder)
             binding.btnSettings.setOnClickListener { chooseInstagramFolder() }
+            binding.tvConversationCount.visibility = View.GONE
+            viewModel.instagramAccountName.observe(this) { updateListTitle() }
             viewModel.instagramUnreadableParts.observe(this) { updateInstagramWarning() }
         } else {
             binding.btnSettings.setOnClickListener { openSettings() }
@@ -144,6 +163,7 @@ class ConversationListActivity : AppCompatActivity() {
         intent.putExtra("display_name", summary.name)
         if (instagram) {
             intent.putExtra(EXTRA_INSTAGRAM_ARCHIVE, true)
+            intent.putExtra(EXTRA_INSTAGRAM_USERNAME, summary.instagramUsername)
             intent.putExtra(EXTRA_INSTAGRAM_INFERRED_OWNER, summary.instagramInferredOwner)
         }
         startActivity(intent)
@@ -195,13 +215,18 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (instagram) return false
+        populateListMenu(menu)
+        return true
+    }
+
+    private fun populateListMenu(menu: Menu) {
         menuInflater.inflate(R.menu.list_menu, menu)
         menu.findItem(R.id.action_instagram_folder).isVisible = instagram
         menu.findItem(R.id.action_instagram_requests).apply {
             isVisible = instagram && viewModel.state.value == ListLoadingState.SUCCESS
             setTitle(if (instagramSection == InstagramSection.REQUESTS) R.string.instagram_inbox else R.string.instagram_requests)
         }
-        return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
@@ -244,7 +269,19 @@ class ConversationListActivity : AppCompatActivity() {
         val title = if (instagram && instagramSection == InstagramSection.REQUESTS) {
             if (isShowingArchived) R.string.instagram_archived_requests else R.string.instagram_requests
         } else inbox.title(isShowingArchived)
-        supportActionBar?.setTitle(title)
+        if (!instagram) {
+            supportActionBar?.setTitle(title)
+            return
+        }
+        val header = instagramHeader ?: InstagramArchiveHeader(this, true, inbox.text, inbox.muted)
+            .also { instagramHeader = it }
+        val section = getString(title).takeIf { isShowingArchived || instagramSection == InstagramSection.REQUESTS }
+        header.show(binding.toolbar, viewModel.instagramAccountName.value ?: getString(R.string.chat_style_instagram), section) {
+            PopupMenu(this, it).apply {
+                populateListMenu(menu)
+                setOnMenuItemClickListener(::onOptionsItemSelected)
+            }.show()
+        }
     }
 
     private fun updateInstagramWarning() {
@@ -316,6 +353,7 @@ class ConversationListActivity : AppCompatActivity() {
 internal class ConversationListAdapter(
     private val onClick: (ConversationSummary) -> Unit,
     private val onLongClick: (ConversationSummary) -> Unit,
+    private val instagramArchive: Boolean = false,
     private val style: () -> InboxStyle
 ) : ListAdapter<ConversationSummary, ConversationListAdapter.VH>(DiffCB()) {
 
@@ -343,6 +381,49 @@ internal class ConversationListAdapter(
             itemView.setOnLongClickListener { onLongClick(s); true }
 
             style().row(itemView, tvAvatar, tvName, tvPreview, tvTime, s.messageCount)
+            if (instagramArchive) bindInstagramPreview(s)
+        }
+
+        private fun bindInstagramPreview(summary: ConversationSummary) {
+            val context = itemView.context
+            tvAvatar.text = null
+            tvAvatar.layoutParams = tvAvatar.layoutParams.apply {
+                width = context.archiveDp(56)
+                height = width
+            }
+            tvAvatar.setBackgroundResource(R.drawable.ic_instagram_archive_person)
+            tvName.typeface = Typeface.DEFAULT
+            tvName.textSize = 16f
+            tvTime.visibility = View.GONE
+            val latest = summary.instagramPreview
+            val creator = latest?.creator?.trim().orEmpty()
+            val resource = when (latest?.kind) {
+                InstagramPreviewKind.REEL -> if (creator.isBlank()) R.string.instagram_preview_reel else R.string.instagram_preview_reel_by
+                InstagramPreviewKind.POST -> if (creator.isBlank()) R.string.instagram_preview_post else R.string.instagram_preview_post_by
+                InstagramPreviewKind.STORY -> R.string.instagram_preview_story
+                InstagramPreviewKind.PHOTO -> R.string.instagram_preview_photo
+                InstagramPreviewKind.VIDEO -> R.string.instagram_preview_video
+                InstagramPreviewKind.AUDIO -> R.string.instagram_preview_audio
+                InstagramPreviewKind.ATTACHMENT -> R.string.instagram_preview_attachment
+                InstagramPreviewKind.CALL -> R.string.instagram_preview_call
+                else -> null
+            }
+            val preview = resource?.let { context.getString(it, creator) } ?: summary.lastMessage
+            val text = if (summary.instagramPreviewFromOwner) context.getString(R.string.instagram_preview_you, preview) else preview
+            val oneLine = text.lineSequence().joinToString(" ")
+            val zone = ZoneId.systemDefault()
+            val date = summary.lastTimestamp.takeIf { it > 0 }?.let {
+                instagramArchiveDate(Instant.ofEpochMilli(it).atZone(zone), LocalDate.now(zone), Locale.getDefault(), false)
+            }
+            val full = date?.let { context.getString(R.string.instagram_preview_date, oneLine, it) } ?: oneLine
+            tvPreview.text = full
+            tvPreview.doOnLayout {
+                if (tvPreview.text.toString() != full || date == null) return@doOnLayout
+                val suffix = context.getString(R.string.instagram_preview_date, "", date)
+                val width = (tvPreview.width - tvPreview.paint.measureText(suffix)).coerceAtLeast(0f)
+                tvPreview.text = TextUtils.ellipsize(oneLine, tvPreview.paint, width, TextUtils.TruncateAt.END).toString() + suffix
+            }
+            itemView.contentDescription = "${summary.name}, $full"
         }
     }
 
