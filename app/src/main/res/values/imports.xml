@@ -28,4 +28,14 @@
     <string name="import_source_instagram">Instagram</string>
     <string name="import_source_unified">Unified Chat</string>
     <string name="import_source_media">Media folder</string>
+    <string name="import_source_title">Add archive</string>
+    <string name="import_source_zip">Import ZIP file(s)</string>
+    <string name="import_source_folder">Choose folder</string>
+    <string name="import_source_file">Choose export file</string>
+    <string name="import_progress_unzip">Unpacking · %1$d files\n%2$s of %3$s\n\nKeep the app open until this finishes.</string>
+    <string name="import_progress_part">ZIP part %1$d of %2$d</string>
+    <string name="import_failed_zip">This ZIP file is damaged, incomplete or not a ZIP. If it came in several parts, choose all parts together. Nothing was imported.</string>
+    <string name="import_zip_nothing_found">No %1$s chats were found in this ZIP. Nothing was kept.</string>
+    <string name="import_zip_no_export">No %1$s export file was found in this ZIP. Nothing was kept.</string>
+    <string name="import_zip_choose_export">Choose the chat to use</string>
 </resources>

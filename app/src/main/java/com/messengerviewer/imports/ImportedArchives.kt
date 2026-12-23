@@ -62,6 +62,21 @@ internal object ImportedArchives {
             else DocumentsContract.buildTreeDocumentUri(authority(context), docId)
     }
 
+    /** Relative paths of every file in an import, below its top folder. */
+    fun files(context: Context, info: Info): List<String> {
+        val base = File(File(root(context), info.id), info.name)
+        return base.walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
+    }
+
+    /** A folder tree inside an import ("" for its top folder). */
+    fun folderUri(context: Context, info: Info, relative: String): Uri =
+        DocumentsContract.buildTreeDocumentUri(authority(context),
+            if (relative.isEmpty()) "${info.id}/${info.name}" else "${info.id}/${info.name}/$relative")
+
+    /** One file inside an import. */
+    fun documentUri(context: Context, info: Info, relative: String): Uri =
+        DocumentsContract.buildDocumentUri(authority(context), "${info.id}/${info.name}/$relative")
+
     fun delete(context: Context, info: Info) {
         File(root(context), info.id).deleteRecursively()
     }

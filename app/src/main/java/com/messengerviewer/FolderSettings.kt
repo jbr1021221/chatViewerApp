@@ -33,6 +33,27 @@ internal class FolderSettings(private val activity: SettingsActivity) {
     private val instagramPicker = treePicker(R.string.import_source_instagram) { folders.instagramTree = it }
     private val whatsappPicker = treePicker(R.string.import_source_whatsapp) { folders.addWhatsApp(it.toString(), isTree = true) }
     private val imports = activity.findViewById<TextView>(R.id.importedArchives)
+
+    private fun zipPicker(target: ImportChoice.ZipTarget, save: (Uri) -> Unit) =
+        activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { zips ->
+            ImportChoice.importZip(activity, zips, target) {
+                save(it)
+                updateLabels()
+            }
+        }
+
+    private val messengerZip = zipPicker(ImportChoice.ZipTarget.MESSENGER) { folders.messengerTree = it }
+    private val instagramZip = zipPicker(ImportChoice.ZipTarget.INSTAGRAM) { folders.instagramTree = it }
+    private val whatsappZip = zipPicker(ImportChoice.ZipTarget.WHATSAPP) { folders.addWhatsApp(it.toString(), isTree = true) }
+
+    private fun pick(folder: () -> Unit, zip: androidx.activity.result.ActivityResultLauncher<Array<String>>) =
+        ImportChoice.chooseSource(activity, R.string.import_source_folder, folder) {
+            try {
+                zip.launch(ImportChoice.ZIP_TYPES)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }
     private val pathPicker = activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -47,26 +68,32 @@ internal class FolderSettings(private val activity: SettingsActivity) {
     init {
         updateLabels()
         messenger.setOnClickListener {
-            try {
-                messengerPicker.launch(folders.messengerTree)
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
-            }
+            pick({
+                try {
+                    messengerPicker.launch(folders.messengerTree)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+                }
+            }, messengerZip)
         }
         instagram.setOnClickListener {
-            try {
-                instagramPicker.launch(folders.instagramTree)
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
-            }
+            pick({
+                try {
+                    instagramPicker.launch(folders.instagramTree)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+                }
+            }, instagramZip)
         }
         whatsapp.setOnClickListener {
-            // Package visibility can hide a working picker from resolveActivity.
-            try {
-                whatsappPicker.launch(null)
-            } catch (_: ActivityNotFoundException) {
-                pathPicker.launch(Intent(activity, InAppFolderPickerActivity::class.java))
-            }
+            pick({
+                // Package visibility can hide a working picker from resolveActivity.
+                try {
+                    whatsappPicker.launch(null)
+                } catch (_: ActivityNotFoundException) {
+                    pathPicker.launch(Intent(activity, InAppFolderPickerActivity::class.java))
+                }
+            }, whatsappZip)
         }
         activity.findViewById<TextView>(R.id.unifiedFolders).setOnClickListener { choosePerson() }
         imports.setOnClickListener { manageImports() }

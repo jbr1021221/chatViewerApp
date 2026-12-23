@@ -79,6 +79,14 @@ class ConversationListActivity : AppCompatActivity() {
         }
     }
 
+    private val instagramZipPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { zips ->
+        com.messengerviewer.imports.ImportChoice.importZip(this, zips,
+            com.messengerviewer.imports.ImportChoice.ZipTarget.INSTAGRAM) { tree ->
+            folders.instagramTree = tree
+            viewModel.loadInstagramFolder(this, tree)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityConversationListBinding.inflate(layoutInflater)
@@ -316,10 +324,18 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     private fun chooseInstagramFolder() {
-        try {
-            instagramFolderPicker.launch(folders.instagramTree)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+        com.messengerviewer.imports.ImportChoice.chooseSource(this, R.string.import_source_folder, {
+            try {
+                instagramFolderPicker.launch(folders.instagramTree)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }) {
+            try {
+                instagramZipPicker.launch(com.messengerviewer.imports.ImportChoice.ZIP_TYPES)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

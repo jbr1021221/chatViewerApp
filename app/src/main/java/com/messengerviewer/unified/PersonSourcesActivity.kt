@@ -53,14 +53,45 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         ImportChoice.ask(this, picked, getString(R.string.import_source_unified)) { acceptExport(it, id, platform) }
     }
 
-    private fun acceptExport(uri: Uri, id: String?, platform: ChatPlatform) {
+    private val pickZip = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { zips ->
+        val id = pendingSourceId
+        val platform = pendingPlatform
+        pendingSourceId = null
+        pendingPlatform = null
+        if (zips.isEmpty() || platform == null) return@registerForActivityResult
+        when (platform) {
+            ChatPlatform.INSTAGRAM -> ImportChoice.importZip(this, zips, ImportChoice.ZipTarget.INSTAGRAM) {
+                acceptExport(it, id, platform)
+            }
+            else -> ImportChoice.importZipExport(this, zips,
+                if (platform == ChatPlatform.MESSENGER) ".json" else ".txt") { export, folder ->
+                acceptExport(export, id, platform, folder)
+            }
+        }
+    }
+
+    private fun launchZip(platform: ChatPlatform, id: String?) {
+        pendingSourceId = id
+        pendingPlatform = platform
+        try {
+            pickZip.launch(ImportChoice.ZIP_TYPES)
+        } catch (_: android.content.ActivityNotFoundException) {
+            pendingSourceId = null
+            pendingPlatform = null
+            Toast.makeText(this, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun acceptExport(uri: Uri, id: String?, platform: ChatPlatform, chatFolder: Uri? = null) {
         val old = sources.firstOrNull { it.id == id }
-        val source = old?.copy(exportUri = uri.toString()) ?: UnifiedSource(
+        val picked = old?.copy(exportUri = uri.toString()) ?: UnifiedSource(
             id = UUID.randomUUID().toString(),
             platform = platform,
             exportUri = uri.toString(),
             label = defaultLabel(platform)
         )
+        // An export unpacked from a ZIP brings its own folder, so its media is found without asking.
+        val source = if (chatFolder != null) picked.copy(chatFolderUri = chatFolder.toString()) else picked
         refreshedSameExport = refreshedSameExport || old?.exportUri == source.exportUri
         details.remove(source.id)
         replace(source)
@@ -155,6 +186,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this).setTitle(R.string.instagram_select_conversation)
                 .setMessage(R.string.instagram_select_conversation_detail)
                 .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.import_source_zip) { _, _ -> launchZip(platform, id) }
                 .setPositiveButton(R.string.choose_archive_folder) { _, _ ->
                     pendingSourceId = id
                     pendingPlatform = platform
@@ -168,10 +200,12 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
                     }
                 }.show()
         } else {
-            pendingSourceId = id
-            pendingPlatform = platform
-            val type = if (platform == ChatPlatform.MESSENGER) "application/json" else "text/plain"
-            pickFile.launch(arrayOf(type, "application/octet-stream"))
+            ImportChoice.chooseSource(this, R.string.import_source_file, {
+                pendingSourceId = id
+                pendingPlatform = platform
+                val type = if (platform == ChatPlatform.MESSENGER) "application/json" else "text/plain"
+                pickFile.launch(arrayOf(type, "application/octet-stream"))
+            }) { launchZip(platform, id) }
         }
     }
 

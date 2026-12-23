@@ -15,10 +15,12 @@ import kotlin.coroutines.coroutineContext
 
 /** Copies a chosen folder (or one export file) into the app. A partial copy is never kept. */
 internal class ArchiveImporter(private val context: Context) {
-    data class Progress(val files: Int, val totalFiles: Int, val bytes: Long, val totalBytes: Long, val scanning: Boolean)
+    data class Progress(val files: Int, val totalFiles: Int, val bytes: Long, val totalBytes: Long, val scanning: Boolean,
+                        val unpacking: Boolean = false, val part: Int = 1, val parts: Int = 1)
 
     class NotEnoughSpace(val needed: Long, val free: Long) : IOException("Not enough space")
     class CopyFailed : IOException("A file did not copy completely")
+    class BadZip : IOException("The ZIP file is damaged, incomplete or not a ZIP")
 
     private data class Item(val uri: Uri, val path: String, val size: Long, val modified: Long)
 
@@ -81,6 +83,102 @@ internal class ArchiveImporter(private val context: Context) {
                 throw e
             }
         }
+
+    /**
+     * Unpacks one or more ZIP parts into a single import. Entries are checked by the ZIP reader
+     * (CRC) as they are read; unsafe paths and macOS junk are skipped.
+     */
+    suspend fun importZips(zips: List<Uri>, sourceLabel: String, onProgress: (Progress) -> Unit): ImportedArchives.Info =
+        withContext(Dispatchers.IO) {
+            ImportedArchives.clearStaging(context)
+            val name = ImportPaths.uniqueName(ZipPaths.importName(displayName(zips.first(), false)), emptySet())
+            val zipSizes = zips.map { sizeAndDate(it).first }
+            val totalZip = zipSizes.sum()
+            val unpacked = zips.map { uncompressedSize(it) }
+            val root = ImportedArchives.root(context)
+            val reserve = 64L * 1024 * 1024
+            // Exact when the ZIP's directory can be read; otherwise at least the ZIP's own size.
+            val needed = (if (unpacked.all { it != null }) unpacked.sumOf { it!! } else totalZip) + reserve
+            if (needed > root.usableSpace) throw NotEnoughSpace(needed, root.usableSpace)
+
+            val id = UUID.randomUUID().toString().substring(0, 8)
+            val staging = ImportedArchives.stagingDir(context, id)
+            val base = File(staging, name)
+            try {
+                base.mkdirs()
+                val paths = mutableSetOf<String>()
+                var written = 0L
+                var before = 0L
+                var lastReport = 0L
+                zips.forEachIndexed { part, uri ->
+                    val raw = context.contentResolver.openInputStream(uri) ?: throw BadZip()
+                    val counted = CountingStream(raw.buffered(256 * 1024))
+                    try {
+                        java.util.zip.ZipInputStream(counted).use { zip ->
+                            val buffer = ByteArray(256 * 1024)
+                            while (true) {
+                                val entry = zip.nextEntry ?: break
+                                coroutineContext.ensureActive()
+                                val path = ZipPaths.safeEntryPath(entry.name) ?: continue
+                                val target = File(base, path)
+                                if (entry.isDirectory) { target.mkdirs(); continue }
+                                if (root.usableSpace < reserve) throw NotEnoughSpace(needed, root.usableSpace)
+                                target.parentFile?.mkdirs()
+                                target.outputStream().use { out ->
+                                    while (true) {
+                                        val read = zip.read(buffer)
+                                        if (read < 0) break
+                                        out.write(buffer, 0, read)
+                                        written += read
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastReport > 150) {
+                                            coroutineContext.ensureActive()
+                                            lastReport = now
+                                            onProgress(Progress(paths.size, 0, before + counted.count, totalZip,
+                                                scanning = false, unpacking = true, part = part + 1, parts = zips.size))
+                                        }
+                                    }
+                                }
+                                if (entry.time > 0) target.setLastModified(entry.time)
+                                paths += path
+                            }
+                        }
+                    } catch (e: java.util.zip.ZipException) {
+                        throw BadZip()
+                    } catch (e: java.io.EOFException) {
+                        throw BadZip()
+                    }
+                    before += zipSizes[part].takeIf { it > 0 } ?: counted.count
+                }
+                if (paths.isEmpty()) throw BadZip()
+                onProgress(Progress(paths.size, paths.size, totalZip, totalZip, scanning = false,
+                    unpacking = true, part = zips.size, parts = zips.size))
+                val info = ImportedArchives.Info(id, name, sourceLabel, written, paths.size,
+                    System.currentTimeMillis(), isFile = false)
+                if (!ImportedArchives.commit(context, staging, info)) throw CopyFailed()
+                info
+            } catch (e: Throwable) {
+                staging.deleteRecursively()
+                throw e
+            }
+        }
+
+    /** Total unpacked size from the ZIP's central directory, when the provider gives a real file. */
+    private fun uncompressedSize(uri: Uri): Long? = runCatching {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+            java.util.zip.ZipFile(File("/proc/self/fd/${fd.fd}")).use { zip ->
+                zip.entries().asSequence().sumOf { it.size.coerceAtLeast(0) }
+            }
+        }
+    }.getOrNull()
+
+    private class CountingStream(input: java.io.InputStream) : java.io.FilterInputStream(input) {
+        var count = 0L
+            private set
+        override fun read(): Int = super.read().also { if (it >= 0) count++ }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) count += it }
+        override fun skip(n: Long): Long = super.skip(n).also { count += it }
+    }
 
     private suspend fun scan(folder: Uri, path: String, items: MutableList<Item>, dirs: MutableList<String>,
                              onProgress: (Progress) -> Unit) {

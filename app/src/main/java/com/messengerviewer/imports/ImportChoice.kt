@@ -15,25 +15,107 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.messengerviewer.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
  * After a folder or export file is picked: import a private copy into the app, or link the original
  * in place as before. Either way [onReady] receives the link the screen should save and read.
+ * ZIP files are always imported; the app then finds the right folder or export inside them.
  */
 internal object ImportChoice {
+    /** MIME types offered when picking ZIP parts. Some providers label ZIPs as generic binaries. */
+    val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream")
+
+    /** What a ZIP should be opened as once unpacked. */
+    enum class ZipTarget(val label: Int) {
+        MESSENGER(R.string.import_source_messenger),
+        WHATSAPP(R.string.import_source_whatsapp),
+        INSTAGRAM(R.string.import_source_instagram)
+    }
+
+    /** First step when adding a source: a folder (import or link) or ZIP file(s) (import). */
+    fun chooseSource(activity: AppCompatActivity, folderLabel: Int, folder: () -> Unit, zip: () -> Unit) {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.import_source_title)
+            .setItems(arrayOf(activity.getString(folderLabel), activity.getString(R.string.import_source_zip))) { _, which ->
+                if (which == 0) folder() else zip()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     fun ask(activity: AppCompatActivity, picked: Uri, sourceLabel: String, onReady: (Uri) -> Unit) {
         val isFolder = DocumentsContract.isTreeUri(picked)
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.import_choice_title)
             .setMessage(if (isFolder) R.string.import_choice_folder else R.string.import_choice_file)
-            .setPositiveButton(R.string.import_choice_import) { _, _ -> import(activity, picked, sourceLabel, onReady) }
+            .setPositiveButton(R.string.import_choice_import) { _, _ ->
+                run(activity, listOf(picked), { p -> ArchiveImporter(activity).import(picked, sourceLabel, p) }) { info ->
+                    complete(activity, info)
+                    onReady(ImportedArchives.uriFor(activity, info))
+                }
+            }
             .setNeutralButton(R.string.import_choice_link) { _, _ ->
                 if (keepAccess(activity, picked)) onReady(picked)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /** Imports ZIP parts as one archive, then hands over the folder that the [target]'s list reads. */
+    fun importZip(activity: AppCompatActivity, zips: List<Uri>, target: ZipTarget, onReady: (Uri) -> Unit) {
+        if (zips.isEmpty()) return
+        val label = activity.getString(target.label)
+        run(activity, zips, { p -> ArchiveImporter(activity).importZips(zips, label, p) }) { info ->
+            val files = withContext(Dispatchers.IO) { ImportedArchives.files(activity, info) }
+            val folder = when (target) {
+                ZipTarget.INSTAGRAM -> ""
+                ZipTarget.MESSENGER -> ZipPaths.bestFolder(files) { it.endsWith(".json", ignoreCase = true) }
+                ZipTarget.WHATSAPP -> ZipPaths.bestFolder(files) { it.endsWith(".txt", ignoreCase = true) }
+            }
+            if (folder == null) {
+                withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
+                failed(activity, activity.getString(R.string.import_zip_nothing_found, label))
+            } else {
+                complete(activity, info)
+                onReady(ImportedArchives.folderUri(activity, info, folder))
+            }
+        }
+    }
+
+    /**
+     * For a Unified person: imports ZIP parts, then picks the export file inside (asking when there
+     * are several) and hands over the file and its folder, so its media is found too.
+     */
+    fun importZipExport(activity: AppCompatActivity, zips: List<Uri>, extension: String,
+                        onReady: (export: Uri, folder: Uri) -> Unit) {
+        if (zips.isEmpty()) return
+        val label = activity.getString(R.string.import_source_unified)
+        run(activity, zips, { p -> ArchiveImporter(activity).importZips(zips, label, p) }) { info ->
+            val files = withContext(Dispatchers.IO) { ImportedArchives.files(activity, info) }
+            val exports = ZipPaths.matchingFiles(files) { it.endsWith(extension, ignoreCase = true) }
+            fun use(path: String) {
+                complete(activity, info)
+                onReady(ImportedArchives.documentUri(activity, info, path),
+                    ImportedArchives.folderUri(activity, info, path.substringBeforeLast('/', "")))
+            }
+            when (exports.size) {
+                0 -> {
+                    withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
+                    failed(activity, activity.getString(R.string.import_zip_no_export, extension))
+                }
+                1 -> use(exports.single())
+                else -> MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.import_zip_choose_export)
+                    .setItems(exports.toTypedArray()) { _, index -> use(exports[index]) }
+                    .setCancelable(false)
+                    .show()
+            }
+        }
     }
 
     private fun keepAccess(activity: AppCompatActivity, uri: Uri): Boolean = try {
@@ -44,11 +126,19 @@ internal object ImportChoice {
         false
     }
 
-    private fun import(activity: AppCompatActivity, picked: Uri, sourceLabel: String, onReady: (Uri) -> Unit) {
+    /** Runs one import with a progress dialog; the screen stays on and rotation waits until it ends. */
+    private fun run(
+        activity: AppCompatActivity,
+        sources: List<Uri>,
+        work: suspend ((ArchiveImporter.Progress) -> Unit) -> ImportedArchives.Info,
+        done: suspend (ImportedArchives.Info) -> Unit
+    ) {
         // Hold access for the whole copy, then hand it back: the app reads only its own copy afterwards.
-        val held = runCatching {
-            activity.contentResolver.takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }.isSuccess
+        val held = sources.filter {
+            runCatching {
+                activity.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
+        }
         val pad = (20 * activity.resources.displayMetrics.density).roundToInt()
         val status = TextView(activity).apply { setText(R.string.import_progress_scanning) }
         val bar = LinearProgressIndicator(activity).apply { isIndeterminate = true }
@@ -68,32 +158,47 @@ internal object ImportChoice {
         lateinit var dialog: androidx.appcompat.app.AlertDialog
         val job = activity.lifecycleScope.launch {
             try {
-                val info = ArchiveImporter(activity).import(picked, sourceLabel) { p ->
+                val info = work { p ->
                     activity.runOnUiThread {
-                        if (p.scanning) {
-                            status.text = activity.getString(R.string.import_progress_scan_count, p.files, size(p.bytes))
-                        } else {
-                            bar.isIndeterminate = false
-                            bar.progress = if (p.totalBytes > 0) (p.bytes * 100 / p.totalBytes).toInt() else 100
-                            status.text = activity.getString(R.string.import_progress_copy,
-                                p.files, p.totalFiles, size(p.bytes), size(p.totalBytes))
+                        when {
+                            p.scanning -> status.text =
+                                activity.getString(R.string.import_progress_scan_count, p.files, size(p.bytes))
+                            p.unpacking -> {
+                                bar.isIndeterminate = p.totalBytes <= 0
+                                if (p.totalBytes > 0) bar.progress = (p.bytes * 100 / p.totalBytes).toInt()
+                                val line = activity.getString(R.string.import_progress_unzip, p.files,
+                                    size(p.bytes), size(p.totalBytes))
+                                status.text = if (p.parts > 1)
+                                    activity.getString(R.string.import_progress_part, p.part, p.parts) + "\n" + line
+                                    else line
+                            }
+                            else -> {
+                                bar.isIndeterminate = false
+                                bar.progress = if (p.totalBytes > 0) (p.bytes * 100 / p.totalBytes).toInt() else 100
+                                status.text = activity.getString(R.string.import_progress_copy,
+                                    p.files, p.totalFiles, size(p.bytes), size(p.totalBytes))
+                            }
                         }
                     }
                 }
                 dialog.dismiss()
-                Toast.makeText(activity, activity.getString(R.string.import_done, size(info.bytes)), Toast.LENGTH_LONG).show()
-                onReady(ImportedArchives.uriFor(activity, info))
+                done(info)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ArchiveImporter.NotEnoughSpace) {
                 dialog.dismiss()
                 failed(activity, activity.getString(R.string.import_failed_space, size(e.needed), size(e.free)))
+            } catch (e: ArchiveImporter.BadZip) {
+                dialog.dismiss()
+                failed(activity, activity.getString(R.string.import_failed_zip))
             } catch (e: Exception) {
                 dialog.dismiss()
                 failed(activity, activity.getString(R.string.import_failed_copy))
             } finally {
-                if (held) runCatching {
-                    activity.contentResolver.releasePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                held.forEach {
+                    runCatching {
+                        activity.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
                 }
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 activity.requestedOrientation = orientation
@@ -105,6 +210,11 @@ internal object ImportChoice {
             .setCancelable(false)
             .setNegativeButton(android.R.string.cancel) { _, _ -> job.cancel() }
             .show()
+    }
+
+    private fun complete(activity: AppCompatActivity, info: ImportedArchives.Info) {
+        val size = Formatter.formatShortFileSize(activity, info.bytes)
+        Toast.makeText(activity, activity.getString(R.string.import_done, size), Toast.LENGTH_LONG).show()
     }
 
     private fun failed(activity: AppCompatActivity, message: String) {
