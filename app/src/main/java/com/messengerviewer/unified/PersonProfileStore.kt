@@ -6,7 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
 object PersonProfileStore {
-    private const val PREF_NAME = "unified_persons"
+    internal const val PREF_NAME = "unified_persons"
     private const val V1 = "profiles_v1"
     private const val V2 = "profiles_v2"
     private val gson = Gson()

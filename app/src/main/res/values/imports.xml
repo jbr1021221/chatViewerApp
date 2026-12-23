@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_choice_title">Import or link?</string>
+    <string name="import_choice_folder">Import copies this folder into the app. It keeps working if you move or delete the original, but uses the same space again.\n\nLink reads the folder where it is and uses no extra space.</string>
+    <string name="import_choice_file">Import copies this file into the app. It keeps working if you move or delete the original, but uses the same space again.\n\nLink reads the file where it is and uses no extra space.</string>
+    <string name="import_choice_import">Import into app</string>
+    <string name="import_choice_link">Link</string>
+    <string name="import_progress_title">Importing</string>
+    <string name="import_progress_scanning">Checking files…</string>
+    <string name="import_progress_scan_count">Checking files… %1$d found (%2$s)</string>
+    <string name="import_progress_copy">Copying %1$d of %2$d files\n%3$s of %4$s\n\nKeep the app open until this finishes.</string>
+    <string name="import_done">Import complete · %1$s. You can delete the original now.</string>
+    <string name="import_failed_title">Import failed</string>
+    <string name="import_failed_space">Not enough free space. This needs about %1$s and the phone has %2$s free. Nothing was imported.</string>
+    <string name="import_failed_copy">Some files could not be copied completely. Nothing was imported; the original is unchanged.</string>
+    <string name="import_settings_none">Imported archives · None yet</string>
+    <string name="import_settings_summary">Imported archives · %1$d · %2$s</string>
+    <string name="import_list_title">Imported archives</string>
+    <string name="import_list_item">%1$s · %2$s\n%3$s · %4$s · %5$s</string>
+    <string name="import_in_use">In use</string>
+    <string name="import_not_used">Not used</string>
+    <string name="import_delete_title">Delete this import?</string>
+    <string name="import_delete_in_use">Chats that open from this copy will stop opening until you choose the folder again. Your original export, if you still have it, is not affected.</string>
+    <string name="import_delete_unused">Nothing uses this copy any more. Deleting it frees %1$s.</string>
+    <string name="import_delete">Delete</string>
+    <string name="import_source_messenger">Messenger</string>
+    <string name="import_source_whatsapp">WhatsApp</string>
+    <string name="import_source_instagram">Instagram</string>
+    <string name="import_source_unified">Unified Chat</string>
+    <string name="import_source_media">Media folder</string>
+</resources>

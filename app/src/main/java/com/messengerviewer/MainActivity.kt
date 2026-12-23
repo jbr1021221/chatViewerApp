@@ -55,13 +55,10 @@ class MainActivity : AppCompatActivity() {
     private val instagramMediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { media ->
         val thread = intent.getStringExtra("folder_uri")?.let(Uri::parse)
         if (media != null && thread != null) {
-            try {
-                contentResolver.takePersistableUriPermission(media, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                folders.linkInstagramMedia(thread, media)
+            com.messengerviewer.imports.ImportChoice.ask(this, media, getString(R.string.import_source_media)) { folder ->
+                folders.linkInstagramMedia(thread, folder)
                 loadInstagramChat(thread)
                 recreate()
-            } catch (_: SecurityException) {
-                Toast.makeText(this, R.string.person_keep_access_error, Toast.LENGTH_LONG).show()
             }
         }
     }

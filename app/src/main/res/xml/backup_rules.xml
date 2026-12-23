@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Imported archives are private chats and can be several GB: never back them up. -->
+<full-backup-content>
+    <exclude domain="file" path="imports/" />
+</full-backup-content>

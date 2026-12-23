@@ -2,6 +2,7 @@ package com.messengerviewer.unified
 
 import android.content.Intent
 import android.net.Uri
+import com.messengerviewer.imports.ImportChoice
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.widget.EditText
@@ -40,15 +41,19 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
     private val gson = Gson()
     private val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument(), ::acceptExport)
-    private val pickInstagram = registerForActivityResult(ActivityResultContracts.OpenDocumentTree(), ::acceptExport)
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument(), ::offerExport)
+    private val pickInstagram = registerForActivityResult(ActivityResultContracts.OpenDocumentTree(), ::offerExport)
 
-    private fun acceptExport(uri: Uri?) {
+    private fun offerExport(picked: Uri?) {
         val id = pendingSourceId
         val platform = pendingPlatform
         pendingSourceId = null
         pendingPlatform = null
-        if (uri == null || platform == null || !keepReadAccess(uri)) return
+        if (picked == null || platform == null) return
+        ImportChoice.ask(this, picked, getString(R.string.import_source_unified)) { acceptExport(it, id, platform) }
+    }
+
+    private fun acceptExport(uri: Uri, id: String?, platform: ChatPlatform) {
         val old = sources.firstOrNull { it.id == id }
         val source = old?.copy(exportUri = uri.toString()) ?: UnifiedSource(
             id = UUID.randomUUID().toString(),
@@ -62,12 +67,16 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         if (old == null) chooseMe(source)
     }
 
-    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val source = sources.firstOrNull { it.id == pendingSourceId }
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { picked ->
+        val sourceId = pendingSourceId
+        val media = extraFolder
         pendingSourceId = null
-        if (uri == null || source == null || !keepReadAccess(uri)) return@registerForActivityResult
-        replace(if (extraFolder) source.copy(mediaFolderUri = uri.toString())
-            else source.copy(chatFolderUri = uri.toString()))
+        if (picked == null || sources.none { it.id == sourceId }) return@registerForActivityResult
+        ImportChoice.ask(this, picked, getString(R.string.import_source_unified)) { uri ->
+            val source = sources.firstOrNull { it.id == sourceId } ?: return@ask
+            replace(if (media) source.copy(mediaFolderUri = uri.toString())
+                else source.copy(chatFolderUri = uri.toString()))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -170,14 +179,6 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         pendingSourceId = source.id
         extraFolder = extra
         pickFolder.launch(null)
-    }
-
-    private fun keepReadAccess(uri: Uri): Boolean = try {
-        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        true
-    } catch (_: SecurityException) {
-        toast("Could not keep read access to that file or folder")
-        false
     }
 
     private fun defaultLabel(platform: ChatPlatform): String {

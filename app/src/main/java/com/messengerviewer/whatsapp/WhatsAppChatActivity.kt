@@ -31,12 +31,9 @@ class WhatsAppChatActivity : AppCompatActivity() {
     private val chatPreferences by lazy { getSharedPreferences("whatsapp_chat", MODE_PRIVATE) }
     private val pickAttachments = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
         if (folder != null) {
-            try {
-                contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                chatPreferences.edit().putString("media:$fileUri", folder.toString()).apply()
-                viewModel.loadConversation(this, fileUri, folder)
-            } catch (_: SecurityException) {
-                Toast.makeText(this, R.string.person_keep_access_error, Toast.LENGTH_LONG).show()
+            com.messengerviewer.imports.ImportChoice.ask(this, folder, getString(R.string.import_source_media)) { linked ->
+                chatPreferences.edit().putString("media:$fileUri", linked.toString()).apply()
+                viewModel.loadConversation(this, fileUri, linked)
             }
         }
     }

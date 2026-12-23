@@ -16,6 +16,8 @@
     <application
         android:name=".MessengerViewerApplication"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -121,5 +123,16 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Imported archives: read-only, publishes no roots, so it is invisible to other apps. -->
+        <provider
+            android:name=".imports.ImportedArchivesProvider"
+            android:authorities="${applicationId}.imports"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>

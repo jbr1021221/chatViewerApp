@@ -70,14 +70,11 @@ class ConversationListActivity : AppCompatActivity() {
 
     private val folders by lazy { ArchiveFolders(this) }
     private val instagram by lazy { intent.getBooleanExtra(EXTRA_INSTAGRAM_ARCHIVE, false) }
-    private val instagramFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) {
-            try {
-                contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private val instagramFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { picked ->
+        if (picked != null) {
+            com.messengerviewer.imports.ImportChoice.ask(this, picked, getString(R.string.import_source_instagram)) { tree ->
                 folders.instagramTree = tree
                 viewModel.loadInstagramFolder(this, tree)
-            } catch (_: SecurityException) {
-                Toast.makeText(this, R.string.person_keep_access_error, Toast.LENGTH_LONG).show()
             }
         }
     }
