@@ -85,99 +85,110 @@ internal class ArchiveImporter(private val context: Context) {
         }
 
     /**
-     * Unpacks one or more ZIP parts into a single import. Entries are checked by the ZIP reader
-     * (CRC) as they are read; unsafe paths and macOS junk are skipped.
+     * Unpacks one or more ZIP parts into a single import. Entries are read through each ZIP's
+     * central directory (not streamed), so every listed file is unpacked and its size checked;
+     * unsafe paths and macOS junk are skipped. Anything missing or short fails the whole import.
      */
     suspend fun importZips(zips: List<Uri>, sourceLabel: String, onProgress: (Progress) -> Unit): ImportedArchives.Info =
         withContext(Dispatchers.IO) {
             ImportedArchives.clearStaging(context)
             val name = ImportPaths.uniqueName(ZipPaths.importName(displayName(zips.first(), false)), emptySet())
-            val zipSizes = zips.map { sizeAndDate(it).first }
-            val totalZip = zipSizes.sum()
-            val unpacked = zips.map { uncompressedSize(it) }
             val root = ImportedArchives.root(context)
             val reserve = 64L * 1024 * 1024
-            // Exact when the ZIP's directory can be read; otherwise at least the ZIP's own size.
-            val needed = (if (unpacked.all { it != null }) unpacked.sumOf { it!! } else totalZip) + reserve
-            if (needed > root.usableSpace) throw NotEnoughSpace(needed, root.usableSpace)
-
             val id = UUID.randomUUID().toString().substring(0, 8)
             val staging = ImportedArchives.stagingDir(context, id)
-            val base = File(staging, name)
+            val copies = ImportedArchives.stagingDir(context, "$id-zips")
+            val open = mutableListOf<java.io.Closeable>()
             try {
-                base.mkdirs()
+                onProgress(Progress(0, 0, 0, 0, scanning = true))
+                val parts = zips.map { openZip(it, copies, root, reserve, open) }
+                val total = parts.sumOf { zip -> zip.entries().asSequence().sumOf { it.size.coerceAtLeast(0) } }
+                if (total + reserve > root.usableSpace) throw NotEnoughSpace(total + reserve, root.usableSpace)
+
+                val base = File(staging, name).apply { mkdirs() }
                 val paths = mutableSetOf<String>()
                 var written = 0L
-                var before = 0L
                 var lastReport = 0L
-                zips.forEachIndexed { part, uri ->
-                    val raw = context.contentResolver.openInputStream(uri) ?: throw BadZip()
-                    val counted = CountingStream(raw.buffered(256 * 1024))
-                    try {
-                        java.util.zip.ZipInputStream(counted).use { zip ->
-                            val buffer = ByteArray(256 * 1024)
-                            while (true) {
-                                val entry = zip.nextEntry ?: break
-                                coroutineContext.ensureActive()
-                                val path = ZipPaths.safeEntryPath(entry.name) ?: continue
-                                val target = File(base, path)
-                                if (entry.isDirectory) { target.mkdirs(); continue }
-                                if (root.usableSpace < reserve) throw NotEnoughSpace(needed, root.usableSpace)
-                                target.parentFile?.mkdirs()
-                                target.outputStream().use { out ->
-                                    while (true) {
-                                        val read = zip.read(buffer)
-                                        if (read < 0) break
-                                        out.write(buffer, 0, read)
-                                        written += read
-                                        val now = System.currentTimeMillis()
-                                        if (now - lastReport > 150) {
-                                            coroutineContext.ensureActive()
-                                            lastReport = now
-                                            onProgress(Progress(paths.size, 0, before + counted.count, totalZip,
-                                                scanning = false, unpacking = true, part = part + 1, parts = zips.size))
-                                        }
+                val buffer = ByteArray(256 * 1024)
+                parts.forEachIndexed { part, zip ->
+                    for (entry in zip.entries().asSequence().toList()) {
+                        coroutineContext.ensureActive()
+                        val path = ZipPaths.safeEntryPath(entry.name) ?: continue
+                        val target = File(base, path)
+                        if (entry.isDirectory) { target.mkdirs(); continue }
+                        if (root.usableSpace < reserve) throw NotEnoughSpace(total + reserve, root.usableSpace)
+                        target.parentFile?.mkdirs()
+                        var copied = 0L
+                        zip.getInputStream(entry).use { input ->
+                            target.outputStream().use { out ->
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    out.write(buffer, 0, read)
+                                    copied += read
+                                    written += read
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastReport > 150) {
+                                        coroutineContext.ensureActive()
+                                        lastReport = now
+                                        onProgress(Progress(paths.size, 0, written, total, scanning = false,
+                                            unpacking = true, part = part + 1, parts = parts.size))
                                     }
                                 }
-                                if (entry.time > 0) target.setLastModified(entry.time)
-                                paths += path
                             }
                         }
-                    } catch (e: java.util.zip.ZipException) {
-                        throw BadZip()
-                    } catch (e: java.io.EOFException) {
-                        throw BadZip()
+                        if (entry.size >= 0 && copied != entry.size) throw CopyFailed()
+                        if (entry.time > 0) target.setLastModified(entry.time)
+                        paths += path
                     }
-                    before += zipSizes[part].takeIf { it > 0 } ?: counted.count
                 }
                 if (paths.isEmpty()) throw BadZip()
-                onProgress(Progress(paths.size, paths.size, totalZip, totalZip, scanning = false,
-                    unpacking = true, part = zips.size, parts = zips.size))
+                onProgress(Progress(paths.size, paths.size, written, total, scanning = false,
+                    unpacking = true, part = parts.size, parts = parts.size))
+                open.forEach { runCatching { it.close() } }
+                open.clear()
+                copies.deleteRecursively()
                 val info = ImportedArchives.Info(id, name, sourceLabel, written, paths.size,
                     System.currentTimeMillis(), isFile = false)
                 if (!ImportedArchives.commit(context, staging, info)) throw CopyFailed()
                 info
+            } catch (e: java.util.zip.ZipException) {
+                staging.deleteRecursively()
+                throw BadZip()
+            } catch (e: java.io.EOFException) {
+                staging.deleteRecursively()
+                throw BadZip()
             } catch (e: Throwable) {
                 staging.deleteRecursively()
                 throw e
+            } finally {
+                open.forEach { runCatching { it.close() } }
+                copies.deleteRecursively()
             }
         }
 
-    /** Total unpacked size from the ZIP's central directory, when the provider gives a real file. */
-    private fun uncompressedSize(uri: Uri): Long? = runCatching {
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
-            java.util.zip.ZipFile(File("/proc/self/fd/${fd.fd}")).use { zip ->
-                zip.entries().asSequence().sumOf { it.size.coerceAtLeast(0) }
+    /**
+     * Opens a ZIP for random access. A file-backed document is opened in place through its
+     * descriptor; anything else (cloud or streamed providers) is first copied to a temporary file.
+     */
+    private suspend fun openZip(uri: Uri, copies: File, root: File, reserve: Long,
+                                open: MutableList<java.io.Closeable>): java.util.zip.ZipFile {
+        val fd = context.contentResolver.openFileDescriptor(uri, "r")
+        if (fd != null) {
+            open += fd
+            runCatching { java.util.zip.ZipFile(File("/proc/self/fd/${fd.fd}")) }.getOrNull()?.let {
+                open += it
+                return it
             }
         }
-    }.getOrNull()
-
-    private class CountingStream(input: java.io.InputStream) : java.io.FilterInputStream(input) {
-        var count = 0L
-            private set
-        override fun read(): Int = super.read().also { if (it >= 0) count++ }
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) count += it }
-        override fun skip(n: Long): Long = super.skip(n).also { count += it }
+        val size = sizeAndDate(uri).first
+        if (size + reserve > root.usableSpace) throw NotEnoughSpace(size + reserve, root.usableSpace)
+        copies.mkdirs()
+        val temp = File.createTempFile("part", ".zip", copies)
+        val input = context.contentResolver.openInputStream(uri) ?: throw BadZip()
+        input.use { inp -> temp.outputStream().use { out -> inp.copyTo(out, 256 * 1024) } }
+        coroutineContext.ensureActive()
+        return java.util.zip.ZipFile(temp).also { open += it }
     }
 
     private suspend fun scan(folder: Uri, path: String, items: MutableList<Item>, dirs: MutableList<String>,

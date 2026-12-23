@@ -126,6 +126,7 @@ internal class FolderSettings(private val activity: SettingsActivity) {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.import_delete) { _, _ ->
                 ImportedArchives.delete(activity, info)
+                ImportedArchives.forgetReferences(activity, info)
                 updateLabels()
             }
             .show()

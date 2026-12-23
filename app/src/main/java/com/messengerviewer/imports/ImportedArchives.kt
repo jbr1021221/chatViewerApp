@@ -85,17 +85,39 @@ internal object ImportedArchives {
         "app", "instagram_archive_folders", "wa_folders", "whatsapp_chat", PersonProfileStore.PREF_NAME
     )
 
+    private fun pointsAt(context: Context, info: Info, value: String) =
+        value.contains(authority(context)) && value.contains("/${info.id}%2F")
+
     /** Whether any saved folder, chat link or Unified profile still points at this import. */
     fun inUse(context: Context, info: Info): Boolean {
-        val needle = "/${info.id}%2F"
-        val authority = authority(context)
         fun matches(value: Any?): Boolean = when (value) {
-            is String -> value.contains(authority) && value.contains(needle)
+            is String -> pointsAt(context, info, value)
             is Set<*> -> value.any(::matches)
             else -> false
         }
         return referencePrefs.any { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).all.values.any(::matches)
+        }
+    }
+
+    /**
+     * After deleting an import, clears the saved folders and chat media links that pointed at it,
+     * so those screens ask for a folder again. Unified profiles keep the source, shown as missing.
+     */
+    fun forgetReferences(context: Context, info: Info) {
+        referencePrefs.filter { it != PersonProfileStore.PREF_NAME }.forEach { name ->
+            val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val edit = prefs.edit()
+            prefs.all.forEach { (key, value) ->
+                when (value) {
+                    is String -> if (pointsAt(context, info, value)) edit.remove(key)
+                    is Set<*> -> {
+                        val kept = value.filterIsInstance<String>().filterNot { pointsAt(context, info, it) }.toSet()
+                        if (kept.size != value.size) edit.putStringSet(key, kept)
+                    }
+                }
+            }
+            edit.apply()
         }
     }
 }
