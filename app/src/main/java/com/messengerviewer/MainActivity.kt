@@ -31,6 +31,10 @@ import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
 import com.messengerviewer.databinding.ActivityMainBinding
 
+internal inline fun Menu.updateItemIfPresent(itemId: Int, update: MenuItem.() -> Unit) {
+    findItem(itemId)?.update()
+}
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -389,8 +393,12 @@ class MainActivity : AppCompatActivity() {
         val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS &&
             (!isInstagramArchive || binding.viewPager.adapter != null)
         menu.setGroupVisible(R.id.chatDecorations, timeline)
-        menu.findItem(R.id.action_instagram_media).isVisible = isInstagramArchive && timeline
-        if (isInstagramArchive) menu.findItem(R.id.action_messenger_owner).setTitle(R.string.instagram_choose_owner)
+        menu.updateItemIfPresent(R.id.action_instagram_media) {
+            isVisible = isInstagramArchive && timeline
+        }
+        if (isInstagramArchive) menu.updateItemIfPresent(R.id.action_messenger_owner) {
+            setTitle(R.string.instagram_choose_owner)
+        }
         for (action in listOf(R.id.action_chat_search, R.id.action_shared_items, R.id.action_jump_date, R.id.action_stats, R.id.action_messenger_owner)) {
             menu.findItem(action)?.let {
                 it.isVisible = timeline
