@@ -154,7 +154,9 @@ class UnifiedChatActivity : AppCompatActivity() {
                 invalidateOptionsMenu()
             }
         } else checkNotNull(chrome)
-        binding.toolbar.logo = appearance.avatar(profile.displayName)
+        // A one-letter name is already its own initial: showing both would read "M M".
+        val oneLetter = profile.displayName.count { it.isLetterOrDigit() } <= 1
+        binding.toolbar.logo = if (oneLetter) null else appearance.avatar(profile.displayName)
         supportActionBar?.title = profile.displayName
         supportActionBar?.subtitle = when {
             appearance.isWhatsApp -> getString(R.string.unified_wa_subtitle,
