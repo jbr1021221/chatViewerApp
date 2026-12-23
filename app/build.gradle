@@ -16,6 +16,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (project.hasProperty('officeBuild')) {
+                applicationIdSuffix '.office'
+                versionNameSuffix '-office'
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
