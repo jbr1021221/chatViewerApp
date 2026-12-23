@@ -78,7 +78,7 @@ internal object ImportChoice {
                 ZipTarget.WHATSAPP -> ZipPaths.bestFolder(files) { it.endsWith(".txt", ignoreCase = true) }
             }
             if (folder == null) {
-                withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
+                if (!info.reused) withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
                 failed(activity, activity.getString(R.string.import_zip_nothing_found, label))
             } else {
                 complete(activity, info)
@@ -105,7 +105,7 @@ internal object ImportChoice {
             }
             when (exports.size) {
                 0 -> {
-                    withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
+                    if (!info.reused) withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
                     failed(activity, activity.getString(R.string.import_zip_no_export, extension))
                 }
                 1 -> use(exports.single())
@@ -214,7 +214,39 @@ internal object ImportChoice {
 
     private fun complete(activity: AppCompatActivity, info: ImportedArchives.Info) {
         val size = Formatter.formatShortFileSize(activity, info.bytes)
-        Toast.makeText(activity, activity.getString(R.string.import_done, size), Toast.LENGTH_LONG).show()
+        val message = if (info.reused) activity.getString(R.string.import_reused, info.name)
+            else activity.getString(R.string.import_done, size)
+        Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * For a Unified Instagram source: imports the ZIP (or reuses it), then asks which conversation
+     * (a folder holding message_1.json) belongs to this person, and hands over that folder.
+     */
+    fun importZipInstagramThread(activity: AppCompatActivity, zips: List<Uri>, onReady: (Uri) -> Unit) {
+        if (zips.isEmpty()) return
+        val label = activity.getString(R.string.import_source_unified)
+        run(activity, zips, { p -> ArchiveImporter(activity).importZips(zips, label, p) }) { info ->
+            val files = withContext(Dispatchers.IO) { ImportedArchives.files(activity, info) }
+            val threads = ZipPaths.matchingFiles(files) { it == "message_1.json" }
+                .map { it.substringBeforeLast('/', "") }
+            fun use(folder: String) {
+                complete(activity, info)
+                onReady(ImportedArchives.folderUri(activity, info, folder))
+            }
+            when (threads.size) {
+                0 -> {
+                    if (!info.reused) withContext(Dispatchers.IO) { ImportedArchives.delete(activity, info) }
+                    failed(activity, activity.getString(R.string.import_zip_nothing_found, activity.getString(R.string.import_source_instagram)))
+                }
+                1 -> use(threads.single())
+                else -> MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.import_zip_choose_export)
+                    .setItems(threads.map(ZipPaths::threadLabel).toTypedArray()) { _, index -> use(threads[index]) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
     }
 
     private fun failed(activity: AppCompatActivity, message: String) {

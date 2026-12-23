@@ -31,6 +31,16 @@ internal object ZipPaths {
                 .thenBy { it.key })
             .firstOrNull()?.key
 
+    /** A readable name for a conversation folder: its section and folder, e.g. "inbox / name_123". */
+    fun threadLabel(folder: String): String {
+        val parts = folder.split('/').filter { it.isNotEmpty() }
+        return when {
+            parts.isEmpty() -> "(top folder)"
+            parts.size == 1 -> parts.single()
+            else -> parts.takeLast(2).joinToString(" / ")
+        }
+    }
+
     fun matchingFiles(files: List<String>, matches: (String) -> Boolean): List<String> =
         files.filter { matches(it.substringAfterLast('/')) }.sorted()
 }

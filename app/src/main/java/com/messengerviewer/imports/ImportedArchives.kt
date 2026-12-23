@@ -17,7 +17,11 @@ internal object ImportedArchives {
     private const val INFO = "import.properties"
 
     data class Info(val id: String, val name: String, val source: String, val bytes: Long, val files: Int,
-                    val created: Long, val isFile: Boolean)
+                    val created: Long, val isFile: Boolean,
+                    /** Names and sizes of the ZIP parts it came from, so the same ZIP is not unpacked twice. */
+                    val origin: String = "",
+                    /** Not stored: true when an earlier import was reused instead of unpacking again. */
+                    val reused: Boolean = false)
 
     fun root(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
     fun authority(context: Context) = "${context.packageName}.imports"
@@ -43,6 +47,7 @@ internal object ImportedArchives {
                 setProperty("files", info.files.toString())
                 setProperty("created", info.created.toString())
                 setProperty("isFile", info.isFile.toString())
+                setProperty("origin", info.origin)
             }.store(out, null)
         }
         return staging.renameTo(File(root(context), info.id))
@@ -52,7 +57,8 @@ internal object ImportedArchives {
         val p = java.util.Properties().apply { File(dir, INFO).reader().use { load(it) } }
         Info(dir.name, p.getProperty("name"), p.getProperty("source").orEmpty(),
             p.getProperty("bytes").toLong(), p.getProperty("files").toInt(),
-            p.getProperty("created").toLong(), p.getProperty("isFile").toBoolean())
+            p.getProperty("created").toLong(), p.getProperty("isFile").toBoolean(),
+            p.getProperty("origin").orEmpty())
     }.getOrNull()
 
     /** The link the readers use: a folder tree, or a single document for one imported file. */

@@ -60,7 +60,7 @@ abstract class PersonSourcesActivity : AppCompatActivity() {
         pendingPlatform = null
         if (zips.isEmpty() || platform == null) return@registerForActivityResult
         when (platform) {
-            ChatPlatform.INSTAGRAM -> ImportChoice.importZip(this, zips, ImportChoice.ZipTarget.INSTAGRAM) {
+            ChatPlatform.INSTAGRAM -> ImportChoice.importZipInstagramThread(this, zips) {
                 acceptExport(it, id, platform)
             }
             else -> ImportChoice.importZipExport(this, zips,

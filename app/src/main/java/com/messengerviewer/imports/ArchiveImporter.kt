@@ -93,6 +93,11 @@ internal class ArchiveImporter(private val context: Context) {
         withContext(Dispatchers.IO) {
             ImportedArchives.clearStaging(context)
             val name = ImportPaths.uniqueName(ZipPaths.importName(displayName(zips.first(), false)), emptySet())
+            // Reuse only when every part's size is known, so two different ZIPs never match by name alone.
+            val parts = zips.map { displayName(it, false) to sizeAndDate(it).first }
+            val origin = if (parts.all { it.second > 0 }) parts.joinToString("|") { "${it.first}:${it.second}" } else ""
+            if (origin.isNotEmpty()) ImportedArchives.list(context).firstOrNull { it.origin == origin && !it.isFile }
+                ?.let { return@withContext it.copy(reused = true) }
             val root = ImportedArchives.root(context)
             val reserve = 64L * 1024 * 1024
             val id = UUID.randomUUID().toString().substring(0, 8)
@@ -149,7 +154,7 @@ internal class ArchiveImporter(private val context: Context) {
                 open.clear()
                 copies.deleteRecursively()
                 val info = ImportedArchives.Info(id, name, sourceLabel, written, paths.size,
-                    System.currentTimeMillis(), isFile = false)
+                    System.currentTimeMillis(), isFile = false, origin = origin)
                 if (!ImportedArchives.commit(context, staging, info)) throw CopyFailed()
                 info
             } catch (e: java.util.zip.ZipException) {

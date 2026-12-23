@@ -45,4 +45,10 @@ class ZipPathsTest {
         assertEquals(listOf("a/x.json", "b/y.json"),
             ZipPaths.matchingFiles(listOf("b/y.json", "a/x.json", "a/z.jpg")) { it.endsWith(".json") })
     }
+
+    @Test fun threadLabelsShowSectionAndFolder() {
+        assertEquals("inbox / friend_123", ZipPaths.threadLabel("your_instagram_activity/messages/inbox/friend_123"))
+        assertEquals("friend_123", ZipPaths.threadLabel("friend_123"))
+        assertEquals("(top folder)", ZipPaths.threadLabel(""))
+    }
 }
