@@ -28,4 +28,26 @@
         android:gravity="center"
         android:textSize="28sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/introUsername"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/introProfile"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:minHeight="44dp"
+        android:gravity="center"
+        android:paddingHorizontal="20dp"
+        android:focusable="true"
+        android:text="@string/instagram_archive_view_profile"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>

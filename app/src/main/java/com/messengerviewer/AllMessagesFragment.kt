@@ -1,6 +1,12 @@
 package com.messengerviewer
 
 import android.graphics.Color
+import com.messengerviewer.instagram.instagramArchiveDate
+import com.messengerviewer.instagram.instagramDisplayTitle
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.Locale
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
@@ -24,6 +30,7 @@ class AllMessagesFragment : Fragment() {
     private lateinit var platform: ChatPlatform
     private lateinit var adapter: ChatAdapter
     private var intro: ChatIntro? = null
+    private val standaloneInstagram get() = (activity as? MainActivity)?.isInstagramArchive == true
 
     private var floatingDateHideRunnable: Runnable? = null
 
@@ -49,7 +56,7 @@ class AllMessagesFragment : Fragment() {
         chrome.empty(binding.tvEmpty)
         chatStyle.floatingDate(binding.tvFloatingDate)
         searchResults = ChatSearchResults(binding.searchResults.root, binding.recyclerView)
-        chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults)
+        chrome.composer(requireActivity(), binding.composer, binding.searchResults, searchResults, standaloneInstagram)
         if (prefs.getBoolean("has_custom_wallpaper", false)) {
             val file = java.io.File(requireContext().filesDir, "chat_wallpaper.jpg")
             if (file.exists()) {
@@ -67,7 +74,9 @@ class AllMessagesFragment : Fragment() {
         }
 
         adapter = ChatAdapter(viewModel, hideSenderName, theme, platform)
-        intro = if (chrome.isMessenger) ChatIntro(chrome) else null
+        intro = if (chrome.isMessenger || standaloneInstagram) {
+            ChatIntro(chrome, standaloneInstagram, (activity as? MainActivity)?.instagramUsername)
+        } else null
         val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = !chrome.isMessenger }
         ChatBubbleStyle.installScrollGradient(binding.recyclerView)
         binding.recyclerView.adapter = intro?.prependTo(adapter) ?: adapter
@@ -214,13 +223,24 @@ class AllMessagesFragment : Fragment() {
         }
         
         adapter.searchQuery = query
+        val dateLabel: ((ZonedDateTime) -> String)? = if (standaloneInstagram) {
+            val now = LocalDate.now(ZoneId.systemDefault())
+            val today = getString(R.string.instagram_archive_today)
+            val yesterday = getString(R.string.instagram_archive_yesterday)
+            val label: (ZonedDateTime) -> String = {
+                instagramArchiveDate(it, now, Locale.getDefault(), true, today, yesterday)
+            }
+            label
+        } else null
         val newItems = buildMessengerTimeline(filtered, owner, platform, viewModel.baseFolderUri.value.orEmpty(),
-            viewModel.starredTimestamps.value.orEmpty())
+            viewModel.starredTimestamps.value.orEmpty(), instagramDateLabel = dateLabel)
         intro?.let { header ->
             val hideName = requireContext().getSharedPreferences("settings", 0)
                 .getBoolean("hide_participant_name", false)
-            val participant = conversation?.title?.ifBlank { conversation.threadName }
-                ?.replace(Regex("_\\d+$"), "")?.replace("_", " ")
+            val title = conversation?.title?.ifBlank { conversation.threadName }
+            val participant = if (standaloneInstagram && title != null) {
+                instagramDisplayTitle(title, conversation.participants.map { it.name }, owner, title)
+            } else title?.replace(Regex("_\\d+$"), "")?.replace("_", " ")
             header.display(participant.takeIf { !hideName && query.isEmpty() && newItems.isNotEmpty() })
         }
         adapter.submitList(newItems) {

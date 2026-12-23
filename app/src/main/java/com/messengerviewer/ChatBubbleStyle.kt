@@ -24,7 +24,8 @@ import java.util.Locale
 internal class ChatBubbleStyle(
     private val context: Context,
     private val platform: ChatPlatform,
-    private val deletionNotice: Boolean = false
+    private val deletionNotice: Boolean = false,
+    private val standaloneInstagram: Boolean = false
 ) {
     private fun color(id: Int) = ContextCompat.getColor(context, id)
     private fun dimension(id: Int) = context.resources.getDimension(id)
@@ -66,7 +67,9 @@ internal class ChatBubbleStyle(
         ChatPlatform.MESSENGER -> R.color.chat_msg_accent
         ChatPlatform.INSTAGRAM -> R.color.chat_ig_accent
     })
-    private val instagramGradient = intArrayOf(
+    private val instagramGradient = if (standaloneInstagram) {
+        intArrayOf(0xFF554EE9.toInt(), 0xFF6947EC.toInt(), 0xFF793CEC.toInt())
+    } else intArrayOf(
         color(R.color.archive_ig_magenta),
         color(R.color.archive_ig_plum),
         color(R.color.archive_ig_violet),
@@ -138,7 +141,7 @@ internal class ChatBubbleStyle(
         if (linkify) Linkify.addLinks(view, Linkify.WEB_URLS)
     }
 
-    private val deletionStyle by lazy { ChatBubbleStyle(context, platform, deletionNotice = true) }
+    private val deletionStyle by lazy { ChatBubbleStyle(context, platform, deletionNotice = true, standaloneInstagram = standaloneInstagram) }
 
     fun forNotice(deleted: Boolean): ChatBubbleStyle = if (deleted) deletionStyle else this
 

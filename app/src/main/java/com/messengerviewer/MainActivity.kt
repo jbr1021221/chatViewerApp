@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
+import com.messengerviewer.instagram.InstagramArchiveHeader
 import androidx.core.content.ContextCompat
 import com.messengerviewer.unified.ChatPlatform
 import com.messengerviewer.instagram.INSTAGRAM_CHAT_OWNERS
@@ -34,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var displayedChatStyle: ChatStylePreference
     private val viewModel: ConversationViewModel by viewModels()
     private var archiveFile: String? = null
+    private var instagramHeader: InstagramArchiveHeader? = null
+    internal val instagramUsername by lazy { intent.getStringExtra(EXTRA_INSTAGRAM_USERNAME) }
     private var instagramOwnerDialog: AlertDialog? = null
     internal val isInstagramArchive by lazy { intent.getBooleanExtra(EXTRA_INSTAGRAM_ARCHIVE, false) }
     internal val timelinePlatform get() = if (isInstagramArchive) ChatPlatform.INSTAGRAM
@@ -224,6 +228,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateHeader() {
         applyTimelineToolbar()
         if (binding.viewPager.currentItem > 0) {
+            instagramHeader?.visibility = View.GONE
             binding.toolbar.logo = null
             supportActionBar?.setTitle(R.string.shared_items)
             supportActionBar?.subtitle = null
@@ -240,6 +245,15 @@ class MainActivity : AppCompatActivity() {
             if (isInstagramArchive) {
                 instagramDisplayTitle(archivedTitle, participantNames(), viewModel.archiveOwner.value, archivedTitle)
             } else archivedTitle.replace(Regex("_\\d+$"), "").replace("_", " ")
+        }
+        if (isInstagramArchive) {
+            val header = instagramHeader ?: InstagramArchiveHeader(this, false, chrome.title, chrome.subtitle)
+                .also { instagramHeader = it }
+            val subtitle = instagramUsername.takeUnless { hideParticipant }
+                ?: resources.getQuantityString(R.plurals.archived_message_count, count, count)
+            binding.toolbar.setOnClickListener(null)
+            header.show(binding.toolbar, title, subtitle, ::showInstagramDetails)
+            return
         }
         binding.toolbar.logo = if (hideParticipant) null else chrome.avatar(title)
         supportActionBar?.title = title
@@ -339,6 +353,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (isInstagramArchive && binding.viewPager.currentItem == 0) return false
+        populateConversationMenu(menu)
+        return true
+    }
+
+    private fun showInstagramDetails(anchor: View) {
+        PopupMenu(anchor.context, anchor).apply {
+            populateConversationMenu(menu)
+            prepareConversationMenu(menu)
+            setOnMenuItemClickListener(::onOptionsItemSelected)
+        }.show()
+    }
+
+    private fun populateConversationMenu(menu: Menu) {
         menuInflater.inflate(R.menu.main_menu, menu)
         if (isInstagramArchive) {
             for (entry in instagramMediaEntries()) {
@@ -349,10 +377,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (!chrome.isMessenger || binding.viewPager.currentItem == 0) chrome.addCallDecorations(menu)
-        return true
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        prepareConversationMenu(menu)
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    private fun prepareConversationMenu(menu: Menu) {
         val timeline = binding.viewPager.currentItem == 0 && viewModel.loadingState.value == LoadingState.SUCCESS &&
             (!isInstagramArchive || binding.viewPager.adapter != null)
         menu.setGroupVisible(R.id.chatDecorations, timeline)
@@ -375,7 +407,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

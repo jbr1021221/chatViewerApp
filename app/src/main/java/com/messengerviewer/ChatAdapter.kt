@@ -66,8 +66,11 @@ class ChatAdapter(
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
             VIEW_DATE -> DateHeaderViewHolder(inflater.inflate(
-                if (chatPlatform == ChatPlatform.MESSENGER) R.layout.item_messenger_date_header
-                else R.layout.item_date_header, parent, false
+                when {
+                    viewModel.isInstagramArchive -> R.layout.item_instagram_archive_date
+                    chatPlatform == ChatPlatform.MESSENGER -> R.layout.item_messenger_date_header
+                    else -> R.layout.item_date_header
+                }, parent, false
             ))
             else -> MessageViewHolder(inflater.inflate(R.layout.item_message_modern, parent, false), theme)
         }
@@ -101,12 +104,13 @@ class ChatAdapter(
 
     inner class DateHeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val tvDate: TextView = view.findViewById(R.id.tvDate)
-        private val style = ChatBubbleStyle(view.context, chatPlatform)
+        private val style = ChatBubbleStyle(view.context, chatPlatform, standaloneInstagram = viewModel.isInstagramArchive)
 
         fun bind(item: ChatItem.DateHeader) {
             tvDate.text = if (chatPlatform == ChatPlatform.MESSENGER)
                 item.dateText.replace(" · ", ", ") else item.dateText
-            style.separator(tvDate)
+            if (viewModel.isInstagramArchive) style.separator(tvDate, regularWeight = true)
+            else style.separator(tvDate)
         }
     }
 
@@ -128,7 +132,7 @@ class ChatAdapter(
         private val tvRepliedContent: TextView? = view.findViewById(R.id.tvRepliedContent)
         private val ivStar: ImageView? = view.findViewById(R.id.ivStar)
 
-        private val style = ChatBubbleStyle(view.context, chatPlatform)
+        private val style = ChatBubbleStyle(view.context, chatPlatform, standaloneInstagram = viewModel.isInstagramArchive)
 
         fun bind(item: ChatItem.MessageItem, stackedAbove: Boolean, stackedBelow: Boolean) {
             val msg = item.message
@@ -238,7 +242,11 @@ class ChatAdapter(
                 tvSender.setTextColor(color(R.color.stitch_msg_secondary))
             }
             highlightChatMatches(tvSender, searchQuery)
-            if (!item.isSent) {
+            if (!item.isSent && viewModel.isInstagramArchive) {
+                tvAvatar.text = null
+                tvAvatar.backgroundTintList = null
+                tvAvatar.setBackgroundResource(R.drawable.ic_instagram_archive_person)
+            } else if (!item.isSent) {
                 style.senderAvatar(tvAvatar, item.senderInitial.uppercase(),
                     ThemeHelper.getAvatarColor(msg.effectiveSenderName, theme != ThemeHelper.THEME_UILILY))
             }
@@ -305,7 +313,7 @@ class ChatAdapter(
                 bubbleContainer.setPadding(dp(4), dp(2), dp(4), dp(2))
             }
             val inlineNoticeTime = deleted && chatPlatform == ChatPlatform.WHATSAPP
-            tvTime.visibility = if (messenger || inlineNoticeTime) View.GONE else View.VISIBLE
+            tvTime.visibility = if (messenger || inlineNoticeTime || viewModel.isInstagramArchive) View.GONE else View.VISIBLE
             metadata.visibility = if (tvTime.visibility == View.VISIBLE || item.isStarred) View.VISIBLE else View.GONE
             bubbleStyle.time(tvTime, msg.effectiveTimestamp, item.isSent, bareBubble = true)
             if (inlineNoticeTime) tvContent.appendInlineTime(tvTime, deleted = true)

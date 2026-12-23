@@ -14,7 +14,8 @@ internal fun buildMessengerTimeline(
     folder: String,
     starred: Set<Long>,
     zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault()
+    locale: Locale = Locale.getDefault(),
+    instagramDateLabel: ((java.time.ZonedDateTime) -> String)? = null
 ): List<ChatItem> {
     val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val timeFormat = DateTimeFormatter.ofPattern("h:mm a", locale)
@@ -30,8 +31,10 @@ internal fun buildMessengerTimeline(
                 val startsDay = day != previousDay
                 if (startsDay) dayLabel = day.format(dayFormat)
                 if (startsDay || (platform == ChatPlatform.MESSENGER &&
-                        previousTime?.let { time - it >= 30 * 60 * 1000L } == true)) {
+                        previousTime?.let { time - it >= 30 * 60 * 1000L } == true) ||
+                    (instagramDateLabel != null && previousTime?.let { time - it > 60 * 60 * 1000L } == true)) {
                     val label = when {
+                        instagramDateLabel != null -> instagramDateLabel(dateTime)
                         platform != ChatPlatform.MESSENGER -> dayLabel
                         startsDay -> "$dayLabel · ${dateTime.format(timeFormat)}"
                         else -> dateTime.format(timeFormat)

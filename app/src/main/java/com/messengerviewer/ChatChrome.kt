@@ -12,6 +12,7 @@ import android.net.Uri
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -179,7 +180,8 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
         activity: Activity,
         bar: ChatComposerBinding,
         searchResults: IncludeChatSearchResultsBinding,
-        results: ChatSearchResults
+        results: ChatSearchResults,
+        standaloneInstagram: Boolean = false
     ) = with(bar) {
         searchResults.root.setBackgroundColor(panel)
         root.setBackgroundColor(surface)
@@ -225,7 +227,17 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
                 root.setPaddingRelative(dp(8), dp(7), dp(8), dp(7))
             }
             ChatPlatform.INSTAGRAM -> {
-                insideStart.addView(decoration(R.drawable.ic_archive_search, accent))
+                if (standaloneInstagram) {
+                    (endAction.parent as ViewGroup).removeView(endAction)
+                    insideEnd.addView(endAction, LinearLayout.LayoutParams(dp(36), dp(36)))
+                    endAction.setPadding(dp(8), dp(8), dp(8), dp(8))
+                    endAction.background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(0xFF8177E8.toInt())
+                    }
+                } else {
+                    insideStart.addView(decoration(R.drawable.ic_archive_search, accent))
+                }
             }
         }
         searchResults.searchMatchCount.setTextColor(text)
@@ -233,7 +245,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
         listOf(searchResults.searchPreviousMatch, searchResults.searchNextMatch, searchResults.searchClose)
             .forEach { it.setColorFilter(if (ig) text else accent) }
         val controller = WindowCompat.getInsetsController(activity.window, searchInput)
-        if (isMessenger) {
+        if (isMessenger || standaloneInstagram) {
             inputPill.setOnClickListener {
                 searchInput.requestFocus()
                 controller.show(WindowInsetsCompat.Type.ime())
@@ -259,7 +271,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             searchResults.searchNextMatch.performClick()
         }
         fun update(typing: Boolean) {
-            endAction.isVisible = wa || isMessenger || typing
+            endAction.isVisible = wa || isMessenger || standaloneInstagram || typing
             endAction.isEnabled = typing
             endAction.isClickable = typing
             endAction.isFocusable = typing
@@ -267,12 +279,16 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
                 else View.IMPORTANT_FOR_ACCESSIBILITY_NO
             endAction.contentDescription = if (typing) context.getString(R.string.search_next_match) else null
             endAction.setImageResource(when {
+                standaloneInstagram -> R.drawable.chat_send
                 typing -> if (wa || isMessenger) R.drawable.chat_send else R.drawable.ic_archive_next
                 wa -> R.drawable.ic_archive_mic
                 else -> R.drawable.chat_like
             })
-            endAction.setColorFilter(if (wa) Color.WHITE else accent)
+            endAction.setColorFilter(if (wa || standaloneInstagram) Color.WHITE else accent)
             val searching = searchInput.hasFocus() || typing
+            if (standaloneInstagram) searchInput.setHint(
+                if (searching) R.string.instagram_archive_search_hint else R.string.instagram_archive_message_hint
+            )
             if (wa || isMessenger) searchInput.setHint(
                 if (searching) R.string.search_archived_messages else R.string.chat_message_hint
             )
@@ -283,11 +299,12 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             if (!isMessenger && leading.childCount > 0) leading.getChildAt(1).isVisible =
                 context.resources.configuration.screenWidthDp >= 360
             insideEnd.isVisible = when {
+                standaloneInstagram -> true
                 wa -> !searching || context.resources.configuration.screenWidthDp >= 340
                 else -> isMessenger || !typing
             }
         }
-        if (wa || isMessenger) searchInput.setOnFocusChangeListener { _, _ ->
+        if (wa || isMessenger || standaloneInstagram) searchInput.setOnFocusChangeListener { _, _ ->
             update(searchInput.text.isNotBlank())
         }
         update(searchInput.text.isNotBlank())
