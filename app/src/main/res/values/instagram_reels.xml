@@ -29,6 +29,8 @@
     <string name="instagram_reel_more">More</string>
     <string name="instagram_reel_less">Less</string>
     <string name="instagram_reel_open">Open in Instagram</string>
+    <string name="instagram_reel_play_here">Play here</string>
+    <string name="instagram_reel_player_close">Close</string>
     <string name="instagram_reel_open_failed">Couldn’t open the link</string>
     <string name="instagram_reel_show_in_chat">Show in chat</string>
     <string name="instagram_reel_copy">Copy link</string>

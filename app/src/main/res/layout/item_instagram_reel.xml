@@ -12,9 +12,10 @@
         android:padding="20dp">
 
         <ImageView
+            android:id="@+id/reelPlay"
             android:layout_width="56dp"
             android:layout_height="56dp"
-            android:importantForAccessibility="no"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_instagram_reel_play"
             android:tint="@android:color/white" />
 

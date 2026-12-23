@@ -13,6 +13,14 @@ android {
         targetSdk 34
         versionCode 1
         versionName "1.0"
+        // -PonlineReels: the only build that may go online, to play shared reels in the app.
+        buildConfigField 'boolean', 'ONLINE_REELS', project.hasProperty('onlineReels') ? 'true' : 'false'
+    }
+
+    if (project.hasProperty('onlineReels')) {
+        // Adds the INTERNET permission. Builds without the switch stay fully offline.
+        sourceSets.debug.manifest.srcFile 'src/online/AndroidManifest.xml'
+        sourceSets.release.manifest.srcFile 'src/online/AndroidManifest.xml'
     }
 
     buildTypes {
@@ -39,6 +47,7 @@ android {
 
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 

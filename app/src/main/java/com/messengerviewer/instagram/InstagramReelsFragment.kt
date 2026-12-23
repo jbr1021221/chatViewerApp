@@ -277,7 +277,13 @@ internal class InstagramReelsFragment : Fragment(R.layout.fragment_instagram_ree
             reelDate.isVisible = message.effectiveTimestamp > 0
             reelDate.text = DateUtils.formatDateTime(root.context, message.effectiveTimestamp,
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
-            reelOpen.setOnClickListener { openLink(url) }
+            val playable = ReelPlayerActivity.canPlay(url)
+            reelOpen.setText(if (playable) R.string.instagram_reel_play_here else R.string.instagram_reel_open)
+            reelOpen.setOnClickListener {
+                if (playable) ReelPlayerActivity.open(root.context, url, title) else openLink(url)
+            }
+            reelPlay.setOnClickListener { reelOpen.performClick() }
+            reelPlay.contentDescription = reelOpen.text
             reelShowInChat.setOnClickListener { (activity as? MainActivity)?.showInstagramMessage(message) }
             reelCopy.setOnClickListener {
                 root.context.getSystemService(ClipboardManager::class.java)

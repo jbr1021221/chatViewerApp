@@ -2,4 +2,6 @@
 <!-- Imported archives are private chats and can be several GB: never back them up. -->
 <full-backup-content>
     <exclude domain="file" path="imports/" />
+    <!-- Instagram sign-in and cache of the reel player (online builds only). -->
+    <exclude domain="root" path="app_webview/" />
 </full-backup-content>
