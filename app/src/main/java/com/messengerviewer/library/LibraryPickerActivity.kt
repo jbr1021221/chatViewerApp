@@ -99,10 +99,11 @@ class LibraryPickerActivity : AppCompatActivity() {
             empty.isVisible = true
             empty.setText(R.string.library_reading)
             all = withContext(Dispatchers.IO) {
-                ImportedArchives.list(this@LibraryPickerActivity).flatMap { info ->
+                // Oldest import first, so a chat found again in a later duplicate import keeps its first copy.
+                ImportedArchives.list(this@LibraryPickerActivity).sortedBy { it.created }.flatMap { info ->
                     val entry = LibraryIndex.load(this@LibraryPickerActivity, info)
                     entry.chats.map { PickedChat(it, entry.owner, info.name) }
-                }.sortedByDescending { it.chat.lastTimestamp }
+                }.let(LibraryRules::forPicker)
             }
             restoring?.let { keys -> all.filter { it.chat.exportUri in keys }.forEach { ticked[it.chat.exportUri] = it } }
             // Open on the first platform that has a match.

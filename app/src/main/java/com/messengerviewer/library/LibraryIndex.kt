@@ -164,6 +164,15 @@ internal object LibraryRules {
         return first.takeIf { candidates.all { it == first } }
     }
 
+    /**
+     * What the picker lists: chats with at least one message, each chat once even when the same
+     * download was imported twice (the first import wins), newest conversation first.
+     */
+    internal fun forPicker(chats: List<PickedChat>): List<PickedChat> = chats
+        .filter { it.chat.messageCount != 0 }
+        .distinctBy { with(it.chat) { listOf(platform, title, messageCount, firstTimestamp, lastTimestamp, participants) } }
+        .sortedByDescending { it.chat.lastTimestamp }
+
     /** Matching for the picker's search: every word must appear in the title or a participant. */
     fun matches(chat: LibraryChat, query: String): Boolean {
         val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }

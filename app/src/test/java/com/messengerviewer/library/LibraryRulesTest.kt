@@ -77,4 +77,14 @@ class LibraryRulesTest {
         assertTrue(LibraryRules.matches(chat, ""))
         assertFalse(LibraryRules.matches(chat, "rahim karim"))
     }
+
+    @Test fun pickerHidesEmptyChatsAndDuplicateImports() {
+        fun chat(id: String, title: String, count: Int, last: Long) =
+            PickedChat(LibraryChat(id, ChatPlatform.MESSENGER, title, listOf(title, "Me"), count, 1, last, "$id/$title", null), "Me", id)
+        val picked = LibraryRules.forPicker(listOf(
+            chat("first", "A", 10, 100), chat("first", "Empty", 0, 0), chat("first", "B", 5, 300),
+            chat("second", "A", 10, 100), chat("second", "B", 5, 300), chat("second", "C", 2, 200)
+        ))
+        assertEquals(listOf("B" to "first", "C" to "second", "A" to "first"), picked.map { it.chat.title to it.chat.importId })
+    }
 }
