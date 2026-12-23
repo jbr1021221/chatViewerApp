@@ -30,17 +30,20 @@ internal fun instagramShareKind(link: String): InstagramShareKind? {
 }
 
 internal data class InstagramReactionKey(val actor: String, val emoji: String)
-private val reacted = Regex("""^(.+) reacted (\S+) to your message\.?$""")
-private val liked = Regex("""^(.+) liked a message\.?$""")
+private val reacted = Regex("""^(?:(.+) )?reacted (\S+) to your message\.?$""", RegexOption.IGNORE_CASE)
+private val liked = Regex("""^(?:(.+) )?liked a message\.?$""", RegexOption.IGNORE_CASE)
 
 internal fun Message.instagramReactionNotice(): InstagramReactionKey? {
     if (isUnsent || shareLink != null || callDurationSeconds != null) return null
     val text = textContent?.trim() ?: return null
     val match = reacted.matchEntire(text)
-    val actor = (match ?: liked.matchEntire(text))?.groupValues?.get(1)?.trim() ?: return null
-    if (actor != effectiveSenderName.trim() || getAllMediaItems().isNotEmpty()) return null
+    val notice = match ?: liked.matchEntire(text) ?: return null
+    val sender = effectiveSenderName.trim()
+    val writtenActor = notice.groupValues[1].trim()
+    if (sender.isEmpty() || (writtenActor.isNotEmpty() && writtenActor != sender) ||
+        getAllMediaItems().isNotEmpty()) return null
     val emoji = match?.groupValues?.get(2) ?: "❤"
-    return InstagramReactionKey(actor, emoji.reactionEmoji())
+    return InstagramReactionKey(sender, emoji.reactionEmoji())
 }
 
 internal fun Message.addInstagramReactions(counts: MutableMap<InstagramReactionKey, Int>) {
