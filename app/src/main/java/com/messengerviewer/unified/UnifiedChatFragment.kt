@@ -81,7 +81,7 @@ class UnifiedChatFragment : Fragment() {
         skin = host.chatSkin.value ?: ChatStylePreference.read(requireContext()).unifiedPlatform(
             viewModel.currentProfile.value?.sources.orEmpty(), viewModel.allMessages.value.orEmpty()
         )
-        chrome = ChatChrome(requireContext(), skin)
+        chrome = ChatChrome(requireContext(), skin, neutral = lookFor(skin) == null)
         composer = binding.composer
         restoredMatch = savedInstanceState?.getString("match")
         restoredAnchor = savedInstanceState?.getString("anchor")?.let {
@@ -217,7 +217,7 @@ class UnifiedChatFragment : Fragment() {
         viewModel.selectFilter(filter)
         selectChips()
         refreshLook()
-        if (filter != UnifiedFilter.All) (activity as? UnifiedChatActivity)?.updateViewportPlatform()
+        (activity as? UnifiedChatActivity)?.updateViewportPlatform()
     }
 
     private fun queueViewportUpdate(recyclerView: RecyclerView) {
@@ -268,7 +268,7 @@ class UnifiedChatFragment : Fragment() {
     }
 
     private fun switchSkin(updated: ChatPlatform) {
-        if (skin == updated) return
+        if (skin == updated && chrome.neutral == (lookFor(updated) == null)) return
         val anchor = currentAnchor()
         // A shorter or taller composer can move the midpoint across a boundary without a scroll.
         applyingChromeLayout = true
@@ -285,7 +285,7 @@ class UnifiedChatFragment : Fragment() {
         parent.addView(composer.root, index, params)
         skin = updated
         refreshLook()
-        chrome = ChatChrome(requireContext(), updated)
+        chrome = ChatChrome(requireContext(), updated, neutral = lookFor(updated) == null)
         attachComposer(state)
         applyChrome()
         styleFilterChips()

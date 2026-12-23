@@ -32,11 +32,16 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /** Visual treatment only. The host fragment owns the query and its results. */
-internal class ChatChrome(private val context: Context, val skin: ChatPlatform) {
-    private val wa = skin == ChatPlatform.WHATSAPP
-    private val ig = skin == ChatPlatform.INSTAGRAM
+internal class ChatChrome(
+    private val context: Context,
+    val skin: ChatPlatform,
+    /** Unified chats in Auto style: a plain black-and-white header and search bar of their own. */
+    val neutral: Boolean = false
+) {
+    private val wa = skin == ChatPlatform.WHATSAPP && !neutral
+    private val ig = skin == ChatPlatform.INSTAGRAM && !neutral
     val isWhatsApp = wa
-    val isMessenger = skin == ChatPlatform.MESSENGER
+    val isMessenger = skin == ChatPlatform.MESSENGER && !neutral
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
     private fun tone(whatsapp: Int, messenger: Int, instagram: Int) =
         context.getColor(if (wa) whatsapp else if (ig) instagram else messenger)
@@ -46,7 +51,8 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
     val header = tone(R.color.chat_wa_header_surface, R.color.chat_msg_header, R.color.chat_ig_surface)
     val title = tone(R.color.chat_wa_header_ink, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
     val subtitle = tone(R.color.chat_wa_header_muted, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
-    val accent = tone(R.color.chat_wa_interaction, R.color.archive_msg_controls, R.color.chat_ig_accent)
+    val accent = if (neutral) context.getColor(R.color.chat_msg_on_surface)
+        else tone(R.color.chat_wa_interaction, R.color.archive_msg_controls, R.color.chat_ig_accent)
     val panel = tone(R.color.chat_input_bar, R.color.chat_msg_input_pill, R.color.chat_ig_bubble_in)
     val text = tone(R.color.chat_on_input_bar, R.color.chat_msg_on_surface, R.color.chat_ig_on_surface)
     private val muted = tone(R.color.chat_input_icon, R.color.chat_msg_on_surface_muted, R.color.chat_ig_on_surface_muted)
@@ -70,7 +76,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
         }
         bar.setSubtitleTextColor(subtitle)
         bar.overflowIcon = context.getDrawable(when {
-            wa || ig -> R.drawable.chat_more
+            wa || ig || neutral -> R.drawable.chat_more
             timeline -> R.drawable.archive_msg_info
             else -> R.drawable.chat_info
         })?.mutate()?.apply { setTint(toolbarAction) }
@@ -82,13 +88,15 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
     fun avatar(name: String): Drawable {
         if (wa) return requireNotNull(context.getDrawable(R.drawable.chat_wa_avatar))
         val size = context.resources.getDimensionPixelSize(R.dimen.chat_avatar)
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        // The toolbar sets the title right against its logo; leave a gap inside the image instead.
+        val gap = if (neutral) dp(12) else 0
+        val bitmap = Bitmap.createBitmap(size + gap, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val center = size / 2f
         paint.color = accent
         canvas.drawCircle(center, center, center, paint)
-        paint.color = Color.WHITE
+        paint.color = if (neutral) surface else Color.WHITE
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
         paint.textSize = size * 0.43f
@@ -203,7 +211,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
             inputPill.setPaddingRelative(dp(6), 0, dp(8), 0)
         }
         val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (wa) context.getColor(R.color.chat_wa_mic) else accent) }
-        when (skin) {
+        if (!neutral) when (skin) {
             ChatPlatform.WHATSAPP -> {
                 insideStart.addView(decoration(R.drawable.chat_sticker, muted, 40))
                 insideEnd.addView(decoration(R.drawable.chat_clip, muted, 32))
@@ -279,6 +287,11 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
                     insideStart.addView(decoration(R.drawable.ic_archive_search, accent))
                 }
             }
+        }
+        if (neutral) {
+            // A plain search bar: one search icon, and "next match" only while typing.
+            insideStart.addView(decoration(R.drawable.ic_archive_search, muted))
+            root.setPaddingRelative(dp(10), dp(7), dp(10), dp(8))
         }
         searchResults.searchMatchCount.setTextColor(text)
         searchResults.searchMatchCount.setPaddingRelative(dp(16), 0, dp(8), 0)

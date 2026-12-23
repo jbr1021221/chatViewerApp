@@ -144,8 +144,10 @@ class UnifiedChatActivity : AppCompatActivity() {
             preference != ChatStylePreference.AUTO -> preference.forSource(ChatPlatform.MESSENGER)
             else -> lock ?: viewportPlatform ?: preference.unifiedPlatform(sources, messages)
         }
-        val appearance = if (chrome?.skin != skin) {
-            ChatChrome(this, skin).also {
+        // Auto with every platform shown: Unified's own plain header and search bar.
+        val neutral = preference == ChatStylePreference.AUTO && lock == null
+        val appearance = if (chrome?.skin != skin || chrome?.neutral != neutral) {
+            ChatChrome(this, skin, neutral).also {
                 it.toolbar(this, binding.toolbar)
                 chrome = it
                 displayedSkin.value = skin
