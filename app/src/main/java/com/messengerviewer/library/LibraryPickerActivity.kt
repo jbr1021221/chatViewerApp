@@ -55,7 +55,8 @@ class LibraryPickerActivity : AppCompatActivity() {
 
     private val platforms = listOf(ChatPlatform.MESSENGER, ChatPlatform.INSTAGRAM, ChatPlatform.WHATSAPP)
     private var all = emptyList<PickedChat>()
-    private var shown = emptyList<PickedChat>()
+    /** Rows on the current tab: matching chats, then a heading, then the tab's other chats. */
+    private var shown = emptyList<PickedChat?>()
     private val ticked = linkedMapOf<String, PickedChat>()
     private lateinit var existing: Set<String>
     private lateinit var tabs: TabLayout
@@ -125,16 +126,23 @@ class LibraryPickerActivity : AppCompatActivity() {
 
     private fun filter() {
         val query = search.text.toString()
+        val searching = query.isNotBlank()
         val matching = all.filter { LibraryRules.matches(it.chat, query) }
         platforms.forEachIndexed { index, platform ->
-            tabs.getTabAt(index)?.text = getString(R.string.library_tab, platform.sourceName,
-                matching.count { it.chat.platform == platform })
+            val total = all.count { it.chat.platform == platform }
+            val found = matching.count { it.chat.platform == platform }
+            tabs.getTabAt(index)?.text = if (searching && found < total)
+                getString(R.string.library_tab_found, platform.sourceName, found, total)
+                else getString(R.string.library_tab, platform.sourceName, total)
         }
         val platform = platforms[tabs.selectedTabPosition.coerceAtLeast(0)]
-        shown = matching.filter { it.chat.platform == platform }
+        val hits = matching.filter { it.chat.platform == platform }
+        // Chats titled with a phone number or nickname do not match a name, so keep them reachable.
+        val others = if (searching) all.filter { it.chat.platform == platform && it !in hits } else emptyList()
+        shown = hits + (if (others.isEmpty()) emptyList() else listOf<PickedChat?>(null) + others)
         adapter.notifyDataSetChanged()
         empty.isVisible = shown.isEmpty()
-        empty.setText(if (all.isEmpty()) R.string.library_no_chats else R.string.library_no_match)
+        empty.setText(R.string.library_no_chats)
         updateButton()
     }
 
@@ -162,20 +170,30 @@ class LibraryPickerActivity : AppCompatActivity() {
         return if (tail.isEmpty()) line else "$line\n${tail.joinToString(" · ")}"
     }
 
-    private inner class Adapter : RecyclerView.Adapter<Adapter.Row>() {
+    private inner class Adapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         inner class Row(view: View) : RecyclerView.ViewHolder(view) {
             val check: CheckBox = view.findViewById(R.id.chatCheck)
             val title: TextView = view.findViewById(R.id.chatTitle)
             val detail: TextView = view.findViewById(R.id.chatDetail)
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Row(LayoutInflater.from(parent.context).inflate(R.layout.item_library_chat, parent, false))
+        inner class Heading(view: TextView) : RecyclerView.ViewHolder(view)
+
+        override fun getItemViewType(position: Int) = if (shown[position] == null) 1 else 0
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
+            if (viewType == 1) Heading(TextView(parent.context).apply {
+                val pad = (16 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad, pad, pad / 2)
+                setTextAppearance(R.style.ArchiveNote)
+                setText(R.string.library_other_chats)
+            }) else Row(LayoutInflater.from(parent.context).inflate(R.layout.item_library_chat, parent, false))
 
         override fun getItemCount() = shown.size
 
-        override fun onBindViewHolder(holder: Row, position: Int) {
-            val item = shown[position]
+        override fun onBindViewHolder(viewHolder: RecyclerView.ViewHolder, position: Int) {
+            val holder = viewHolder as? Row ?: return
+            val item = shown[position] ?: return
             val key = item.chat.exportUri
             val added = key in existing
             holder.title.text = item.chat.title
