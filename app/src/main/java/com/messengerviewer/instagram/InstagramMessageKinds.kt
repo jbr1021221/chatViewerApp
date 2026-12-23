@@ -46,6 +46,15 @@ internal fun Message.instagramReactionNotice(): InstagramReactionKey? {
     return InstagramReactionKey(sender, emoji.reactionEmoji())
 }
 
+private val attachmentNotice = Regex("""^(?:@?[A-Za-z0-9_.]+ )?sent an attachment\.$""", RegexOption.IGNORE_CASE)
+
+internal fun Message.isInstagramOmittedAttachment(): Boolean {
+    val text = textContent?.trim() ?: return false
+    val matchesNotice = attachmentNotice.matches(text) ||
+        text.equals("$effectiveSenderName sent an attachment.", ignoreCase = true)
+    return matchesNotice && getAllMediaItems().isEmpty()
+}
+
 internal fun Message.addInstagramReactions(counts: MutableMap<InstagramReactionKey, Int>) {
     reactions.orEmpty().forEach { reaction ->
         val actor = reaction.actor.trim()

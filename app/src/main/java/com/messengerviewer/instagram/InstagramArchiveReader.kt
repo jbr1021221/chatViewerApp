@@ -281,8 +281,8 @@ private fun normalizeInstagramMessage(fields: JsonObject): Message {
         shareKind = shareKind,
         callDurationSeconds = fields.string("call_duration")?.toLongOrNull()?.takeIf { it >= 0 }
     )
-    return if (content?.trim() == "${normalized.effectiveSenderName} sent an attachment." &&
-        share == null && normalized.getAllMediaItems().isEmpty()) normalized.copy(isAttachmentOmitted = true)
+    return if (share == null && normalized.isInstagramOmittedAttachment())
+        normalized.copy(isAttachmentOmitted = true)
     else normalized
 }
 
