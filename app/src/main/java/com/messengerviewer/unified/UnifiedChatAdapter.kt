@@ -24,6 +24,8 @@ import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.messengerviewer.ChatBubbleStyle
 import com.messengerviewer.isStandaloneWhatsAppEmoji
 import com.messengerviewer.whatsappDisplayText
+import com.messengerviewer.instagramDisplayText
+import com.messengerviewer.isInstagramEdited
 import com.messengerviewer.WhatsAppVoiceRow
 import com.messengerviewer.VoiceNoteProgress
 import com.messengerviewer.bindWhatsAppMediaPreview
@@ -190,7 +192,12 @@ internal class UnifiedChatAdapter(
                 val timestamp = row.findViewById<TextView>(R.id.tvTime)
                 style.time(timestamp, message.timestamp, message.isSent,
                     bareBubble = bubbleContent == ChatBubbleStyle.Content.VISUAL)
-                if (isWhatsApp) style.whatsappEditedTime(timestamp, message.textContent)
+                // Edited marks follow where the message came from, whatever look it is drawn in.
+                when {
+                    platform == ChatPlatform.WHATSAPP -> style.whatsappEditedTime(timestamp, message.textContent)
+                    platform == ChatPlatform.INSTAGRAM && isInstagramEdited(message.textContent) ->
+                        timestamp.text = row.context.getString(R.string.chat_wa_edited_time, timestamp.text)
+                }
                 timestamp.visibility = View.VISIBLE
                 if (message.mediaType == UnifiedMediaType.NONE) {
                     timestamp.background = null
@@ -228,7 +235,9 @@ internal class UnifiedChatAdapter(
                 }
                 row.findViewById<TextView>(R.id.tvText)?.let {
                     it.contentDescription = null
-                    if (holder is TextVH && isWhatsApp) it.text = whatsappDisplayText(message.textContent) ?: "[Message]"
+                    if (holder is TextVH && platform == ChatPlatform.WHATSAPP) it.text = whatsappDisplayText(message.textContent) ?: "[Message]"
+                    if (holder is TextVH && platform == ChatPlatform.INSTAGRAM && isInstagramEdited(message.textContent))
+                        it.text = instagramDisplayText(message.textContent)
                     if (deleted && !isWhatsAppDeletion(message.textContent)) it.text = style.unsentLabel(message.isSent)
                     val missedCall = ChatBubbleStyle.isMissedCall(message.textContent)
                     style.body(it, message.isSent, linkify = true, missedCall = missedCall)

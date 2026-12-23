@@ -9,3 +9,13 @@ internal fun whatsappSearchableText(text: String?): String? =
 
 internal fun whatsappDisplayText(text: String?): String? =
     whatsappSearchableText(text)?.takeUnless { it.isBlank() } ?: text
+
+private const val INSTAGRAM_EDITED = "(edited)"
+
+/** Instagram exports end an edited message with " (edited)". */
+internal fun isInstagramEdited(text: String?): Boolean =
+    text?.trimEnd()?.endsWith(INSTAGRAM_EDITED) == true &&
+        text.trimEnd().removeSuffix(INSTAGRAM_EDITED).isNotBlank()
+
+internal fun instagramDisplayText(text: String?): String? =
+    if (isInstagramEdited(text)) text!!.trimEnd().removeSuffix(INSTAGRAM_EDITED).trimEnd() else text
