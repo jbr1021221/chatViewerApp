@@ -61,6 +61,7 @@ class ConversationListActivity : AppCompatActivity() {
 
     private lateinit var inbox: InboxStyle
     private lateinit var binding: ActivityConversationListBinding
+    private lateinit var searchBack: SearchFieldBack
     private val viewModel: ConversationListViewModel by viewModels()
     private var instagramHeader: InstagramArchiveHeader? = null
     private lateinit var adapter: ConversationListAdapter
@@ -85,6 +86,7 @@ class ConversationListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityConversationListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        searchBack = SearchFieldBack.install(this, binding.searchInput)
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(!instagram)
@@ -338,6 +340,7 @@ class ConversationListActivity : AppCompatActivity() {
     }
 
     override fun onBackPressed() {
+        if (searchBack.handleBack()) return
         if (isShowingArchived) {
             isShowingArchived = false
             updateListTitle()

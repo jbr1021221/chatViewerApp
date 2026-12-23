@@ -245,6 +245,7 @@ internal class ChatChrome(private val context: Context, val skin: ChatPlatform) 
         listOf(searchResults.searchPreviousMatch, searchResults.searchNextMatch, searchResults.searchClose)
             .forEach { it.setColorFilter(if (ig) text else accent) }
         val controller = WindowCompat.getInsetsController(activity.window, searchInput)
+        (activity as? androidx.activity.ComponentActivity)?.let { SearchFieldBack.install(it, searchInput) }
         if (isMessenger || standaloneInstagram) {
             inputPill.setOnClickListener {
                 searchInput.requestFocus()

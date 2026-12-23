@@ -1,5 +1,7 @@
 package com.messengerviewer.whatsapp
 
+import com.messengerviewer.SearchFieldBack
+
 import com.messengerviewer.measureFirstLoad
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
@@ -45,6 +47,7 @@ class WhatsAppConversationListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityWhatsappListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SearchFieldBack.install(this, binding.searchInput)
         measureFirstLoad(viewModel.state, ListLoadingState.SUCCESS)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

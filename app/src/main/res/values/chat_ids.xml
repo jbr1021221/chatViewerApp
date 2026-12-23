@@ -1,1 +1,4 @@
-<resources><item name="chatDecorations" type="id" /></resources>
+<resources>
+    <item name="chatDecorations" type="id" />
+    <item name="searchFieldBack" type="id" />
+</resources>
