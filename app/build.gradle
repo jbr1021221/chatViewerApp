@@ -13,6 +13,7 @@ android {
         targetSdk 34
         versionCode 1
         versionName "1.0"
+        manifestPlaceholders = [appLabel: '@string/app_name']
         // -PonlineReels: the only build that may go online, to play shared reels in the app.
         buildConfigField 'boolean', 'ONLINE_REELS', project.hasProperty('onlineReels') ? 'true' : 'false'
     }
@@ -28,6 +29,8 @@ android {
             if (project.hasProperty('officeBuild')) {
                 applicationIdSuffix '.office'
                 versionNameSuffix '-office'
+                // A different name, so the side-by-side test copy is easy to tell apart.
+                manifestPlaceholders = [appLabel: 'Viewer TEST']
             }
         }
         release {
