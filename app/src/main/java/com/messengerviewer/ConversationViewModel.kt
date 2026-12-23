@@ -16,6 +16,9 @@ import com.messengerviewer.instagram.PendingInstagramReelRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -344,16 +347,27 @@ class ConversationViewModel : ViewModel() {
                 ?.mapNotNull { resolveMediaUri(it.effectiveUri) } ?: emptyList()
         }.distinct()
 
-        allMp4Uris.forEach { uriStr ->
-            try {
-                val retriever = android.media.MediaMetadataRetriever()
-                retriever.setDataSource(context, android.net.Uri.parse(uriStr))
-                val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
-                retriever.release()
-                mp4TypeCache[uriStr] = (width != null && (width.toIntOrNull() ?: 0) > 0)
-            } catch (e: Exception) {
-                mp4TypeCache[uriStr] = true
+        // Saved answers first; the rest are read from their track headers, a few at a time.
+        val saved = context.getSharedPreferences(MP4_KINDS, Context.MODE_PRIVATE)
+        fun key(uri: String) = mediaStamps[uri]?.let { "$uri|$it" }
+        val unknown = allMp4Uris.filter { uri ->
+            val stored = key(uri)?.let { if (saved.contains(it)) saved.getBoolean(it, true) else null }
+            if (stored != null) mp4TypeCache[uri] = stored
+            stored == null
+        }
+        val gate = kotlinx.coroutines.sync.Semaphore(4)
+        val detected = kotlinx.coroutines.coroutineScope {
+            unknown.map { uri ->
+                async(Dispatchers.IO) { gate.withPermit { uri to isVideoMp4(context, uri) } }
+            }.awaitAll()
+        }
+        if (detected.isNotEmpty()) {
+            val edit = saved.edit()
+            detected.forEach { (uri, video) ->
+                mp4TypeCache[uri] = video
+                key(uri)?.let { edit.putBoolean(it, video) }
             }
+            edit.apply()
         }
 
         // Build voice/video lists including mp4s
@@ -401,35 +415,52 @@ class ConversationViewModel : ViewModel() {
 
     private fun buildMediaMap(context: Context, entries: List<ArchiveEntry>) {
         mediaMap.clear()
-        entries.forEach { mediaMap[it.name] = it.uri.toString() }
+        mediaStamps.clear()
+        fun stamp(file: ArchiveEntry) {
+            if (file.size > 0 && file.modified > 0) mediaStamps[file.uri.toString()] = "${file.size}:${file.modified}"
+        }
+        entries.forEach { mediaMap[it.name] = it.uri.toString(); stamp(it) }
         val media = entries.firstOrNull { it.isDirectory && it.name == "media" } ?: return
-        context.archiveChildren(media.uri).forEach { file ->
+        context.archiveChildren(media.uri, includeMetadata = true).forEach { file ->
             mediaMap[file.name] = file.uri.toString()
             mediaMap["media/${file.name}"] = file.uri.toString()
+            stamp(file)
         }
     }
 
-    // Cache for mp4 type detection (video vs voice)
+    /** Size and date of each media file, so a saved MP4 kind is reused only for the same file. */
+    private val mediaStamps = mutableMapOf<String, String>()
+
+    /** Video or voice note: track headers first, Android's extractor only when they cannot be read. */
+    private fun isVideoMp4(context: Context, uri: String): Boolean =
+        when (Mp4Kind.detect(context, Uri.parse(uri))) {
+            Mp4Kind.Kind.VIDEO -> true
+            Mp4Kind.Kind.SOUND -> false
+            Mp4Kind.Kind.UNKNOWN -> try {
+                val retriever = android.media.MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, Uri.parse(uri))
+                    val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                    (width?.toIntOrNull() ?: 0) > 0
+                } finally {
+                    retriever.release()
+                }
+            } catch (e: Exception) {
+                true
+            }
+        }
+
+    private companion object {
+        const val MP4_KINDS = "mp4_kinds"
+    }
+
+    // Cache for mp4 type detection (video vs voice); saved across opens in MP4_KINDS.
     val mp4TypeCache = mutableMapOf<String, Boolean>()
 
     fun isMp4Video(resolvedUri: String): Boolean {
         return mp4TypeCache.getOrDefault(resolvedUri, true)
     }
 
-    fun detectMp4Types(context: android.content.Context) {
-        val mp4Uris = mediaMap.values.filter { it.contains(".mp4", ignoreCase = true) }
-        mp4Uris.forEach { uriStr ->
-            try {
-                val retriever = android.media.MediaMetadataRetriever()
-                retriever.setDataSource(context, android.net.Uri.parse(uriStr))
-                val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
-                retriever.release()
-                mp4TypeCache[uriStr] = (width != null && width.toIntOrNull() ?: 0 > 0)
-            } catch (e: Exception) {
-                mp4TypeCache[uriStr] = true
-            }
-        }
-    }
 
     fun resolveMediaUri(rawUri: String): String? {
         if (isInstagramArchive) {
