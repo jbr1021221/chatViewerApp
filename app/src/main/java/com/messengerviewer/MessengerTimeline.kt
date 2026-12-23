@@ -55,3 +55,6 @@ internal fun isStandaloneMessengerEmoji(text: String): Boolean {
         it in 0x1F000..0x1FAFF || it in 0x2600..0x27BF || it == 0xFE0F || it == 0x200D
     }
 }
+
+internal fun exactTimelinePosition(items: List<ChatItem>, message: Message): Int =
+    items.indexOfFirst { it is ChatItem.MessageItem && it.message === message }

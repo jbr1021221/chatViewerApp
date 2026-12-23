@@ -108,6 +108,13 @@ class AllMessagesFragment : Fragment() {
             }
         }
 
+        viewModel.exactJumpTarget.observe(viewLifecycleOwner) { message ->
+            if (message != null) {
+                val query = binding.composer.searchInput.text
+                if (query.isNotEmpty()) query.clear() else completeExactJump()
+            }
+        }
+
         viewModel.currentPlayingUri.observe(viewLifecycleOwner) {
             adapter.refreshVisibleVoiceRows(binding.recyclerView)
         }
@@ -119,6 +126,19 @@ class AllMessagesFragment : Fragment() {
         viewModel.starredTimestamps.observe(viewLifecycleOwner) {
             updateMessages(viewModel.allMessages.value.orEmpty(), binding.composer.searchInput.text.toString().trim(), scrollToLatest = false)
         }
+    }
+
+    private fun completeExactJump(): Boolean {
+        val message = viewModel.exactJumpTarget.value ?: return false
+        val pos = exactTimelinePosition(adapter.currentList, message)
+        if (pos < 0) return false
+        val current = _binding ?: return false
+        val displayPosition = intro?.displayPosition(pos) ?: pos
+        val layout = current.recyclerView.layoutManager as LinearLayoutManager
+        layout.scrollToPositionWithOffset(displayPosition, 0)
+        highlightItem(displayPosition)
+        viewModel.finishInstagramJump()
+        return true
     }
 
     private fun jumpToTimestamp(ts: Long) {
@@ -204,7 +224,7 @@ class AllMessagesFragment : Fragment() {
             header.display(participant.takeIf { !hideName && query.isEmpty() && newItems.isNotEmpty() })
         }
         adapter.submitList(newItems) {
-            if (scrollToLatest && query.isEmpty() && newItems.isNotEmpty()) {
+            if (!completeExactJump() && scrollToLatest && query.isEmpty() && newItems.isNotEmpty()) {
                 binding.recyclerView.scrollToPosition(
                     intro?.displayPosition(newItems.lastIndex) ?: newItems.lastIndex
                 )

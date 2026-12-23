@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.messengerviewer.instagram.InstagramArchiveDocuments
+import com.messengerviewer.instagram.InstagramSharedMedia
 import com.messengerviewer.instagram.InstagramMediaIndex
 import com.messengerviewer.instagram.instagramThreadKey
 import kotlinx.coroutines.CancellationException
@@ -60,6 +61,19 @@ class ConversationViewModel : ViewModel() {
 
     private val _jumpToTarget = MutableLiveData<Long?>()
     val jumpToTarget: LiveData<Long?> = _jumpToTarget
+
+    private val _exactJumpTarget = MutableLiveData<Message?>(null)
+    internal val exactJumpTarget: LiveData<Message?> = _exactJumpTarget
+    internal var instagramSharedMedia = InstagramSharedMedia(emptyList())
+        private set
+
+    internal fun jumpToInstagramMessage(message: Message) {
+        _exactJumpTarget.value = message
+    }
+
+    internal fun finishInstagramJump() {
+        _exactJumpTarget.value = null
+    }
 
     private val _isJumping = MutableLiveData<Boolean>(false)
     val isJumping: LiveData<Boolean> = _isJumping
@@ -368,6 +382,7 @@ class ConversationViewModel : ViewModel() {
         withContext(Dispatchers.Main) {
             _baseFolderUri.value = folderUri.toString()
             _conversation.value = conversation
+            if (isInstagramArchive) instagramSharedMedia = InstagramSharedMedia(sorted)
             _allMessages.value = sorted
             _voiceMessages.value = voice
             _videoMessages.value = video
