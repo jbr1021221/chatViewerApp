@@ -17,7 +17,7 @@ class WaveformView @JvmOverloads constructor(
         strokeWidth = resources.displayMetrics.density * 2f
     }
     
-    private val spacing = resources.displayMetrics.density * 4f
+    private var spacing = resources.displayMetrics.density * 4f
     private var bars = makeBars(0)
     private var voiceProgress: Float? = null
     private var voicePlayedColor = 0
@@ -27,6 +27,13 @@ class WaveformView @JvmOverloads constructor(
 
     fun setSeed(newSeed: Int) {
         bars = makeBars(newSeed)
+        invalidate()
+    }
+
+    /** Bar thickness and distance between bar centres, in dp. */
+    fun setBars(widthDp: Float, spacingDp: Float) {
+        paint.strokeWidth = resources.displayMetrics.density * widthDp
+        spacing = resources.displayMetrics.density * spacingDp
         invalidate()
     }
 

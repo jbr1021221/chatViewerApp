@@ -150,6 +150,13 @@ class ConversationViewModel : ViewModel() {
         }
     }
 
+    /** Position and length in ms of the voice note playing now, or null. */
+    internal fun audioProgress(uri: String): Pair<Int, Int>? {
+        val player = mediaPlayer ?: return null
+        if (_currentPlayingUri.value != uri) return null
+        return runCatching { player.currentPosition to player.duration }.getOrNull()?.takeIf { it.second > 0 }
+    }
+
     fun stopAudio() {
         val player = mediaPlayer
         mediaPlayer = null

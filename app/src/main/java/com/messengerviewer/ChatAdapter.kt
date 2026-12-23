@@ -515,6 +515,7 @@ class ChatAdapter(
             play.imageTintList = ColorStateList.valueOf(tint)
             duration.setTextColor(tint)
             waveform.setWaveColor(androidx.core.graphics.ColorUtils.setAlphaComponent(tint, 110))
+            if (viewModel.isInstagramArchive) instagramVoice(voice, play, waveform, duration, resolved, sent)
             if (resolved == null) {
                 play.isEnabled = false
                 duration.setText(R.string.missing_whatsapp_voice)
@@ -532,10 +533,59 @@ class ChatAdapter(
             refreshVoice()
         }
 
+        /**
+         * Instagram's voice note: a filled play arrow, a dense waveform that fills in as it plays,
+         * and the time left while playing. White on sent bubbles, the text colour on received ones.
+         */
+        private fun instagramVoice(voice: View, play: ImageButton, waveform: WaveformView, duration: TextView,
+                                   resolved: String?, sent: Boolean) {
+            val ink = if (sent) Color.WHITE else color(R.color.chat_ig_on_surface)
+            val faded = androidx.core.graphics.ColorUtils.setAlphaComponent(ink, 115)
+            voice.setPadding(dp(2), dp(2), dp(8), dp(2))
+            play.layoutParams = play.layoutParams.apply { width = dp(36); height = dp(36) }
+            play.setPadding(dp(6), dp(6), dp(6), dp(6))
+            play.imageTintList = ColorStateList.valueOf(ink)
+            waveform.layoutParams = (waveform.layoutParams as LinearLayout.LayoutParams).apply {
+                width = dp(132); height = dp(26); marginStart = dp(2)
+            }
+            waveform.setBars(2.5f, 4.5f)
+            waveform.setVoiceProgress(0f, ink, faded, showThumb = false)
+            duration.setTextColor(ink)
+            duration.textSize = 14f
+            duration.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            (duration.layoutParams as LinearLayout.LayoutParams).marginStart = dp(10)
+            if (resolved == null) return
+            val tick = object : Runnable {
+                override fun run() {
+                    val progress = viewModel.audioProgress(resolved)
+                    waveform.setVoiceProgress(progress?.let { it.first.toFloat() / it.second } ?: 0f,
+                        ink, faded, showThumb = false)
+                    if (progress != null) {
+                        duration.text = durationLabel((progress.second - progress.first).coerceAtLeast(0).toLong())
+                        voice.postDelayed(this, 50)
+                    } else {
+                        mediaJobs += viewModel.viewModelScope.launch {
+                            val ms = viewModel.mediaDuration(voice.context, resolved)
+                            if (ms > 0) duration.text = durationLabel(ms)
+                        }
+                    }
+                }
+            }
+            voice.setTag(R.id.voiceTick, tick)
+        }
+
         fun refreshVoice() {
             for (index in 0 until mediaContainer.childCount) {
                 val row = mediaContainer.getChildAt(index)
                 val uri = row.tag as? String ?: continue
+                (row.getTag(R.id.voiceTick) as? Runnable)?.let { tick ->
+                    row.removeCallbacks(tick)
+                    when {
+                        viewModel.currentPlayingUri.value == uri -> row.post(tick)
+                        row.isAttachedToWindow -> tick.run()
+                        else -> Unit
+                    }
+                }
                 val play = row.findViewById<ImageButton>(R.id.btnPlay) ?: continue
                 val playing = viewModel.currentPlayingUri.value == uri
                 play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -614,6 +664,10 @@ class ChatAdapter(
             mediaJobs.clear()
             imageRequests.forEach { Glide.with(it.context.applicationContext).clear(it) }
             imageRequests.clear()
+            for (index in 0 until mediaContainer.childCount) {
+                val row = mediaContainer.getChildAt(index)
+                (row.getTag(R.id.voiceTick) as? Runnable)?.let(row::removeCallbacks)
+            }
             mediaContainer.removeAllViews()
         }
 

@@ -1,4 +1,5 @@
 <resources>
+    <item name="voiceTick" type="id" />
     <item name="chatDecorations" type="id" />
     <item name="searchFieldBack" type="id" />
 </resources>
