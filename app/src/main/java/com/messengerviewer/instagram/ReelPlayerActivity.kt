@@ -51,6 +51,7 @@ class ReelPlayerActivity : AppCompatActivity() {
     private var fullScreen: View? = null
     private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
     private var wasSigningIn = false
+    private var lastMove = 0L
     private lateinit var title: TextView
     private lateinit var info: TextView
     private lateinit var previous: ImageButton
@@ -262,6 +263,10 @@ class ReelPlayerActivity : AppCompatActivity() {
     private fun move(step: Int): Boolean {
         val target = index + step
         if (target !in links.indices) return false
+        // One swipe can reach the detector more than once; take only the first.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastMove < 500) return true
+        lastMove = now
         web.animate().alpha(0f).setDuration(120).withEndAction {
             show(target)
             web.animate().alpha(1f).setDuration(180).start()
