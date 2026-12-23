@@ -262,10 +262,11 @@ internal class ChatBubbleStyle(
 
     fun floatingDate(view: TextView) {
         separator(view)
-        if (!messenger) return
+        if (whatsApp) return
 
-        view.background = rounded(color(R.color.chat_msg_input_pill), pillRadius)
-        view.setTextColor(color(R.color.chat_msg_on_surface))
+        // A pill so the date stays readable over the messages scrolling under it.
+        view.background = rounded(color(if (messenger) R.color.chat_msg_input_pill else R.color.chat_ig_bubble_in), pillRadius)
+        view.setTextColor(color(if (messenger) R.color.chat_msg_on_surface else R.color.chat_ig_on_surface))
         val horizontal = dimension(R.dimen.stitch_space_gutter_md).toInt()
         val vertical = dimension(R.dimen.stitch_space_gutter_xs).toInt()
         view.setPadding(horizontal, vertical, horizontal, vertical)
